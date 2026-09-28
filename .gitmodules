@@ -1,3 +1,6 @@
 [submodule "ComfyUILibs"]
 	path = ComfyUILibs
 	url = git@github-satoru:satoru634/ComfyUILibs.git
+[submodule "DiscordBotLib"]
+	path = DiscordBotLib
+	url = git@github-satoru:satoru634/DiscordBotLib.git
