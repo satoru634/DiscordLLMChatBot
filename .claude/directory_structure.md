@@ -1,11 +1,13 @@
 # ディレクトリ構成
 
+## 現在の構成（テンプレート直後）
+
 ```
-ComfyUIToolsTemplate/                      <- ソリューションルート
-  ComfyUILibs/                              <- Git submodule（.gitmodules 参照）。
-                                                ただしビルドで実際に使われる実体ではない
-                                                （CLAUDE.md の「ComfyUILibs の参照経路に注意」を参照）
-  ComfyUIToolsTemplate/                    <- メイン WPF プロジェクト（GUI のみ）
+DiscordLLMChatBot/                         <- ソリューションルート（リポジトリ名）
+  ComfyUIToolsTemplate.sln
+  ComfyUILibs/                              <- Git submodule（未初期化）。不要なためフェーズ 0 で削除予定
+  DiscordBotLib/                            <- Git submodule（Discord 関連ライブラリ）。現状は LICENSE / .gitignore のみ
+  ComfyUIToolsTemplate/                    <- メイン WPF プロジェクト。フェーズ 0 で DiscordLLMChatBot/ にリネーム予定
     App.xaml / App.xaml.cs                  <- DI・ホスト設定
     AssemblyInfo.cs
     app.manifest
@@ -13,46 +15,86 @@ ComfyUIToolsTemplate/                      <- ソリューションルート
     Assets/
       wpfui-icon-256.png / wpfui-icon-1024.png
     Models/
-      AppConfig.cs                          <- アプリ設定ルート（WindowSettingData を内包、Language フィールドあり）。
-                                                プロジェクト固有の設定項目（API URL 等）はここに追加していく
-      DataColor.cs                          <- テンプレート由来のサンプルモデル（DataPage のランダムカラー表示用。未使用に置換予定）
-      LanguageOption.cs                     <- 言語選択コンボボックスの1項目（Key/Label レコード）
+      AppConfig.cs                          <- アプリ設定ルート（WindowSettingData を内包、Language フィールドあり）
+      DataColor.cs                          <- テンプレート由来のサンプルモデル（DataPage 用。削除予定）
+      LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
     Helpers/
-      EnumToBooleanConverter.cs             <- テーマ切り替え用列挙型コンバーター（テンプレート由来、流用可）
-      LocalizationManager.cs                <- 表示文言解決用シングルトン。
-                                                Strings.resx/.en.resx を CurrentCulture で参照し、
-                                                XAML からインデクサーバインディングで利用する
+      EnumToBooleanConverter.cs             <- テーマ切り替え用の列挙型コンバーター
+      LocalizationManager.cs                <- 表示文言を解決するシングルトン（Strings.resx/.en.resx を CurrentCulture で参照）
     Resources/
       Strings.resx                          <- 既定（日本語）の表示文言リソース
-      Strings.en.resx                       <- 英語の表示文言リソース（culture=en の satellite resource）
+      Strings.en.resx                       <- 英語の表示文言リソース
       Strings.cs                            <- 上記 .resx を参照する ResourceManager の公開ラッパー
       Translations.cs                       <- テンプレート由来の未使用スタブ
     Services/
-      ApplicationHostService.cs             <- 起動時ウィンドウ表示。起動時に Config.Data.Language から
-                                                LocalizationManager.Instance.CurrentCulture を適用する
+      ApplicationHostService.cs             <- 起動時のウィンドウ表示・表示言語の適用
     ViewModels/Pages/
-      MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ（→ プロジェクト固有の実行 VM に置換予定）
-      DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ（→ プロジェクト固有の結果表示 VM に置換予定）
-      SettingsViewModel.cs                  <- 設定 VM。テーマ・言語切り替え（LocalizationManager 連動、再起動不要）は実装済み。
-                                                プロジェクト固有の設定項目は未実装
+      MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ
+      DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
+      SettingsViewModel.cs                  <- 設定 VM（テーマ・言語切り替えのみ）
     ViewModels/Windows/
-      MainWindowViewModel.cs                <- ナビゲーション定義・ウィンドウ状態保存。メニュー項目は
-                                                BuildMenuItems() で LocalizationManager から都度構築し、
-                                                言語切替時（PropertyChanged）に再構築する
+      MainWindowViewModel.cs                <- ナビゲーション定義・ウィンドウ状態の保存
     Views/Pages/
       MainPage.xaml(.cs)                    <- テンプレート由来のカウンターデモ画面
       DataPage.xaml(.cs)                    <- テンプレート由来のランダムカラー一覧画面
-      SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語切り替えのみ）。ラベルは LocalizationManager バインディング
+      SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語切り替えのみ）
     Views/Windows/
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト
     Usings.cs
-  ComfyUIToolsTemplateTests/                <- xUnit テストプロジェクト
+  ComfyUIToolsTemplateTests/                <- xUnit テストプロジェクト。フェーズ 0 で DiscordLLMChatBotTests/ にリネーム予定
+    Fakes/
+      FakeSnackbarService.cs
     Helpers/
-      LocalizationManagerTests.cs           <- LocalizationManager のカルチャ切替・フォールバック挙動のテスト
+      LocalizationManagerTests.cs
+    Models/
+      AppConfigTests.cs
+    ViewModels/Pages/
+      DataViewModelTests.cs / MainPageViewModelTests.cs / SettingsViewModelTests.cs
+    ViewModels/Windows/
+      MainWindowViewModelTests.cs
 ```
 
-## 現時点で存在しないもの（新規プロジェクトで追加していくもの）
+## 目標とする構成（フェーズ 0〜4 完了後の想定）
 
-- `doc/` ディレクトリ（使い方ドキュメント・クラス図など）
-- `templates/` ディレクトリ（ComfyUI ワークフロー JSON テンプレートを利用する場合）
-- プロジェクト固有の Model / ViewModel / View 一式
+クラス名・ファイル名は想定であり、実装時に確定させる。確定したら本ファイルを更新すること。
+
+```
+DiscordLLMChatBot/                         <- ソリューションルート
+  DiscordLLMChatBot.sln
+  DiscordBotLib/                            <- Git submodule（Discord 関連のみ。構成は DiscordBotLib 側のドキュメントを参照）
+  OllamaLib/                                <- Git submodule（Ollama 関連のみ。新規作成予定）
+  DiscordLLMChatBot/                       <- メイン WPF プロジェクト
+    App.xaml / App.xaml.cs                  <- DI・ホスト設定（ボット関連サービスの登録を追加）
+    Base/
+      ObservablePoint.cs / ObservableSize.cs  <- ComfyUILibs から移植
+    Common/
+      Setting.cs                            <- 設定の JSON 永続化（ComfyUILibs から移植）
+    Models/
+      AppConfig.cs                          <- Discord トークン・Ollama URL・モデル・システムプロンプト等を追加
+      LanguageOption.cs
+      BotLogEntry.cs                        <- ログ画面の 1 行
+    Helpers/
+      EnumToBooleanConverter.cs
+      LocalizationManager.cs
+    Resources/
+      Strings.resx / Strings.en.resx / Strings.cs
+    Services/
+      ApplicationHostService.cs
+      ChatBotService.cs                     <- 受信 → Ollama 問い合わせ → 返信 の制御
+      ConversationHistoryStore.cs           <- チャンネル（DM）単位の会話履歴
+    ViewModels/Pages/
+      BotControlViewModel.cs                <- ボットの起動・停止、接続状態（MainPageViewModel を置き換え）
+      LogViewModel.cs                       <- ログ一覧（DataViewModel を置き換え）
+      SettingsViewModel.cs                  <- ボット関連の設定項目を追加
+    ViewModels/Windows/
+      MainWindowViewModel.cs
+    Views/Pages/
+      BotControlPage.xaml(.cs)
+      LogPage.xaml(.cs)
+      SettingsPage.xaml(.cs)
+    Views/Windows/
+      MainWindow.xaml(.cs)
+  DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト（本体と同じ名前空間構成でテストを配置）
+    Fakes/                                  <- Discord / Ollama クライアント等のフェイク
+    Common/ Models/ Helpers/ Services/ ViewModels/
+```
