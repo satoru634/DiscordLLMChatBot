@@ -6,7 +6,7 @@
 
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前はまだ `ComfyUIToolsTemplate` のまま（ソリューション・csproj・フォルダ・namespace・設定ファイル名）。
-- `ComfyUILibs` submodule（未初期化）と、`.sln` / `.csproj` からの参照が残っている。コードで使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済みで、コード上の依存はすでにない。submodule と参照は本プロジェクトでは不要なため削除する。
+- テンプレートが依存していた `ComfyUILibs` submodule は削除済み。使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済み。
 - `DiscordBotLib` submodule は追加済みだが、Initial commit（`LICENSE` / `.gitignore`）のみで中身は空。
 - `OllamaLib` リポジトリは未作成。
 - `MainPage` / `DataPage` はテンプレート由来のサンプル（カウンター、ランダムカラー一覧）のまま。
@@ -22,7 +22,7 @@
 ### フェーズ 0: 基盤整理
 
 - [x] `Setting<T>`・`ObservablePoint`・`ObservableSize` を本リポジトリへ移植する（`Setting<T>` が依存する `JsonLoader` も含む）。対応するテストも移植し、`using ComfyUILibs.*` を移植先の名前空間に置き換えた。
-- [ ] `ComfyUILibs` submodule を削除する（`.gitmodules`・`.sln`・`.csproj` の参照を取り除く）。
+- [x] `ComfyUILibs` submodule を削除する（`.gitmodules`・`.sln`・`.csproj` の参照を取り除いた）。
 - [ ] `ComfyUIToolsTemplate` を `DiscordLLMChatBot` にリネームする（`.sln` / `.csproj` / フォルダ名 / 各 `.cs`・`.xaml` の namespace / `app.manifest` の `assemblyIdentity` / `App.xaml.cs` の設定ファイル名 `DiscordLLMChatBot_setting.json` / テストプロジェクト名 `DiscordLLMChatBotTests`）。
 - [ ] ドキュメント（本ファイル・`tech_stack.md`・`directory_structure.md`・`CLAUDE.md`）を実態に合わせて更新する。
 

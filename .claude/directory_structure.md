@@ -1,11 +1,10 @@
 # ディレクトリ構成
 
-## 現在の構成（テンプレート直後）
+## 現在の構成
 
 ```
 DiscordLLMChatBot/                         <- ソリューションルート（リポジトリ名）
   ComfyUIToolsTemplate.sln
-  ComfyUILibs/                              <- Git submodule（未初期化）。不要なためフェーズ 0 で削除予定
   DiscordBotLib/                            <- Git submodule（Discord 関連ライブラリ）。現状は LICENSE / .gitignore のみ
   ComfyUIToolsTemplate/                    <- メイン WPF プロジェクト。フェーズ 0 で DiscordLLMChatBot/ にリネーム予定
     App.xaml / App.xaml.cs                  <- DI・ホスト設定

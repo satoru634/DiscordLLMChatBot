@@ -19,7 +19,7 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 | `OllamaLib` | 別リポジトリ（Git submodule、**未作成・今後追加**） | Ollama 関連のクラスのみ（Ollama REST API クライアント等） |
 | `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、2 つのライブラリをつなぐチャットボット本体の制御 |
 
-本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、**現時点ではテンプレート直後の状態のまま**である。名前の置き換え（`ComfyUIToolsTemplate` → `DiscordLLMChatBot`）や、不要になった `ComfyUILibs` submodule の削除は未実施で、実装ロードマップのフェーズ 0 で行う（@.claude/implementation_status.md を参照）。
+本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、**現時点ではテンプレート直後の状態のまま**である。テンプレートが依存していた `ComfyUILibs` submodule は削除済み（必要なクラスは本リポジトリへ移植済み）。名前の置き換え（`ComfyUIToolsTemplate` → `DiscordLLMChatBot`）は未実施で、実装ロードマップのフェーズ 0 で行う（@.claude/implementation_status.md を参照）。
 
 ## 詳細ドキュメント
 
@@ -41,7 +41,7 @@ dotnet test DiscordLLMChatBot.sln
 dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManagerTests"
 ```
 
-※ フェーズ 0（リネーム）が完了するまでは、ソリューション名は `ComfyUIToolsTemplate.sln` のまま。また `.sln` に `ComfyUILibs` のプロジェクトが残っているため、submodule を削除するまではソリューション単位のビルドは失敗する（MSB3202）。それまでは `dotnet build ComfyUIToolsTemplateTests/ComfyUIToolsTemplateTests.csproj` のように csproj を直接指定してビルドする（コードはすでに `ComfyUILibs` に依存していない）。
+※ フェーズ 0（リネーム）が完了するまでは、ソリューション名は `ComfyUIToolsTemplate.sln` のまま。
 
 環境によっては `dotnet test` が xunit.v3 のテストを検出できないことがある（既知の環境依存事象）。その場合は該当テストプロジェクトの `bin/**/net8.0-windows7.0/<プロジェクト名>.exe` を直接実行する（xunit.v3 の in-process ランナー）ことでテスト結果を確認できる。
 
