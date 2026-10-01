@@ -6,9 +6,7 @@
 
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前はまだ `ComfyUIToolsTemplate` のまま（ソリューション・csproj・フォルダ・namespace・設定ファイル名）。
-- `ComfyUILibs` submodule が残っており（未初期化）、以下が依存している。本プロジェクトでは不要なため削除する。
-  - `ComfyUILibs.Common.Setting<T>`（設定の JSON 永続化）: `App.xaml.cs`・`ApplicationHostService`・各 ViewModel・テスト
-  - `ComfyUILibs.Base.ObservablePoint` / `ObservableSize`: `Models/AppConfig.cs`・`AppConfigTests`
+- `ComfyUILibs` submodule（未初期化）と、`.sln` / `.csproj` からの参照が残っている。コードで使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済みで、コード上の依存はすでにない。submodule と参照は本プロジェクトでは不要なため削除する。
 - `DiscordBotLib` submodule は追加済みだが、Initial commit（`LICENSE` / `.gitignore`）のみで中身は空。
 - `OllamaLib` リポジトリは未作成。
 - `MainPage` / `DataPage` はテンプレート由来のサンプル（カウンター、ランダムカラー一覧）のまま。
@@ -17,14 +15,14 @@
 
 - **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは現在 `MainWindow_*` / `Settings_*` のみ。新しい画面・ViewModel を追加するたびにキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語）。
-- **テスト**: `ComfyUIToolsTemplateTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel のテストがある。
+- **テスト**: `ComfyUIToolsTemplateTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` のテストがある。
 
 ## 実装ロードマップ
 
 ### フェーズ 0: 基盤整理
 
-- [ ] `Setting<T>`・`ObservablePoint`・`ObservableSize` を本リポジトリへ移植する（参考: `E:\CS_project\ComfyUITools\ComfyUIRunWorkflow\ComfyUILibs\ComfyUILibs\Common\Setting.cs`・`Base\`）。対応するテストも移植する。
-- [ ] `ComfyUILibs` submodule を削除する（`.gitmodules`・`.sln`・`.csproj` の参照、`using ComfyUILibs.*` を取り除く）。
+- [x] `Setting<T>`・`ObservablePoint`・`ObservableSize` を本リポジトリへ移植する（`Setting<T>` が依存する `JsonLoader` も含む）。対応するテストも移植し、`using ComfyUILibs.*` を移植先の名前空間に置き換えた。
+- [ ] `ComfyUILibs` submodule を削除する（`.gitmodules`・`.sln`・`.csproj` の参照を取り除く）。
 - [ ] `ComfyUIToolsTemplate` を `DiscordLLMChatBot` にリネームする（`.sln` / `.csproj` / フォルダ名 / 各 `.cs`・`.xaml` の namespace / `app.manifest` の `assemblyIdentity` / `App.xaml.cs` の設定ファイル名 `DiscordLLMChatBot_setting.json` / テストプロジェクト名 `DiscordLLMChatBotTests`）。
 - [ ] ドキュメント（本ファイル・`tech_stack.md`・`directory_structure.md`・`CLAUDE.md`）を実態に合わせて更新する。
 

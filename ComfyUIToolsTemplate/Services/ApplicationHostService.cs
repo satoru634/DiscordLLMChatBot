@@ -2,7 +2,7 @@
 using ComfyUIToolsTemplate.Models;
 using ComfyUIToolsTemplate.Views.Pages;
 using ComfyUIToolsTemplate.Views.Windows;
-using ComfyUILibs.Common;
+using ComfyUIToolsTemplate.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Globalization;

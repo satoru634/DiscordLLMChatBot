@@ -43,7 +43,7 @@
 ### 起動・DI 構成（`App.xaml.cs`）
 
 - .NET Generic Host（`Host.CreateDefaultBuilder()`）で DI コンテナを構築し、`IHostedService` 実装の `ApplicationHostService` がメインウィンドウの表示を担当する。
-- アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。現在は `ComfyUILibs.Common.Setting<T>` を使っているが、フェーズ 0 で本リポジトリへ移植する。
+- アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。
 - WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `INavigationService` をシングルトン登録し、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
 - Discord ボットクライアント・Ollama クライアント・チャットボット制御サービスも DI にシングルトン登録する（予定）。ボットの起動・停止は GUI の操作で行い、アプリ終了時（`App.OnExit` → `_host.StopAsync()`）には確実に切断する。

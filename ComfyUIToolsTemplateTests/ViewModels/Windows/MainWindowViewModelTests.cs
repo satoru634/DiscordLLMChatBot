@@ -5,7 +5,7 @@ using ComfyUIToolsTemplate.Helpers;
 using ComfyUIToolsTemplate.Models;
 using ComfyUIToolsTemplate.ViewModels.Windows;
 using ComfyUIToolsTemplate.Views.Pages;
-using ComfyUILibs.Common;
+using ComfyUIToolsTemplate.Common;
 using Wpf.Ui.Controls;
 
 namespace ComfyUIToolsTemplateTests.ViewModels.Windows

@@ -1,5 +1,5 @@
 ﻿using ComfyUIToolsTemplate.Models;
-using ComfyUILibs.Common;
+using ComfyUIToolsTemplate.Common;
 using Wpf.Ui;
 
 namespace ComfyUIToolsTemplate.ViewModels.Pages

@@ -12,7 +12,7 @@ using System.Reflection;
 using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.DependencyInjection;
-using ComfyUILibs.Common;
+using ComfyUIToolsTemplate.Common;
 
 namespace ComfyUIToolsTemplate
 {

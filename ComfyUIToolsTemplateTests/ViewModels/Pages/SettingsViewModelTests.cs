@@ -4,7 +4,7 @@ using System.IO;
 using ComfyUIToolsTemplate.Helpers;
 using ComfyUIToolsTemplate.Models;
 using ComfyUIToolsTemplate.ViewModels.Pages;
-using ComfyUILibs.Common;
+using ComfyUIToolsTemplate.Common;
 using Wpf.Ui.Appearance;
 
 namespace ComfyUIToolsTemplateTests.ViewModels.Pages

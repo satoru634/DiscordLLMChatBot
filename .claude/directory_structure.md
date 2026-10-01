@@ -14,6 +14,11 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     wpfui-icon.ico
     Assets/
       wpfui-icon-256.png / wpfui-icon-1024.png
+    Base/
+      ObservablePoint.cs / ObservableSize.cs  <- 変更通知付きの座標・サイズ（ウィンドウ位置・サイズの保存用。ComfyUILibs から移植）
+    Common/
+      Setting.cs                            <- 設定データの JSON 永続化（ComfyUILibs から移植）
+      JsonLoader.cs                         <- JSON の読み書きユーティリティ（ComfyUILibs から移植）
     Models/
       AppConfig.cs                          <- アプリ設定ルート（WindowSettingData を内包、Language フィールドあり）
       DataColor.cs                          <- テンプレート由来のサンプルモデル（DataPage 用。削除予定）
@@ -42,6 +47,10 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト
     Usings.cs
   ComfyUIToolsTemplateTests/                <- xUnit テストプロジェクト。フェーズ 0 で DiscordLLMChatBotTests/ にリネーム予定
+    Base/
+      ObservablePointTests.cs / ObservableSizeTests.cs
+    Common/
+      SettingTests.cs / JsonLoaderTests.cs
     Fakes/
       FakeSnackbarService.cs
     Helpers/
@@ -68,7 +77,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
     Base/
       ObservablePoint.cs / ObservableSize.cs  <- ComfyUILibs から移植
     Common/
-      Setting.cs                            <- 設定の JSON 永続化（ComfyUILibs から移植）
+      Setting.cs / JsonLoader.cs            <- 設定の JSON 永続化（ComfyUILibs から移植）
     Models/
       AppConfig.cs                          <- Discord トークン・Ollama URL・モデル・システムプロンプト等を追加
       LanguageOption.cs
@@ -96,5 +105,5 @@ DiscordLLMChatBot/                         <- ソリューションルート
       MainWindow.xaml(.cs)
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト（本体と同じ名前空間構成でテストを配置）
     Fakes/                                  <- Discord / Ollama クライアント等のフェイク
-    Common/ Models/ Helpers/ Services/ ViewModels/
+    Base/ Common/ Models/ Helpers/ Services/ ViewModels/
 ```

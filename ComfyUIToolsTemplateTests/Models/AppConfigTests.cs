@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using ComfyUIToolsTemplate.Models;
-using ComfyUILibs.Base;
+using ComfyUIToolsTemplate.Base;
 using Wpf.Ui.Appearance;
 
 namespace ComfyUIToolsTemplateTests.Models
