@@ -41,7 +41,7 @@ dotnet test DiscordLLMChatBot.sln
 dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManagerTests"
 ```
 
-※ フェーズ 0（リネーム）が完了するまでは、ソリューション名は `ComfyUIToolsTemplate.sln` のまま。また `ComfyUILibs` submodule が未初期化のままだとビルドできない（`git submodule update --init` が必要）。
+※ フェーズ 0（リネーム）が完了するまでは、ソリューション名は `ComfyUIToolsTemplate.sln` のまま。また `.sln` に `ComfyUILibs` のプロジェクトが残っているため、submodule を削除するまではソリューション単位のビルドは失敗する（MSB3202）。それまでは `dotnet build ComfyUIToolsTemplateTests/ComfyUIToolsTemplateTests.csproj` のように csproj を直接指定してビルドする（コードはすでに `ComfyUILibs` に依存していない）。
 
 環境によっては `dotnet test` が xunit.v3 のテストを検出できないことがある（既知の環境依存事象）。その場合は該当テストプロジェクトの `bin/**/net8.0-windows7.0/<プロジェクト名>.exe` を直接実行する（xunit.v3 の in-process ランナー）ことでテスト結果を確認できる。
 

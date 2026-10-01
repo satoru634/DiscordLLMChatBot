@@ -1,6 +1,6 @@
 ﻿using ComfyUIToolsTemplate.Helpers;
 using ComfyUIToolsTemplate.Models;
-using ComfyUILibs.Common;
+using ComfyUIToolsTemplate.Common;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading;

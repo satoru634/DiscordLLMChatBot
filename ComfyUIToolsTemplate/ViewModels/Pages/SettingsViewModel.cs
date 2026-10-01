@@ -1,6 +1,6 @@
 ﻿using ComfyUIToolsTemplate.Helpers;
 using ComfyUIToolsTemplate.Models;
-using ComfyUILibs.Common;
+using ComfyUIToolsTemplate.Common;
 using System.Globalization;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
