@@ -1,0 +1,92 @@
+﻿using DiscordLLMChatBot.ViewModels.Windows;
+using Wpf.Ui;
+using Wpf.Ui.Abstractions;
+using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
+
+namespace DiscordLLMChatBot.Views.Windows
+{
+    /// <summary>
+    /// アプリケーションのメインウィンドウ。
+    /// <see cref="INavigationWindow"/> を実装し、ナビゲーションの起点となる。
+    /// </summary>
+    public partial class MainWindow : INavigationWindow
+    {
+        /// <summary>このウィンドウに対応する ViewModel。</summary>
+        public MainWindowViewModel ViewModel { get; }
+
+        /// <summary>
+        /// DI コンテナから依存サービスを受け取って初期化する。
+        /// OS のテーマ変更を自動検知するために <see cref="SystemThemeWatcher"/> を登録する。
+        /// </summary>
+        public MainWindow(
+            MainWindowViewModel viewModel,
+            INavigationViewPageProvider navigationViewPageProvider,
+            INavigationService navigationService,
+            ISnackbarService snackbarService
+        )
+        {
+            ViewModel = viewModel;
+            DataContext = this;
+
+            // OS のテーマ変更（ライト/ダーク切り替え）を自動追従する
+            SystemThemeWatcher.Watch(this);
+
+            InitializeComponent();
+            SetPageService(navigationViewPageProvider);
+
+            navigationService.SetNavigationControl(RootNavigation);
+
+            // スナックバー通知サービスにスナックバープレゼンターを設定する
+            snackbarService.SetSnackbarPresenter(SnackbarPresenter);
+        }
+
+        #region INavigationWindow methods
+
+        /// <summary>ナビゲーションビューコントロールを返す。</summary>
+        public INavigationView GetNavigation() => RootNavigation;
+
+        /// <summary>指定したページ型へ遷移する。</summary>
+        public bool Navigate(Type pageType) => RootNavigation.Navigate(pageType);
+
+        /// <summary>ページプロバイダーサービスをナビゲーションビューに設定する。</summary>
+        public void SetPageService(INavigationViewPageProvider navigationViewPageProvider) => RootNavigation.SetPageProviderService(navigationViewPageProvider);
+
+        /// <summary>ウィンドウを表示する。</summary>
+        public void ShowWindow() => Show();
+
+        /// <summary>ウィンドウを閉じる。</summary>
+        public void CloseWindow() => Close();
+
+        #endregion INavigationWindow methods
+
+        /// <summary>
+        /// ウィンドウが閉じた後に呼び出される。アプリケーション全体を終了する。
+        /// </summary>
+        protected override void OnClosed(EventArgs e)
+        {
+            base.OnClosed(e);
+
+            // このウィンドウが唯一のメインウィンドウのため、閉じたらアプリを終了する
+            Application.Current.Shutdown();
+        }
+
+        /// <summary>
+        /// <see cref="INavigationWindow"/> の明示的実装。<see cref="GetNavigation"/>（公開メンバー）と
+        /// シグネチャが重複するため、こちらは未使用のプレースホルダーとして未実装のままにしている。
+        /// </summary>
+        INavigationView INavigationWindow.GetNavigation()
+        {
+            throw new NotImplementedException();
+        }
+
+        /// <summary>
+        /// <see cref="INavigationWindow"/> のインターフェースメンバーだが、本アプリでは
+        /// サービスプロバイダーをコンストラクター注入で受け取るため未使用・未実装。
+        /// </summary>
+        public void SetServiceProvider(IServiceProvider serviceProvider)
+        {
+            throw new NotImplementedException();
+        }
+    }
+}

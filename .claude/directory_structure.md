@@ -4,10 +4,10 @@
 
 ```
 DiscordLLMChatBot/                         <- ソリューションルート（リポジトリ名）
-  ComfyUIToolsTemplate.sln
+  DiscordLLMChatBot.sln
   DiscordBotLib/                            <- Git submodule（Discord 関連ライブラリ）。現状は LICENSE / .gitignore のみ
-  ComfyUIToolsTemplate/                    <- メイン WPF プロジェクト。フェーズ 0 で DiscordLLMChatBot/ にリネーム予定
-    App.xaml / App.xaml.cs                  <- DI・ホスト設定
+  DiscordLLMChatBot/                       <- メイン WPF プロジェクト
+    App.xaml / App.xaml.cs                  <- DI・ホスト設定（設定ファイル: DiscordLLMChatBot_setting.json）
     AssemblyInfo.cs
     app.manifest
     wpfui-icon.ico
@@ -45,7 +45,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Views/Windows/
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト
     Usings.cs
-  ComfyUIToolsTemplateTests/                <- xUnit テストプロジェクト。フェーズ 0 で DiscordLLMChatBotTests/ にリネーム予定
+  DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト
     Base/
       ObservablePointTests.cs / ObservableSizeTests.cs
     Common/
