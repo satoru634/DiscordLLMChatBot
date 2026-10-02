@@ -23,7 +23,7 @@
 ## テスト
 
 - xUnit v3（`xunit.v3` 3.2.2）+ Microsoft.NET.Test.Sdk + coverlet.collector
-- テストプロジェクト: `DiscordLLMChatBotTests`（フェーズ 0 のリネーム前は `ComfyUIToolsTemplateTests`）
+- テストプロジェクト: `DiscordLLMChatBotTests`
 - 環境によっては `dotnet test` が xunit.v3 のテストを検出できない場合がある。その場合はテストプロジェクトの `bin/**/net8.0-windows7.0/*.exe` を直接実行して確認する。
 - Discord / Ollama と通信する部分は、インターフェース経由でフェイクに差し替えてテストする（実サーバーには接続しない）。フェイクはテストプロジェクトの `Fakes/` に置く（既存例: `FakeSnackbarService`）。
 
