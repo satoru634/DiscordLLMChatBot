@@ -9,6 +9,7 @@
 - Microsoft.Extensions.Hosting v10.0.1 — DI・ライフサイクル管理（.NET Generic Host）
 - Microsoft.Xaml.Behaviors.Wpf v1.1.142
 - System.Text.Json v10.0.9
+- System.Security.Cryptography.ProtectedData — Discord トークンの DPAPI 暗号化（導入予定）
 
 ## DiscordBotLib（submodule、別リポジトリ）
 
@@ -33,9 +34,9 @@
 
 | プロジェクト | 責務 | 参照関係 |
 |---|---|---|
-| `DiscordBotLib` | Discord 関連のみ。接続・メッセージ受信イベント・送信（分割送信含む）。LLM のことは知らない | Discord.Net |
-| `OllamaLib` | Ollama 関連のみ。チャット API・モデル一覧・接続確認。Discord のことは知らない | なし（BCL のみ） |
-| `DiscordLLMChatBot` | GUI と、両ライブラリをつなぐチャットボット制御（応答対象の判定結果を受けて Ollama に問い合わせ、返信する。会話履歴の管理） | `DiscordBotLib`・`OllamaLib` |
+| `DiscordBotLib` | Discord 関連のみ。接続・切断・状態通知、応答対象の判定、本文の加工（メンションの除去・置換）、表示名の解決、送信（返信・分割送信・入力中表示）。LLM のことは知らない | Discord.Net |
+| `OllamaLib` | Ollama 関連のみ。チャット API（タイムアウト・キャンセル、思考部分の除去）、モデル一覧。Discord のことは知らない | なし（BCL のみ） |
+| `DiscordLLMChatBot` | GUI と、両ライブラリをつなぐチャットボット制御（チャンネル単位の逐次処理、会話履歴の管理、エラー時の返信）、ボットの起動・停止の管理、ログの記録（JSON Lines）、トークンの暗号化 | `DiscordBotLib`・`OllamaLib` |
 
 - 2 つのライブラリは互いに依存させない。どちらも UI（WPF）に依存しない。
 - UI に依存しないがボット固有のロジック（会話履歴管理、応答フローの制御など）は本リポジトリの `Services/` に置く。汎用性があり他のボットでも使えるものは各ライブラリ側に置くかどうかを検討する。

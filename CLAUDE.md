@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## プロジェクト概要
 
-Ollama の API を利用して応答する、Discord 向けの基本的な LLM チャットボット。WPF-UI（`Wpf.Ui`）ベースのデスクトップ GUI アプリがボットをホストし、GUI から設定（Discord ボットトークン・Ollama の接続先・モデル等）の編集、ボットの起動・停止、動作ログの確認を行う。
+Ollama の API を利用して応答する、Discord 向けの基本的な LLM チャットボット。WPF-UI（`Wpf.Ui`）ベースのデスクトップ GUI アプリがボットをホストし、GUI から設定（Discord ボットトークン・Ollama の接続先・モデル等）の編集、ボットの起動・停止、動作ログの確認を行う。機能の詳細は仕様書（@.claude/specification.md）に定める。
 
 ```
 Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [DiscordBotLib] ──▶ [DiscordLLMChatBot] ──▶ [OllamaLib] ──▶ Ollama
@@ -25,6 +25,7 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 
 タスク開始前に、関連するドキュメントを確認すること。
 
+- 仕様書（機能仕様。実装・テストはこれに従う）: @.claude/specification.md
 - 実装状況・ロードマップ: @.claude/implementation_status.md
 - 技術スタック・アーキテクチャ: @.claude/tech_stack.md
 - ディレクトリ構成: @.claude/directory_structure.md
@@ -50,6 +51,7 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 - ユニットテストがパスするまで次の実装に進まないこと。
 - 指示があるまでコミットしないこと。
 - ファイルやディレクトリ構成を変更した場合は、CLAUDE.md および `.claude` 配下に記載の該当箇所も変更する。
+- 仕様を変更・追加する場合は、実装より先に `.claude/specification.md` を更新する。
 - プルリクマージ後は、作業ブランチをローカル・リモート共に削除し、master ブランチを最新にする。
 - `DiscordBotLib` / `OllamaLib` は別リポジトリのため、変更する場合は各 submodule のリポジトリ側でブランチを切り、コミット・プルリクを行う。そのうえで本リポジトリ側の submodule 参照を更新する。各ライブラリ固有のルールは、それぞれの `CLAUDE.md`（作成後）に従う。
 
@@ -63,7 +65,7 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
   - Ollama API を直接呼び出すコードは `OllamaLib` に置く
   - GUI 固有の実装（View・ViewModel・UI ヘルパー）と、両ライブラリを組み合わせるチャットボットの制御ロジックは本リポジトリに置く
   - `DiscordBotLib` と `OllamaLib` は互いに参照しない（両者をつなぐのは本リポジトリの役目）
-- Discord ボットトークン等の秘密情報をソースコード・リポジトリに含めない（設定ファイル `DiscordLLMChatBot_setting.json` は実行ディレクトリに出力され、Git 管理外）
+- Discord ボットトークン等の秘密情報をソースコード・リポジトリに含めない（設定ファイル `DiscordLLMChatBot_setting.json` は実行ディレクトリに出力され、Git 管理外）。トークンは DPAPI で暗号化して保存し、平文でログ等に出力しない
 
 ## 外部 API 概要
 
@@ -79,4 +81,4 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 
 - `POST /api/chat` — 会話履歴（`messages`: `system` / `user` / `assistant`）を送信して応答を取得する（`stream` 指定でストリーミング応答（NDJSON）にも対応）
 - `GET /api/tags` — ローカルにあるモデル一覧を取得する（設定画面でのモデル選択に利用）
-- `GET /api/version` — 接続確認に利用する
+- `GET /api/version` — 接続確認（将来の拡張で利用予定）
