@@ -78,9 +78,10 @@ DiscordLLMChatBot/                         <- ソリューションルート
     Common/
       Setting.cs / JsonLoader.cs            <- 設定の JSON 永続化（ComfyUILibs から移植）
     Models/
-      AppConfig.cs                          <- Discord トークン・Ollama URL・モデル・システムプロンプト等を追加
+      AppConfig.cs                          <- Discord トークン・Ollama URL・モデル・システムプロンプト等を追加（仕様 3.4）
       LanguageOption.cs
-      BotLogEntry.cs                        <- ログ画面の 1 行
+      BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
+      BotState.cs                           <- ボットの状態（停止中／接続中／稼働中／停止処理中／エラー。仕様 3.2）
     Helpers/
       EnumToBooleanConverter.cs
       LocalizationManager.cs
@@ -88,8 +89,10 @@ DiscordLLMChatBot/                         <- ソリューションルート
       Strings.resx / Strings.en.resx / Strings.cs
     Services/
       ApplicationHostService.cs
-      ChatBotService.cs                     <- 受信 → Ollama 問い合わせ → 返信 の制御
+      ChatBotService.cs                     <- 受信 → Ollama 問い合わせ → 返信 の制御（チャンネル単位の逐次処理）
       ConversationHistoryStore.cs           <- チャンネル（DM）単位の会話履歴
+      BotLogService.cs                      <- ログの記録・読み込み・古いログの削除（JSON Lines）
+      TokenProtector.cs                     <- Discord トークンの DPAPI 暗号化・復号
     ViewModels/Pages/
       BotControlViewModel.cs                <- ボットの起動・停止、接続状態（MainPageViewModel を置き換え）
       LogViewModel.cs                       <- ログ一覧（DataViewModel を置き換え）
@@ -105,4 +108,13 @@ DiscordLLMChatBot/                         <- ソリューションルート
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト（本体と同じ名前空間構成でテストを配置）
     Fakes/                                  <- Discord / Ollama クライアント等のフェイク
     Base/ Common/ Models/ Helpers/ Services/ ViewModels/
+  doc/                                      <- 利用者向けドキュメント（事前準備の手順など。フェーズ 5 で作成）
+```
+
+実行時には、実行ディレクトリ（`bin/**/`）に次のファイルが作られる（いずれも Git 管理外）。
+
+```
+DiscordLLMChatBot_setting.json              <- 設定ファイル（トークンは DPAPI で暗号化して保存）
+logs/
+  yyyy-MM-dd.jsonl                          <- 日付ごとのログ（JSON Lines。保持日数を過ぎると起動時に削除）
 ```
