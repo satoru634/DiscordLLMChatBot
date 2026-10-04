@@ -13,8 +13,10 @@
 
 ## DiscordBotLib（submodule、別リポジトリ）
 
-- [Discord.Net](https://github.com/discord-net/Discord.Net) — Discord Gateway / REST API クライアント（導入予定）
-- 詳細な技術スタックは、ライブラリ作成後に `DiscordBotLib/.claude/tech_stack.md`（予定）を参照する。
+- .NET 8（`net8.0`）
+- [Discord.Net](https://github.com/discord-net/Discord.Net) v3.20.1 — Discord Gateway / REST API クライアント
+- 公開 API・接続状態の遷移・スレッドに関する注意などの詳細は `DiscordBotLib/.claude/tech_stack.md` を参照する。
+- アプリ側は `IDiscordBotClient`（起動・停止・状態・受信イベント）と `IIncomingMessage`（受信メッセージ・入力中表示・応答送信）を通して利用する。
 
 ## OllamaLib（submodule、別リポジトリ、未作成）
 
