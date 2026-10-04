@@ -17,6 +17,7 @@
 - [Discord.Net](https://github.com/discord-net/Discord.Net) v3.20.1 — Discord Gateway / REST API クライアント
 - 公開 API・接続状態の遷移・スレッドに関する注意などの詳細は `DiscordBotLib/.claude/tech_stack.md` を参照する。
 - アプリ側は `IDiscordBotClient`（起動・停止・状態・受信イベント）と `IIncomingMessage`（受信メッセージ・入力中表示・応答送信）を通して利用する。
+- 例外メッセージは日本語・英語に対応している。アプリは `IDiscordBotClient.Culture` に `LocalizationManager.Instance.CurrentCulture` を設定し、言語を切り替えたときも設定し直す（仕様 2.8）。
 
 ## OllamaLib（submodule、別リポジトリ、未作成）
 
@@ -68,5 +69,5 @@
 - XAML からは `{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[キー]}` のインデクサーバインディングで文言を取得する（`SettingsPage.xaml` が実装例）。
 - `ObservableCollection` で構築するナビゲーションメニュー項目（`MainWindowViewModel.MenuItems` 等）は文言をバインディングできない。そのため `LocalizationManager.Instance.PropertyChanged` を購読し、`BuildMenuItems()` で再構築する方式を取る（STA スレッドでのみ再構築するガード付き）。
 - 起動時は `ApplicationHostService.StartAsync` が `Config.Data.Language`（既定 `"ja"`）を `LocalizationManager.Instance.CurrentCulture` に適用する。
-- 多言語化の対象は GUI の文言のみ。ボットが Discord に送る定型メッセージ（エラー通知等）の言語は別途検討する。
+- 多言語化の対象は GUI の文言、Discord に送るエラーメッセージ（`Strings.resx` / `Strings.en.resx` で管理）、ライブラリが返す例外メッセージ（各ライブラリのリソースで管理し、アプリから `CultureInfo` を渡す）。いずれも GUI の表示言語に合わせる（仕様 2.8）。
 - `Resources/Translations.cs` はテンプレート由来の未使用スタブ。

@@ -7,7 +7,7 @@
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前は `DiscordLLMChatBot` にリネーム済み（ソリューション・csproj・フォルダ・namespace・`app.manifest`・設定ファイル名 `DiscordLLMChatBot_setting.json`・ウィンドウタイトル）。
 - テンプレートが依存していた `ComfyUILibs` submodule は削除済み。使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済み。
-- `DiscordBotLib` submodule に、Discord.Net を用いたボットクライアント・応答対象の判定・本文の加工・応答の分割送信を実装済み。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `DiscordBotLib/.claude/implementation_status.md` を参照。
+- `DiscordBotLib` submodule に、Discord.Net を用いたボットクライアント・応答対象の判定・本文の加工・応答の分割送信を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `DiscordBotLib/.claude/implementation_status.md` を参照。
 - `OllamaLib` リポジトリは未作成。
 - `MainPage` / `DataPage` はテンプレート由来のサンプル（カウンター、ランダムカラー一覧）のまま。
 
@@ -35,6 +35,7 @@
 - [x] メッセージ受信イベントを実装する（メンション・DM の応答対象判定、メンションの除去・置換、表示名の解決。仕様 2.1・2.2・2.4）。
 - [x] メッセージ送信を実装する（返信／通常送信、2000 文字での分割、入力中表示、メンション通知の抑止。仕様 2.5）。
 - [x] 本リポジトリの `.sln` に追加し、アプリから参照する。
+- [x] 例外メッセージを日本語・英語に対応させる（アプリから `CultureInfo` を渡す。仕様 2.8）。
 
 ### フェーズ 2: OllamaLib（別リポジトリ、新規作成）
 
@@ -48,7 +49,7 @@
 - [ ] ログの記録・読み込み・古いログの削除を実装する（JSON Lines、日付ごとのファイル。仕様 4 章）。
 - [ ] 会話履歴をチャンネル単位で保持する仕組みを実装する（仕様 2.3）。
 - [ ] 受信 → Ollama 問い合わせ → 返信の流れを制御するサービスを実装する（チャンネル単位の逐次処理、エラー時の返信。仕様 2.4〜2.8）。
-- [ ] ボットの起動・停止と状態管理、自動起動を実装する（仕様 3.2・3.3）。
+- [ ] ボットの起動・停止と状態管理、自動起動を実装する（仕様 3.2・3.3）。起動時と言語の切り替え時に、ライブラリへ表示言語（`CultureInfo`）を渡す（仕様 2.8）。
 - [ ] Discord トークンの DPAPI による暗号化・復号を実装する（仕様 3.5）。
 
 ### フェーズ 4: GUI（本リポジトリ）
