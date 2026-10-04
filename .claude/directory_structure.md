@@ -5,7 +5,9 @@
 ```
 DiscordLLMChatBot/                         <- ソリューションルート（リポジトリ名）
   DiscordLLMChatBot.sln
-  DiscordBotLib/                            <- Git submodule（Discord 関連ライブラリ）。現状は LICENSE / .gitignore のみ
+  DiscordBotLib/                            <- Git submodule（Discord 関連ライブラリ。構成は DiscordBotLib/.claude/directory_structure.md を参照）
+    DiscordBotLib/                          <- クラスライブラリ（net8.0、Discord.Net）。DiscordLLMChatBot.csproj から参照
+    DiscordBotLibTests/                     <- xUnit v3 テストプロジェクト
   DiscordLLMChatBot/                       <- メイン WPF プロジェクト
     App.xaml / App.xaml.cs                  <- DI・ホスト設定（設定ファイル: DiscordLLMChatBot_setting.json）
     AssemblyInfo.cs

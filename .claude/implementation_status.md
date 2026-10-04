@@ -2,12 +2,12 @@
 
 ## 現在の状態
 
-`ComfyUIToolsTemplate` テンプレートから作成し、基盤整理（フェーズ 0）を終えた状態。チャットボットとしての機能はまだ何も実装されていない。
+`ComfyUIToolsTemplate` テンプレートから作成し、基盤整理（フェーズ 0）と `DiscordBotLib` の実装（フェーズ 1）を終えた状態。アプリ側のチャットボット機能・画面はまだ実装されていない。
 
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前は `DiscordLLMChatBot` にリネーム済み（ソリューション・csproj・フォルダ・namespace・`app.manifest`・設定ファイル名 `DiscordLLMChatBot_setting.json`・ウィンドウタイトル）。
 - テンプレートが依存していた `ComfyUILibs` submodule は削除済み。使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済み。
-- `DiscordBotLib` submodule は追加済みだが、Initial commit（`LICENSE` / `.gitignore`）のみで中身は空。
+- `DiscordBotLib` submodule に、Discord.Net を用いたボットクライアント・応答対象の判定・本文の加工・応答の分割送信を実装済み。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `DiscordBotLib/.claude/implementation_status.md` を参照。
 - `OllamaLib` リポジトリは未作成。
 - `MainPage` / `DataPage` はテンプレート由来のサンプル（カウンター、ランダムカラー一覧）のまま。
 
@@ -30,11 +30,11 @@
 
 ### フェーズ 1: DiscordBotLib（別リポジトリ）
 
-- [ ] クラスライブラリ・テストプロジェクト・`CLAUDE.md` 一式を作成する。
-- [ ] Discord.Net を用いたボットクライアントを実装する（ログイン・接続・切断、接続状態の通知。仕様 3.2）。
-- [ ] メッセージ受信イベントを実装する（メンション・DM の応答対象判定、メンションの除去・置換、表示名の解決。仕様 2.1・2.2・2.4）。
-- [ ] メッセージ送信を実装する（返信／通常送信、2000 文字での分割、入力中表示。仕様 2.5）。
-- [ ] 本リポジトリの `.sln` に追加し、アプリから参照する。
+- [x] クラスライブラリ・テストプロジェクト・`CLAUDE.md` 一式を作成する。
+- [x] Discord.Net を用いたボットクライアントを実装する（ログイン・接続・切断、接続状態の通知。仕様 3.2）。
+- [x] メッセージ受信イベントを実装する（メンション・DM の応答対象判定、メンションの除去・置換、表示名の解決。仕様 2.1・2.2・2.4）。
+- [x] メッセージ送信を実装する（返信／通常送信、2000 文字での分割、入力中表示、メンション通知の抑止。仕様 2.5）。
+- [x] 本リポジトリの `.sln` に追加し、アプリから参照する。
 
 ### フェーズ 2: OllamaLib（別リポジトリ、新規作成）
 

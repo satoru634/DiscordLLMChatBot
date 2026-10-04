@@ -15,11 +15,11 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 
 | 構成要素 | 種別 | 責務 |
 |---|---|---|
-| `DiscordBotLib` | 別リポジトリ（Git submodule、作成済み・中身は未実装） | Discord 関連のクラスのみ（Discord.Net を利用した接続・メッセージ送受信等） |
+| `DiscordBotLib` | 別リポジトリ（Git submodule、フェーズ 1 で実装済み） | Discord 関連のクラスのみ（Discord.Net を利用した接続・メッセージ送受信等） |
 | `OllamaLib` | 別リポジトリ（Git submodule、**未作成・今後追加**） | Ollama 関連のクラスのみ（Ollama REST API クライアント等） |
 | `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、2 つのライブラリをつなぐチャットボット本体の制御 |
 
-本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。画面・機能はまだテンプレート由来のサンプルのままである（@.claude/implementation_status.md を参照）。
+本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib` に実装済み（フェーズ 1）だが、アプリ側の画面・機能はまだテンプレート由来のサンプルのままである（@.claude/implementation_status.md を参照）。
 
 ## 詳細ドキュメント
 
@@ -42,7 +42,10 @@ dotnet test DiscordLLMChatBot.sln
 dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManagerTests"
 ```
 
-環境によっては `dotnet test` が xunit.v3 のテストを検出できないことがある（既知の環境依存事象）。その場合は該当テストプロジェクトの `bin/**/net8.0-windows7.0/<プロジェクト名>.exe` を直接実行する（xunit.v3 の in-process ランナー）ことでテスト結果を確認できる。
+環境によっては `dotnet test` が xunit.v3 のテストを検出できないことがある（既知の環境依存事象）。その場合は各テストプロジェクトの exe を直接実行する（xunit.v3 の in-process ランナー）ことでテスト結果を確認できる。
+
+- アプリ: `DiscordLLMChatBotTests/bin/Debug/net8.0-windows7.0/DiscordLLMChatBotTests.exe`
+- DiscordBotLib: `DiscordBotLib/DiscordBotLibTests/bin/Debug/net8.0/DiscordBotLibTests.exe`
 
 ## 開発ルール
 
