@@ -8,6 +8,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
   DiscordBotLib/                            <- Git submodule（Discord 関連ライブラリ。構成は DiscordBotLib/.claude/directory_structure.md を参照）
     DiscordBotLib/                          <- クラスライブラリ（net8.0、Discord.Net）。DiscordLLMChatBot.csproj から参照
     DiscordBotLibTests/                     <- xUnit v3 テストプロジェクト
+  OllamaLib/                                <- Git submodule（Ollama 関連ライブラリ。構成は OllamaLib/.claude/directory_structure.md を参照）
+    OllamaLib/                              <- クラスライブラリ（net8.0、外部パッケージなし）。DiscordLLMChatBot.csproj から参照
+    OllamaLibTests/                         <- xUnit v3 テストプロジェクト
   DiscordLLMChatBot/                       <- メイン WPF プロジェクト
     App.xaml / App.xaml.cs                  <- DI・ホスト設定（設定ファイル: DiscordLLMChatBot_setting.json）
     AssemblyInfo.cs
@@ -72,7 +75,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
 DiscordLLMChatBot/                         <- ソリューションルート
   DiscordLLMChatBot.sln
   DiscordBotLib/                            <- Git submodule（Discord 関連のみ。構成は DiscordBotLib 側のドキュメントを参照）
-  OllamaLib/                                <- Git submodule（Ollama 関連のみ。新規作成予定）
+  OllamaLib/                                <- Git submodule（Ollama 関連のみ。構成は OllamaLib 側のドキュメントを参照）
   DiscordLLMChatBot/                       <- メイン WPF プロジェクト
     App.xaml / App.xaml.cs                  <- DI・ホスト設定（ボット関連サービスの登録を追加）
     Base/

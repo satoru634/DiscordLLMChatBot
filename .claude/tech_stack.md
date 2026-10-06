@@ -19,10 +19,13 @@
 - アプリ側は `IDiscordBotClient`（起動・停止・状態・受信イベント）と `IIncomingMessage`（受信メッセージ・入力中表示・応答送信）を通して利用する。
 - 例外メッセージは日本語・英語に対応している。アプリは `IDiscordBotClient.Culture` に `LocalizationManager.Instance.CurrentCulture` を設定し、言語を切り替えたときも設定し直す（仕様 2.8）。
 
-## OllamaLib（submodule、別リポジトリ、未作成）
+## OllamaLib（submodule、別リポジトリ）
 
-- `HttpClient` + System.Text.Json による Ollama REST API クライアントを想定（外部 SDK を使うかどうかは作成時に決める）。
-- 詳細はライブラリ作成後に `OllamaLib/.claude/tech_stack.md`（予定）を参照する。
+- .NET 8（`net8.0`）
+- `HttpClient` + System.Text.Json（外部パッケージなし）。動作確認した Ollama のバージョンは 0.35.1
+- 公開 API・エラーの分類・URL の扱いなどの詳細は `OllamaLib/.claude/tech_stack.md` を参照する。
+- アプリ側は `IOllamaClient`（`ChatAsync` / `GetModelsAsync`、`BaseAddress` / `Timeout` / `Culture`）を通して利用する。Discord に返すエラーメッセージは `OllamaException.Kind`（`OllamaErrorKind`）で選ぶ（仕様 2.8）。
+- 設定画面で入力された Ollama の URL は `OllamaClient.TryCreateBaseAddress` で検証する。
 
 ## テスト
 

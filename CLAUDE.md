@@ -16,10 +16,10 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 | 構成要素 | 種別 | 責務 |
 |---|---|---|
 | `DiscordBotLib` | 別リポジトリ（Git submodule、フェーズ 1 で実装済み） | Discord 関連のクラスのみ（Discord.Net を利用した接続・メッセージ送受信等） |
-| `OllamaLib` | 別リポジトリ（Git submodule、**未作成・今後追加**） | Ollama 関連のクラスのみ（Ollama REST API クライアント等） |
+| `OllamaLib` | 別リポジトリ（Git submodule、フェーズ 2 で実装済み） | Ollama 関連のクラスのみ（Ollama REST API クライアント等） |
 | `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、2 つのライブラリをつなぐチャットボット本体の制御 |
 
-本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib` に実装済み（フェーズ 1）だが、アプリ側の画面・機能はまだテンプレート由来のサンプルのままである（@.claude/implementation_status.md を参照）。
+本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）に実装済みだが、アプリ側の画面・機能はまだテンプレート由来のサンプルのままである（@.claude/implementation_status.md を参照）。
 
 ## 詳細ドキュメント
 
@@ -46,6 +46,7 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 
 - アプリ: `DiscordLLMChatBotTests/bin/Debug/net8.0-windows7.0/DiscordLLMChatBotTests.exe`
 - DiscordBotLib: `DiscordBotLib/DiscordBotLibTests/bin/Debug/net8.0/DiscordBotLibTests.exe`
+- OllamaLib: `OllamaLib/OllamaLibTests/bin/Debug/net8.0/OllamaLibTests.exe`
 
 ## 開発ルール
 
@@ -82,6 +83,6 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 
 既定の接続先は `http://localhost:11434`。
 
-- `POST /api/chat` — 会話履歴（`messages`: `system` / `user` / `assistant`）を送信して応答を取得する（`stream` 指定でストリーミング応答（NDJSON）にも対応）
+- `POST /api/chat` — 会話履歴（`messages`: `system` / `user` / `assistant`）を送信して応答を取得する。本アプリでは `stream: false` で使い、`think` パラメーターは送らない（仕様 2.6）
 - `GET /api/tags` — ローカルにあるモデル一覧を取得する（設定画面でのモデル選択に利用）
 - `GET /api/version` — 接続確認（将来の拡張で利用予定）

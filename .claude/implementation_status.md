@@ -2,13 +2,13 @@
 
 ## 現在の状態
 
-`ComfyUIToolsTemplate` テンプレートから作成し、基盤整理（フェーズ 0）と `DiscordBotLib` の実装（フェーズ 1）を終えた状態。アプリ側のチャットボット機能・画面はまだ実装されていない。
+`ComfyUIToolsTemplate` テンプレートから作成し、基盤整理（フェーズ 0）、`DiscordBotLib` の実装（フェーズ 1）、`OllamaLib` の実装（フェーズ 2）を終えた状態。アプリ側のチャットボット機能・画面はまだ実装されていない。
 
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前は `DiscordLLMChatBot` にリネーム済み（ソリューション・csproj・フォルダ・namespace・`app.manifest`・設定ファイル名 `DiscordLLMChatBot_setting.json`・ウィンドウタイトル）。
 - テンプレートが依存していた `ComfyUILibs` submodule は削除済み。使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済み。
 - `DiscordBotLib` submodule に、Discord.Net を用いたボットクライアント・応答対象の判定・本文の加工・応答の分割送信を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `DiscordBotLib/.claude/implementation_status.md` を参照。
-- `OllamaLib` リポジトリは未作成。
+- `OllamaLib` submodule に、Ollama REST API クライアント（チャット応答・モデル一覧の取得、思考部分の除去、タイムアウト、エラーの分類）を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `OllamaLib/.claude/implementation_status.md` を参照。
 - `MainPage` / `DataPage` はテンプレート由来のサンプル（カウンター、ランダムカラー一覧）のまま。
 
 ### テンプレートから引き継いだ実装済み機能
@@ -39,10 +39,11 @@
 
 ### フェーズ 2: OllamaLib（別リポジトリ、新規作成）
 
-- [ ] リポジトリを作成し、本リポジトリに submodule として追加する。
-- [ ] `POST /api/chat` によるチャット応答取得を実装する（タイムアウト・キャンセル対応、思考部分の除去。仕様 2.4・2.6・2.8）。
-- [ ] `GET /api/tags` によるモデル一覧取得を実装する（仕様 3.6）。
-- [ ] 本リポジトリの `.sln` に追加し、アプリから参照する。
+- [x] リポジトリを作成し、本リポジトリに submodule として追加する。
+- [x] `POST /api/chat` によるチャット応答取得を実装する（タイムアウト・キャンセル対応、思考部分の除去。仕様 2.4・2.6・2.8）。`think` パラメーターの扱いは Ollama 0.35.1 の挙動を確認して決定し、仕様 2.6 に反映した。
+- [x] `GET /api/tags` によるモデル一覧取得を実装する（仕様 3.6）。
+- [x] 例外メッセージを日本語・英語に対応させる（仕様 2.8）。
+- [x] 本リポジトリの `.sln` に追加し、アプリから参照する。
 
 ### フェーズ 3: チャットボット本体（本リポジトリ）
 

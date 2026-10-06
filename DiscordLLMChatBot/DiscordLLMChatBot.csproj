@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DiscordBotLib\DiscordBotLib\DiscordBotLib.csproj" />
+    <ProjectReference Include="..\OllamaLib\OllamaLib\OllamaLib.csproj" />
   </ItemGroup>
 
 </Project>
