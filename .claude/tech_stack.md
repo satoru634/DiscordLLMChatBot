@@ -55,6 +55,15 @@
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
 - Discord ボットクライアント・Ollama クライアント・チャットボット制御サービスも DI にシングルトン登録する（予定）。ボットの起動・停止は GUI の操作で行い、アプリ終了時（`App.OnExit` → `_host.StopAsync()`）には確実に切断する。
 
+### ログ（`Services/BotLogService`、仕様 4 章）
+
+- `IBotLogService` を DI にシングルトン登録している（保存先は `AppContext.BaseDirectory` 直下の `logs/`）。
+- `WriteAsync` は `SemaphoreSlim` で 1 件ずつ直列に追記する。日時はロックの中で取得するため、ファイル内の行の順序と日時の順序が一致する。書き込みに失敗すると `IOException` を送出するので、呼び出し側でボットの処理を止めないよう捕捉すること。
+- JSON は 1 行に収め（インデントなし）、日本語をエスケープせず、null の項目は出力しない。プロパティ名は camelCase、種別（`BotLogKind`）は文字列で保存する。ファイルは BOM なしの UTF-8。
+- 日時・日付は `TimeProvider` から取得する（既定は `TimeProvider.System`）。テストでは `Fakes/FakeTimeProvider` で現在時刻とタイムゾーンを固定する。
+- `EntryWritten` イベントは書き込んだスレッドから発生する。ログ画面で使う場合は UI スレッドに戻すこと。
+- エラーのログには、`BotLogService.FormatException` で整形した例外の種類とメッセージ（内部例外を含む）を `errorDetail` として記録する。
+
 ### スレッドに関する注意
 
 - Discord.Net のイベントは UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは `Application.Current.Dispatcher` 経由で UI スレッドに戻すこと。

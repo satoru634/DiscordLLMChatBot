@@ -25,6 +25,8 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       JsonLoader.cs                         <- JSON の読み書きユーティリティ（ComfyUILibs から移植）
     Models/
       AppConfig.cs                          <- アプリ設定ルート（WindowSettingData を内包、Language フィールドあり）
+      BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
+      BotLogKind.cs                         <- ログの種別（受信／応答／エラー／システム）
       DataColor.cs                          <- テンプレート由来のサンプルモデル（DataPage 用。削除予定）
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
     Helpers/
@@ -37,6 +39,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       Translations.cs                       <- テンプレート由来の未使用スタブ
     Services/
       ApplicationHostService.cs             <- 起動時のウィンドウ表示・表示言語の適用
+      IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines、仕様 4 章）
     ViewModels/Pages/
       MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ
       DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
@@ -57,10 +60,13 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       SettingTests.cs / JsonLoaderTests.cs
     Fakes/
       FakeSnackbarService.cs
+      FakeTimeProvider.cs                   <- 現在時刻・タイムゾーンを固定できる TimeProvider
     Helpers/
       LocalizationManagerTests.cs
     Models/
-      AppConfigTests.cs
+      AppConfigTests.cs / BotLogEntryTests.cs
+    Services/
+      BotLogServiceTests.cs
     ViewModels/Pages/
       DataViewModelTests.cs / MainPageViewModelTests.cs / SettingsViewModelTests.cs
     ViewModels/Windows/
@@ -85,7 +91,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
     Models/
       AppConfig.cs                          <- Discord トークン・Ollama URL・モデル・システムプロンプト等を追加（仕様 3.4）
       LanguageOption.cs
-      BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
+      BotLogEntry.cs / BotLogKind.cs        <- ログ 1 件・ログの種別（仕様 4.1）
       BotState.cs                           <- ボットの状態（停止中／接続中／稼働中／停止処理中／エラー。仕様 3.2）
     Helpers/
       EnumToBooleanConverter.cs
@@ -96,7 +102,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
       ApplicationHostService.cs
       ChatBotService.cs                     <- 受信 → Ollama 問い合わせ → 返信 の制御（チャンネル単位の逐次処理）
       ConversationHistoryStore.cs           <- チャンネル（DM）単位の会話履歴
-      BotLogService.cs                      <- ログの記録・読み込み・古いログの削除（JSON Lines）
+      IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines）
       TokenProtector.cs                     <- Discord トークンの DPAPI 暗号化・復号
     ViewModels/Pages/
       BotControlViewModel.cs                <- ボットの起動・停止、接続状態（MainPageViewModel を置き換え）
