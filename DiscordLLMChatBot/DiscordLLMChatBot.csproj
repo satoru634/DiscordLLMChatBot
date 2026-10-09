@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.142" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
     <PackageReference Include="System.Text.Json" Version="10.0.9" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="WPF-UI.DependencyInjection" Version="4.3.0" />
@@ -38,6 +39,10 @@
   <ItemGroup>
     <ProjectReference Include="..\DiscordBotLib\DiscordBotLib\DiscordBotLib.csproj" />
     <ProjectReference Include="..\OllamaLib\OllamaLib\OllamaLib.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DiscordLLMChatBotTests" />
   </ItemGroup>
 
 </Project>

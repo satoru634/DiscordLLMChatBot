@@ -9,7 +9,7 @@
 - Microsoft.Extensions.Hosting v10.0.1 — DI・ライフサイクル管理（.NET Generic Host）
 - Microsoft.Xaml.Behaviors.Wpf v1.1.142
 - System.Text.Json v10.0.9
-- System.Security.Cryptography.ProtectedData — Discord トークンの DPAPI 暗号化（導入予定）
+- System.Security.Cryptography.ProtectedData v10.0.12 — Discord トークンの DPAPI 暗号化
 
 ## DiscordBotLib（submodule、別リポジトリ）
 
@@ -71,6 +71,14 @@
 - 追加は発言と応答の組（`AddExchange`）で行う。応答の生成・送信に成功したときだけ呼ぶことで、失敗した発言を履歴に残さない。
 - 保持件数（1〜100、既定 20）は呼び出しごとに引数で渡す。`AddExchange` では超えた分を古いものから捨て、`GetHistory` では直近の件数分だけを返すため、設定を変更すると次の応答から反映される（仕様 2.7）。
 - 全体を 1 つのロックで保護しており、複数のチャンネルから同時に呼んでもよい。`GetHistory` はコピーを返す。
+
+### Discord トークンの暗号化（`Services/TokenProtector`、仕様 3.5）
+
+- `ITokenProtector` を DI にシングルトン登録している。DPAPI（`ProtectedData`、`DataProtectionScope.CurrentUser`）で暗号化し、Base64 文字列にして設定ファイルに保存する想定。
+- 同じユーザーの別アプリが DPAPI で暗号化したデータと区別するため、アプリ固有の追加エントロピーを使う。
+- 空のトークンは「未設定」として、暗号化せず空文字列のまま扱う。
+- 復号（`TryUnprotect`）は例外を投げず、失敗したら false を返す（未設定、Base64 として不正、別ユーザー・別 PC で暗号化された、データが壊れている）。呼び出し側は、暗号化したトークンが空でないのに false が返った場合を「復号できない」としてログに記録し、トークンを未設定として扱う。
+- 平文のトークンをログ・例外メッセージ・画面に出さないこと。
 
 ### スレッドに関する注意
 
