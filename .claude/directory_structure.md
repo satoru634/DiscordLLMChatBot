@@ -40,6 +40,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Services/
       ApplicationHostService.cs             <- 起動時のウィンドウ表示・表示言語の適用
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines、仕様 4 章）
+      IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル単位の会話履歴（メモリ上、仕様 2.3）
     ViewModels/Pages/
       MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ
       DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
@@ -66,7 +67,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Models/
       AppConfigTests.cs / BotLogEntryTests.cs
     Services/
-      BotLogServiceTests.cs
+      BotLogServiceTests.cs / ConversationHistoryStoreTests.cs
     ViewModels/Pages/
       DataViewModelTests.cs / MainPageViewModelTests.cs / SettingsViewModelTests.cs
     ViewModels/Windows/
@@ -101,7 +102,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
     Services/
       ApplicationHostService.cs
       ChatBotService.cs                     <- 受信 → Ollama 問い合わせ → 返信 の制御（チャンネル単位の逐次処理）
-      ConversationHistoryStore.cs           <- チャンネル（DM）単位の会話履歴
+      IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル（DM）単位の会話履歴
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines）
       TokenProtector.cs                     <- Discord トークンの DPAPI 暗号化・復号
     ViewModels/Pages/

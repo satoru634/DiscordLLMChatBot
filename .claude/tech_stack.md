@@ -64,6 +64,14 @@
 - `EntryWritten` イベントは書き込んだスレッドから発生する。ログ画面で使う場合は UI スレッドに戻すこと。
 - エラーのログには、`BotLogService.FormatException` で整形した例外の種類とメッセージ（内部例外を含む）を `errorDetail` として記録する。
 
+### 会話履歴（`Services/ConversationHistoryStore`、仕様 2.3）
+
+- `IConversationHistoryStore` を DI にシングルトン登録している。履歴はメモリ上にのみ保持する（アプリ終了で消え、ボットの停止では消えない）。
+- キーはチャンネル ID（DM は DM チャンネルの ID。`IIncomingMessage.ChannelId`）。値は OllamaLib の `ChatMessage` のリスト。
+- 追加は発言と応答の組（`AddExchange`）で行う。応答の生成・送信に成功したときだけ呼ぶことで、失敗した発言を履歴に残さない。
+- 保持件数（1〜100、既定 20）は呼び出しごとに引数で渡す。`AddExchange` では超えた分を古いものから捨て、`GetHistory` では直近の件数分だけを返すため、設定を変更すると次の応答から反映される（仕様 2.7）。
+- 全体を 1 つのロックで保護しており、複数のチャンネルから同時に呼んでもよい。`GetHistory` はコピーを返す。
+
 ### スレッドに関する注意
 
 - Discord.Net のイベントは UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは `Application.Current.Dispatcher` 経由で UI スレッドに戻すこと。

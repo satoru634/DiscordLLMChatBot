@@ -44,6 +44,9 @@ namespace DiscordLLMChatBot
                 // ボットのログ（実行ディレクトリ直下の logs/ に日付ごとの JSON Lines で保存。仕様 4.2）
                 services.AddSingleton<IBotLogService>(new BotLogService(Path.Combine(AppContext.BaseDirectory, "logs")));
 
+                // チャンネル単位の会話履歴（メモリ上のみ。仕様 2.3）
+                services.AddSingleton<IConversationHistoryStore, ConversationHistoryStore>();
+
                 // テーマ（ライト／ダーク）切り替えサービス
                 services.AddSingleton<IThemeService, ThemeService>();
 
