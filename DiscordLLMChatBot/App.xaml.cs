@@ -47,6 +47,9 @@ namespace DiscordLLMChatBot
                 // チャンネル単位の会話履歴（メモリ上のみ。仕様 2.3）
                 services.AddSingleton<IConversationHistoryStore, ConversationHistoryStore>();
 
+                // Discord ボットトークンの暗号化・復号（DPAPI。仕様 3.5）
+                services.AddSingleton<ITokenProtector, TokenProtector>();
+
                 // テーマ（ライト／ダーク）切り替えサービス
                 services.AddSingleton<IThemeService, ThemeService>();
 
