@@ -80,10 +80,20 @@
 - 復号（`TryUnprotect`）は例外を投げず、失敗したら false を返す（未設定、Base64 として不正、別ユーザー・別 PC で暗号化された、データが壊れている）。呼び出し側は、暗号化したトークンが空でないのに false が返った場合を「復号できない」としてログに記録し、トークンを未設定として扱う。
 - 平文のトークンをログ・例外メッセージ・画面に出さないこと。
 
+### 応答の流れの制御（`Services/ChatBotService`、仕様 2.4〜2.8）
+
+- `Enqueue(IIncomingMessage)` で発言を受け付け、すぐに戻る。処理は `Task.Run` でスレッドプールに移すため、Discord の受信イベントから直接呼んでよい。
+- チャンネルごとに「最後に追加した処理のタスク」を持ち、次の発言の処理はそれを待ってから始める（タスクの数珠つなぎ）。これにより、同じチャンネルの発言は受け取った順に 1 件ずつ、別のチャンネルの発言は並行して処理される（仕様 2.7）。`SemaphoreSlim` は待機の順序を保証しないため使わない。
+- 設定値（モデル・システムプロンプト・履歴件数・言語）は `Func<ChatBotSettings>` から、発言の処理を始める時点で 1 回だけ取得する（処理中に設定が変わっても影響を受けない。仕様 2.7）。
+- 1 件の処理: 受信ログ → 問い合わせ内容の組み立て（システムプロンプト、履歴、`表示名: 本文`）→ 入力中表示をしながら `IOllamaClient.ChatAsync` → `IIncomingMessage.SendResponseAsync` → 履歴への追加 → 応答ログ。履歴への追加は返信まで成功したときだけ行う。
+- エラー時は、例外のメッセージと `BotLogService.FormatException` の結果をエラーログに記録し、`GetErrorReply` で決めたメッセージ（`OllamaErrorKind` が `ConnectionFailed` / `Timeout` ならそれぞれ専用の文言、それ以外は「応答の生成に失敗しました。」）を GUI の表示言語で返信する。返信にも失敗した場合はログに記録するだけにする（仕様 2.8）。
+- `CancelAll` は、処理中・処理待ちの発言をすべて中断する（返信も履歴への追加もしない。仕様 3.2）。`WhenIdleAsync` で、中断した処理が終わるのを待てる。ボットの停止時は `CancelAll` → `WhenIdleAsync` → Discord からの切断、の順に呼ぶ想定。
+- ログの書き込みに失敗しても、応答の処理は止めない（例外を握りつぶす）。
+
 ### スレッドに関する注意
 
 - Discord.Net のイベントは UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは `Application.Current.Dispatcher` 経由で UI スレッドに戻すこと。
-- Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す（`Task.Run` 等）。
+- Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す。`ChatBotService.Enqueue` は内部で `Task.Run` に切り離すので、受信ハンドラーからそのまま呼んでよい。
 
 ### ViewModel の実装パターン
 

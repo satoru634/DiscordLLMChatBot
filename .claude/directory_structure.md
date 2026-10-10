@@ -27,6 +27,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       AppConfig.cs                          <- アプリ設定ルート（WindowSettingData を内包、Language フィールドあり）
       BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
       BotLogKind.cs                         <- ログの種別（受信／応答／エラー／システム）
+      ChatBotSettings.cs                    <- 発言 1 件の処理に使う設定値のスナップショット（仕様 2.7）
       DataColor.cs                          <- テンプレート由来のサンプルモデル（DataPage 用。削除予定）
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
     Helpers/
@@ -42,6 +43,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines、仕様 4 章）
       IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル単位の会話履歴（メモリ上、仕様 2.3）
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号（仕様 3.5）
+      IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）
     ViewModels/Pages/
       MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ
       DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
@@ -61,6 +63,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Common/
       SettingTests.cs / JsonLoaderTests.cs
     Fakes/
+      FakeBotLogService.cs                  <- メモリ上に記録するログサービス
+      FakeIncomingMessage.cs                <- 送信内容・入力中表示を記録する受信メッセージ
+      FakeOllamaClient.cs                   <- リクエストを記録し、指定した応答を返す Ollama クライアント
       FakeSnackbarService.cs
       FakeTimeProvider.cs                   <- 現在時刻・タイムゾーンを固定できる TimeProvider
     Helpers/
@@ -68,7 +73,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Models/
       AppConfigTests.cs / BotLogEntryTests.cs
     Services/
-      BotLogServiceTests.cs / ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
+      BotLogServiceTests.cs / ChatBotServiceTests.cs / ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
     ViewModels/Pages/
       DataViewModelTests.cs / MainPageViewModelTests.cs / SettingsViewModelTests.cs
     ViewModels/Windows/
@@ -102,7 +107,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
       Strings.resx / Strings.en.resx / Strings.cs
     Services/
       ApplicationHostService.cs
-      ChatBotService.cs                     <- 受信 → Ollama 問い合わせ → 返信 の制御（チャンネル単位の逐次処理）
+      IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信 の制御（チャンネル単位の逐次処理）
       IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル（DM）単位の会話履歴
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines）
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号

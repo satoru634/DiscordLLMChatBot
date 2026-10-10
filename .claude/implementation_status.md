@@ -9,14 +9,14 @@
 - テンプレートが依存していた `ComfyUILibs` submodule は削除済み。使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済み。
 - `DiscordBotLib` submodule に、Discord.Net を用いたボットクライアント・応答対象の判定・本文の加工・応答の分割送信を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `DiscordBotLib/.claude/implementation_status.md` を参照。
 - `OllamaLib` submodule に、Ollama REST API クライアント（チャット応答・モデル一覧の取得、思考部分の除去、タイムアウト、エラーの分類）を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `OllamaLib/.claude/implementation_status.md` を参照。
-- フェーズ 3 のうち、ログの記録・読み込み・古いログの削除（`Services/BotLogService`）、チャンネル単位の会話履歴（`Services/ConversationHistoryStore`）、Discord トークンの暗号化・復号（`Services/TokenProtector`）を実装済み。いずれも DI に登録済みだが、まだどこからも使っていない。
+- フェーズ 3 のうち、ログの記録・読み込み・古いログの削除（`Services/BotLogService`）、チャンネル単位の会話履歴（`Services/ConversationHistoryStore`）、Discord トークンの暗号化・復号（`Services/TokenProtector`）、受信 → Ollama への問い合わせ → 返信の流れの制御（`Services/ChatBotService`）を実装済み。`ChatBotService` 以外は DI に登録済み。いずれもまだ画面やボットの起動処理からは使っていない。
 - `MainPage` / `DataPage` はテンプレート由来のサンプル（カウンター、ランダムカラー一覧）のまま。
 
 ### テンプレートから引き継いだ実装済み機能
 
 - **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは現在 `MainWindow_*` / `Settings_*` のみ。新しい画面・ViewModel を追加するたびにキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` のテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` のテストがある。
 
 ## 実装ロードマップ
 
@@ -51,7 +51,8 @@
 - [x] ログの記録・読み込み・古いログの削除を実装する（JSON Lines、日付ごとのファイル。仕様 4 章）。`BotLogService`（`IBotLogService`）として実装し、DI に登録した。
   - 起動時の古いログの削除（`DeleteExpiredLogs` の呼び出し）と、削除した件数のシステムログへの記録は、起動処理をまとめて扱う「ボットの起動・停止と状態管理、自動起動」のタスクで行う。保持日数の設定項目（`AppConfig`）はフェーズ 4 で追加する（それまでは既定値 30 日を使う）。
 - [x] 会話履歴をチャンネル単位で保持する仕組みを実装する（仕様 2.3）。`ConversationHistoryStore`（`IConversationHistoryStore`）として実装し、DI に登録した。発言と応答を組で追加する（`AddExchange`）ため、応答の生成に失敗した発言は呼び出し側が追加しなければ履歴に残らない。
-- [ ] 受信 → Ollama 問い合わせ → 返信の流れを制御するサービスを実装する（チャンネル単位の逐次処理、エラー時の返信。仕様 2.4〜2.8）。
+- [x] 受信 → Ollama 問い合わせ → 返信の流れを制御するサービスを実装する（チャンネル単位の逐次処理、エラー時の返信。仕様 2.4〜2.8）。`ChatBotService`（`IChatBotService`）として実装した。Discord に返すエラーメッセージの文言（`ChatBot_Error*`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 設定値は `Func<ChatBotSettings>` で受け取る。`AppConfig` から設定値を組み立てる処理と DI への登録、`IDiscordBotClient.MessageReceived` から `Enqueue` への接続は、次の「ボットの起動・停止と状態管理、自動起動」のタスクで行う。
 - [ ] ボットの起動・停止と状態管理、自動起動を実装する（仕様 3.2・3.3）。起動時と言語の切り替え時に、ライブラリへ表示言語（`CultureInfo`）を渡す（仕様 2.8）。
 - [x] Discord トークンの DPAPI による暗号化・復号を実装する（仕様 3.5）。`TokenProtector`（`ITokenProtector`）として実装し、DI に登録した。暗号化したトークンを保存する設定項目（`AppConfig`）はフェーズ 4 で追加する。
 

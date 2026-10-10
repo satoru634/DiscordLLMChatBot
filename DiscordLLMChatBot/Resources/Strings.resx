@@ -70,4 +70,7 @@
   <data name="Settings_DisplaySectionLabel" xml:space="preserve"><value>表示</value></data>
   <data name="Settings_ThemeLabel" xml:space="preserve"><value>テーマ</value></data>
   <data name="Settings_LanguageLabel" xml:space="preserve"><value>言語</value></data>
+  <data name="ChatBot_ErrorConnectionFailed" xml:space="preserve"><value>Ollama に接続できませんでした。</value></data>
+  <data name="ChatBot_ErrorTimeout" xml:space="preserve"><value>応答の生成がタイムアウトしました。</value></data>
+  <data name="ChatBot_ErrorGenerationFailed" xml:space="preserve"><value>応答の生成に失敗しました。</value></data>
 </root>
