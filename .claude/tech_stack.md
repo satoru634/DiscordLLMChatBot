@@ -51,6 +51,8 @@
 
 - .NET Generic Host（`Host.CreateDefaultBuilder()`）で DI コンテナを構築し、`IHostedService` 実装の `ApplicationHostService` がメインウィンドウの表示を担当する。
 - アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。
+- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、システムプロンプト（`SystemPrompt`）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）。
+- 既定値はフィールドの初期値で設定しているため、以前の設定ファイルに項目がない場合も既定値で読み込まれる。値の範囲チェックは設定画面で行い、`BotSettingData` 自体は値を保持するだけにしている。
 - WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `INavigationService` をシングルトン登録し、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
 - Discord ボットクライアント・Ollama クライアント・チャットボット制御サービスも DI にシングルトン登録する（予定）。ボットの起動・停止は GUI の操作で行い、アプリ終了時（`App.OnExit` → `_host.StopAsync()`）には確実に切断する。

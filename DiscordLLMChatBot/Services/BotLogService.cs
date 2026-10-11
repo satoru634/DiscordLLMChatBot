@@ -26,6 +26,9 @@ namespace DiscordLLMChatBot.Services
         /// <summary>保持日数の最大値。</summary>
         public const int MaxRetentionDays = 365;
 
+        /// <summary>保持日数の既定値（仕様 3.4）。</summary>
+        public const int DefaultRetentionDays = 30;
+
         /// <summary>
         /// JSON のオプション。1 行に収めるためインデントせず、日本語をエスケープせず、null の項目は出力しない。
         /// </summary>
