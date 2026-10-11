@@ -24,7 +24,8 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       Setting.cs                            <- 設定データの JSON 永続化（ComfyUILibs から移植）
       JsonLoader.cs                         <- JSON の読み書きユーティリティ（ComfyUILibs から移植）
     Models/
-      AppConfig.cs                          <- アプリ設定ルート（WindowSettingData を内包、Language フィールドあり）
+      AppConfig.cs                          <- アプリ設定ルート（WindowSettingData・BotSettingData を内包、Language フィールドあり）。
+                                                BotSettingData はボット関連の設定（トークン・Ollama URL・モデル等。仕様 3.4）
       BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
       BotLogKind.cs                         <- ログの種別（受信／応答／エラー／システム）
       ChatBotSettings.cs                    <- 発言 1 件の処理に使う設定値のスナップショット（仕様 2.7）
@@ -71,7 +72,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Helpers/
       LocalizationManagerTests.cs
     Models/
-      AppConfigTests.cs / BotLogEntryTests.cs
+      AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs
     Services/
       BotLogServiceTests.cs / ChatBotServiceTests.cs / ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
     ViewModels/Pages/

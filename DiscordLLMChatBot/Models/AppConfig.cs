@@ -1,4 +1,5 @@
 ﻿using DiscordLLMChatBot.Base;
+using DiscordLLMChatBot.Services;
 using System.IO;
 using Wpf.Ui.Appearance;
 
@@ -45,6 +46,51 @@ namespace DiscordLLMChatBot.Models
     }
 
     /// <summary>
+    /// ボット関連の設定（仕様 3.4）を保持するデータクラス。
+    /// <see cref="AppConfig"/> の一部として JSON に永続化される。
+    /// 値の範囲チェックは設定画面で行い、ここでは保持だけを行う。
+    /// </summary>
+    public partial class BotSettingData : ObservableObject
+    {
+        /// <summary>Ollama の URL の既定値。</summary>
+        public const string DefaultOllamaUrl = "http://localhost:11434";
+
+        /// <summary>システムプロンプトの既定値（日本語）。</summary>
+        public const string DefaultSystemPrompt = "あなたは Discord サーバーで会話する親切なアシスタントです。簡潔に、分かりやすく答えてください。";
+
+        /// <summary>
+        /// Discord ボットトークンを DPAPI で暗号化した値（Base64。未設定の場合は空文字列）。
+        /// 平文のトークンは保存しない（仕様 3.5）。暗号化・復号には <see cref="ITokenProtector"/> を使う。
+        /// </summary>
+        [ObservableProperty]
+        private string _encryptedDiscordToken = string.Empty;
+
+        /// <summary>Ollama の URL。</summary>
+        [ObservableProperty]
+        private string _ollamaUrl = DefaultOllamaUrl;
+
+        /// <summary>使用モデル（未選択の場合は空文字列）。</summary>
+        [ObservableProperty]
+        private string _model = string.Empty;
+
+        /// <summary>システムプロンプト（空も可。空の場合は Ollama に送らない）。</summary>
+        [ObservableProperty]
+        private string _systemPrompt = DefaultSystemPrompt;
+
+        /// <summary>会話履歴の保持件数（1〜100）。</summary>
+        [ObservableProperty]
+        private int _historyMaxCount = ConversationHistoryStore.DefaultMaxCount;
+
+        /// <summary>ログの保持日数（1〜365）。</summary>
+        [ObservableProperty]
+        private int _logRetentionDays = BotLogService.DefaultRetentionDays;
+
+        /// <summary>アプリ起動時にボットを自動起動するかどうか。</summary>
+        [ObservableProperty]
+        private bool _autoStart;
+    }
+
+    /// <summary>
     /// アプリケーション全体の設定を保持するルートクラス。
     /// <c>Setting&lt;AppConfig&gt;</c> 経由で <c>DiscordLLMChatBot_setting.json</c> に永続化される。
     /// </summary>
@@ -57,6 +103,13 @@ namespace DiscordLLMChatBot.Models
         /// <summary>GUI の表示言語（"ja" / "en"）。OS ロケールに関わらず既定は "ja"。</summary>
         [ObservableProperty]
         private string _language = "ja";
+
+        /// <summary>
+        /// ボット関連の設定グループ（仕様 3.4）。
+        /// 以前の設定ファイルにこの項目がない場合は、既定値のまま読み込まれる。
+        /// </summary>
+        [ObservableProperty]
+        private BotSettingData _botSetting = new BotSettingData();
 
         /// <summary>
         /// 初回起動時のデフォルト値を設定する。
