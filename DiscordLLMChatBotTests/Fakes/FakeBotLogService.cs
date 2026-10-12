@@ -14,6 +14,15 @@ namespace DiscordLLMChatBotTests.Fakes
         /// <summary>true の場合、書き込みのたびに IOException を投げる。</summary>
         public bool ThrowOnWrite { get; set; }
 
+        /// <summary>DeleteExpiredLogs が返す削除件数。</summary>
+        public int DeletedCountToReturn { get; set; }
+
+        /// <summary>DeleteExpiredLogs の処理（例外を投げると削除の失敗を再現できる）。null の場合は <see cref="DeletedCountToReturn"/> を返す。</summary>
+        public Func<int, int>? OnDeleteExpiredLogs { get; set; }
+
+        /// <summary>DeleteExpiredLogs に渡された保持日数の記録。</summary>
+        public List<int> DeleteExpiredLogsCalls { get; } = new List<int>();
+
         public event EventHandler<BotLogEntry>? EntryWritten;
 
         /// <summary>記録したログのコピー。</summary>
@@ -45,6 +54,10 @@ namespace DiscordLLMChatBotTests.Fakes
         public Task<IReadOnlyList<BotLogEntry>> ReadAsync(DateOnly date, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<BotLogEntry>>(Entries);
 
-        public int DeleteExpiredLogs(int retentionDays) => 0;
+        public int DeleteExpiredLogs(int retentionDays)
+        {
+            DeleteExpiredLogsCalls.Add(retentionDays);
+            return OnDeleteExpiredLogs != null ? OnDeleteExpiredLogs(retentionDays) : DeletedCountToReturn;
+        }
     }
 }

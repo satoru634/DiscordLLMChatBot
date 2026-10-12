@@ -1,4 +1,6 @@
-﻿using DiscordLLMChatBot.ViewModels.Windows;
+﻿using System.ComponentModel;
+using DiscordLLMChatBot.Services;
+using DiscordLLMChatBot.ViewModels.Windows;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Appearance;
@@ -15,6 +17,12 @@ namespace DiscordLLMChatBot.Views.Windows
         /// <summary>このウィンドウに対応する ViewModel。</summary>
         public MainWindowViewModel ViewModel { get; }
 
+        /// <summary>ボットの制御サービス（ウィンドウを閉じる前にボットを停止するため）。</summary>
+        private readonly IBotControlService _botControl;
+
+        /// <summary>ボットの停止を終え、ウィンドウを閉じてよい状態かどうか。</summary>
+        private bool _isReadyToClose;
+
         /// <summary>
         /// DI コンテナから依存サービスを受け取って初期化する。
         /// OS のテーマ変更を自動検知するために <see cref="SystemThemeWatcher"/> を登録する。
@@ -23,10 +31,12 @@ namespace DiscordLLMChatBot.Views.Windows
             MainWindowViewModel viewModel,
             INavigationViewPageProvider navigationViewPageProvider,
             INavigationService navigationService,
-            ISnackbarService snackbarService
+            ISnackbarService snackbarService,
+            IBotControlService botControl
         )
         {
             ViewModel = viewModel;
+            _botControl = botControl;
             DataContext = this;
 
             // OS のテーマ変更（ライト/ダーク切り替え）を自動追従する
@@ -59,6 +69,33 @@ namespace DiscordLLMChatBot.Views.Windows
         public void CloseWindow() => Close();
 
         #endregion INavigationWindow methods
+
+        /// <summary>
+        /// ウィンドウを閉じる前に呼び出される。ボットが動いている場合は、いったん閉じるのを取りやめ、
+        /// ボットを停止してから閉じ直す（仕様 3.2）。
+        /// アプリの終了処理（App.OnExit）は非同期処理の完了を待たないため、停止はここで確実に済ませる。
+        /// </summary>
+        protected override async void OnClosing(CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (e.Cancel || _isReadyToClose || !_botControl.IsStopRequiredBeforeExit)
+            {
+                return;
+            }
+
+            e.Cancel = true;
+            try
+            {
+                await _botControl.StopAsync();
+            }
+            catch (Exception)
+            {
+                // 停止に失敗しても、アプリの終了は妨げない
+            }
+
+            _isReadyToClose = true;
+            Close();
+        }
 
         /// <summary>
         /// ウィンドウが閉じた後に呼び出される。アプリケーション全体を終了する。

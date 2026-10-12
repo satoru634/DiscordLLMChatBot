@@ -73,4 +73,16 @@
   <data name="ChatBot_ErrorConnectionFailed" xml:space="preserve"><value>Could not connect to Ollama.</value></data>
   <data name="ChatBot_ErrorTimeout" xml:space="preserve"><value>Response generation timed out.</value></data>
   <data name="ChatBot_ErrorGenerationFailed" xml:space="preserve"><value>Failed to generate a response.</value></data>
+  <data name="BotLog_Starting" xml:space="preserve"><value>Starting the bot.</value></data>
+  <data name="BotLog_Connected" xml:space="preserve"><value>Connected to Discord ({0}).</value></data>
+  <data name="BotLog_Reconnecting" xml:space="preserve"><value>Lost connection to Discord. Reconnecting.</value></data>
+  <data name="BotLog_Stopped" xml:space="preserve"><value>The bot has stopped.</value></data>
+  <data name="BotLog_AutoStartSkipped" xml:space="preserve"><value>The bot was not started automatically because required settings are missing ({0}).</value></data>
+  <data name="BotLog_TokenDecryptFailed" xml:space="preserve"><value>Could not decrypt the saved Discord token. It may have been saved by another Windows user or on another PC. Please set the token again.</value></data>
+  <data name="BotLog_LogsDeleted" xml:space="preserve"><value>Deleted {0} log file(s) past the retention period.</value></data>
+  <data name="BotLog_InvalidOllamaUrl" xml:space="preserve"><value>The Ollama URL is invalid: {0}</value></data>
+  <data name="BotRequirement_Token" xml:space="preserve"><value>Discord token</value></data>
+  <data name="BotRequirement_Model" xml:space="preserve"><value>model</value></data>
+  <data name="BotRequirement_Separator" xml:space="preserve"><value>, </value></data>
+  <data name="BotControl_MissingSettings" xml:space="preserve"><value>The bot cannot be started because required settings are missing ({0}).</value></data>
 </root>
