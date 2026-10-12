@@ -31,6 +31,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       ChatBotSettings.cs                    <- 発言 1 件の処理に使う設定値のスナップショット（仕様 2.7）
       DataColor.cs                          <- テンプレート由来のサンプルモデル（DataPage 用。削除予定）
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
+      MissingBotSettings.cs                 <- ボットの起動に必要で未設定の項目（トークン・モデル）
     Helpers/
       EnumToBooleanConverter.cs             <- テーマ切り替え用の列挙型コンバーター
       LocalizationManager.cs                <- 表示文言を解決するシングルトン（Strings.resx/.en.resx を CurrentCulture で参照）
@@ -40,11 +41,12 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       Strings.cs                            <- 上記 .resx を参照する ResourceManager の公開ラッパー
       Translations.cs                       <- テンプレート由来の未使用スタブ
     Services/
-      ApplicationHostService.cs             <- 起動時のウィンドウ表示・表示言語の適用
+      ApplicationHostService.cs             <- 起動時のウィンドウ表示・表示言語の適用・ボットの起動時処理の呼び出し
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines、仕様 4 章）
       IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル単位の会話履歴（メモリ上、仕様 2.3）
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号（仕様 3.5）
       IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）
+      IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
     ViewModels/Pages/
       MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ
       DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
@@ -56,7 +58,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       DataPage.xaml(.cs)                    <- テンプレート由来のランダムカラー一覧画面
       SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語切り替えのみ）
     Views/Windows/
-      MainWindow.xaml(.cs)                  <- ナビゲーションホスト
+      MainWindow.xaml(.cs)                  <- ナビゲーションホスト。閉じる前にボットを停止する（OnClosing）
     Usings.cs
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト
     Base/
@@ -65,16 +67,20 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       SettingTests.cs / JsonLoaderTests.cs
     Fakes/
       FakeBotLogService.cs                  <- メモリ上に記録するログサービス
+      FakeChatBotService.cs                 <- 受け付けた発言・中断の呼び出しを記録する応答制御サービス
+      FakeDiscordBotClient.cs               <- 起動・停止を記録し、状態の変化や受信を発生させられる Discord クライアント
       FakeIncomingMessage.cs                <- 送信内容・入力中表示を記録する受信メッセージ
       FakeOllamaClient.cs                   <- リクエストを記録し、指定した応答を返す Ollama クライアント
       FakeSnackbarService.cs
       FakeTimeProvider.cs                   <- 現在時刻・タイムゾーンを固定できる TimeProvider
+      FakeTokenProtector.cs                 <- DPAPI を使わない簡易なトークン暗号化
     Helpers/
       LocalizationManagerTests.cs
     Models/
-      AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs
+      AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs / ChatBotSettingsTests.cs
     Services/
-      BotLogServiceTests.cs / ChatBotServiceTests.cs / ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
+      BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
+      ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
     ViewModels/Pages/
       DataViewModelTests.cs / MainPageViewModelTests.cs / SettingsViewModelTests.cs
     ViewModels/Windows/
@@ -100,7 +106,8 @@ DiscordLLMChatBot/                         <- ソリューションルート
       AppConfig.cs                          <- Discord トークン・Ollama URL・モデル・システムプロンプト等を追加（仕様 3.4）
       LanguageOption.cs
       BotLogEntry.cs / BotLogKind.cs        <- ログ 1 件・ログの種別（仕様 4.1）
-      BotState.cs                           <- ボットの状態（停止中／接続中／稼働中／停止処理中／エラー。仕様 3.2）
+      ChatBotSettings.cs / MissingBotSettings.cs
+      （ボットの状態は DiscordBotLib の BotConnectionState をそのまま使う）
     Helpers/
       EnumToBooleanConverter.cs
       LocalizationManager.cs
@@ -112,6 +119,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
       IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル（DM）単位の会話履歴
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines）
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号
+      IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理
     ViewModels/Pages/
       BotControlViewModel.cs                <- ボットの起動・停止、接続状態（MainPageViewModel を置き換え）
       LogViewModel.cs                       <- ログ一覧（DataViewModel を置き換え）

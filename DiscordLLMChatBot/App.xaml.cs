@@ -1,4 +1,6 @@
-﻿using DiscordLLMChatBot.Models;
+﻿using DiscordBotLib.Services;
+using DiscordLLMChatBot.Helpers;
+using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Services;
 using DiscordLLMChatBot.ViewModels.Pages;
 using DiscordLLMChatBot.ViewModels.Windows;
@@ -13,6 +15,7 @@ using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.DependencyInjection;
 using DiscordLLMChatBot.Common;
+using OllamaLib.Services;
 
 namespace DiscordLLMChatBot
 {
@@ -49,6 +52,29 @@ namespace DiscordLLMChatBot
 
                 // Discord ボットトークンの暗号化・復号（DPAPI。仕様 3.5）
                 services.AddSingleton<ITokenProtector, TokenProtector>();
+
+                // Discord ボットクライアント（DiscordBotLib）と Ollama クライアント（OllamaLib）。
+                // 表示言語と Ollama の URL は、起動時に BotControlService が設定する
+                services.AddSingleton<IDiscordBotClient>(_ => new DiscordBotClient());
+                services.AddSingleton<IOllamaClient>(_ => new OllamaClient());
+
+                // 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）。
+                // 設定値は発言の処理を始めるたびに、現在の設定ファイルの内容と表示言語から組み立てる
+                services.AddSingleton<IChatBotService>(sp => new ChatBotService(
+                    sp.GetRequiredService<IOllamaClient>(),
+                    sp.GetRequiredService<IConversationHistoryStore>(),
+                    sp.GetRequiredService<IBotLogService>(),
+                    () => ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)));
+
+                // ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
+                services.AddSingleton<IBotControlService>(sp => new BotControlService(
+                    sp.GetRequiredService<IDiscordBotClient>(),
+                    sp.GetRequiredService<IOllamaClient>(),
+                    sp.GetRequiredService<IChatBotService>(),
+                    sp.GetRequiredService<ITokenProtector>(),
+                    sp.GetRequiredService<IBotLogService>(),
+                    setting,
+                    () => LocalizationManager.Instance.CurrentCulture));
 
                 // テーマ（ライト／ダーク）切り替えサービス
                 services.AddSingleton<IThemeService, ThemeService>();

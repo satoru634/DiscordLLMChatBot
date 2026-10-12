@@ -5,6 +5,7 @@ using DiscordLLMChatBot.Views.Windows;
 using DiscordLLMChatBot.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.ComponentModel;
 using System.Globalization;
 using Wpf.Ui;
 using Wpf.Ui.Appearance;
@@ -18,17 +19,19 @@ namespace DiscordLLMChatBot.Services
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly Setting<AppConfig> _config;
+        private readonly IBotControlService _botControl;
 
         /// <summary>アプリケーションのメインウィンドウ（<see cref="HandleActivationAsync"/> で生成される）。</summary>
         private INavigationWindow _navigationWindow;
 
         /// <summary>
-        /// DI コンテナからサービスプロバイダーと設定を受け取って初期化する。
+        /// DI コンテナからサービスプロバイダー・設定・ボットの制御サービスを受け取って初期化する。
         /// </summary>
-        public ApplicationHostService(IServiceProvider serviceProvider, Setting<AppConfig> config)
+        public ApplicationHostService(IServiceProvider serviceProvider, Setting<AppConfig> config, IBotControlService botControl)
         {
             _serviceProvider = serviceProvider;
             _config = config;
+            _botControl = botControl;
         }
 
         /// <summary>
@@ -38,7 +41,22 @@ namespace DiscordLLMChatBot.Services
         public async Task StartAsync(CancellationToken cancellationToken)
         {
             ApplyCulture();
+
+            // 表示言語を切り替えたら、ライブラリの例外メッセージの言語も合わせる（仕様 2.8）
+            LocalizationManager.Instance.PropertyChanged += OnLocalizationChanged;
+
             await HandleActivationAsync();
+
+            // ウィンドウを表示してから、古いログの削除と自動起動を行う（仕様 3.3・4.3）
+            await _botControl.RunStartupAsync();
+        }
+
+        /// <summary>
+        /// 表示言語が変わったときに、ボットのライブラリへ新しい言語を渡す。
+        /// </summary>
+        private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            _botControl.UpdateCulture(LocalizationManager.Instance.CurrentCulture);
         }
 
         /// <summary>
@@ -57,7 +75,10 @@ namespace DiscordLLMChatBot.Services
         /// <param name="cancellationToken">Indicates that the shutdown process should no longer be graceful.</param>
         public async Task StopAsync(CancellationToken cancellationToken)
         {
-            await Task.CompletedTask;
+            LocalizationManager.Instance.PropertyChanged -= OnLocalizationChanged;
+
+            // 通常はメインウィンドウを閉じる時点で停止済み（MainWindow.OnClosing）。念のためここでも停止する
+            await _botControl.StopAsync();
         }
 
         /// <summary>

@@ -55,7 +55,9 @@
 - 既定値はフィールドの初期値で設定しているため、以前の設定ファイルに項目がない場合も既定値で読み込まれる。値の範囲チェックは設定画面で行い、`BotSettingData` 自体は値を保持するだけにしている。
 - WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `INavigationService` をシングルトン登録し、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
-- Discord ボットクライアント・Ollama クライアント・チャットボット制御サービスも DI にシングルトン登録する（予定）。ボットの起動・停止は GUI の操作で行い、アプリ終了時（`App.OnExit` → `_host.StopAsync()`）には確実に切断する。
+- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IDiscordBotClient` / `IOllamaClient` / `IChatBotService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数を渡す。
+- 起動時は `ApplicationHostService.StartAsync` が、表示言語の適用 → 言語切り替えの購読（`IBotControlService.UpdateCulture` を呼ぶ）→ メインウィンドウの表示 → `IBotControlService.RunStartupAsync`（古いログの削除・自動起動）の順に行う。
+- 終了時のボットの停止は `MainWindow.OnClosing` で行う。ボットが動いていれば閉じるのをいったん取りやめ、`StopAsync` の完了を待ってから閉じ直す。`App.OnExit` は `async void` で非同期処理の完了を待たないため、そこでは確実に停止できない（`ApplicationHostService.StopAsync` でも念のため停止を呼ぶ）。
 
 ### ログ（`Services/BotLogService`、仕様 4 章）
 
@@ -91,6 +93,16 @@
 - エラー時は、例外のメッセージと `BotLogService.FormatException` の結果をエラーログに記録し、`GetErrorReply` で決めたメッセージ（`OllamaErrorKind` が `ConnectionFailed` / `Timeout` ならそれぞれ専用の文言、それ以外は「応答の生成に失敗しました。」）を GUI の表示言語で返信する。返信にも失敗した場合はログに記録するだけにする（仕様 2.8）。
 - `CancelAll` は、処理中・処理待ちの発言をすべて中断する（返信も履歴への追加もしない。仕様 3.2）。`WhenIdleAsync` で、中断した処理が終わるのを待てる。ボットの停止時は `CancelAll` → `WhenIdleAsync` → Discord からの切断、の順に呼ぶ想定。
 - ログの書き込みに失敗しても、応答の処理は止めない（例外を握りつぶす）。
+
+### ボットの起動・停止と状態管理（`Services/BotControlService`、仕様 3.2・3.3）
+
+- 状態は `IDiscordBotClient.State`（`BotConnectionState`）をそのまま公開し、`StateChanged` も転送する。
+- `GetMissingSettings` で、起動に必要な設定（トークン・モデル）のうち未設定のものを返す。保存されているトークンを復号できない場合も、トークンが未設定として扱う（仕様 3.5）。起動ボタンの有効・無効と、不足している設定の表示に使う。
+- `StartAsync` は、不足している設定の確認とトークンの復号（復号できなければシステムログに記録）→ 表示言語の反映 → Ollama の URL の検証と反映 → `IDiscordBotClient.StartAsync` の順に行う。ログインの失敗は、状態が `Error` になったときにエラーログに記録する（二重に記録しないよう、`StartAsync` 自体は記録せずに例外を投げる）。
+- `StopAsync` は、`IChatBotService.CancelAll` → `WhenIdleAsync` → `IDiscordBotClient.StopAsync` の順に行う（応答の生成中の処理を中断してから切断する）。
+- `RunStartupAsync` は、保持期間を過ぎたログの削除（削除した件数をシステムログに記録）と、自動起動が有効な場合の起動を行う。必要な設定がなければ起動せず、その旨をシステムログに記録する。例外は外に出さない。
+- 状態の変化（接続・再接続・回復しない切断・停止）は、その時点の表示言語でシステムログ（回復しない切断はエラーログ）に記録する（仕様 4.1）。
+- Ollama の URL は、起動時に加えて、設定（`BotSettingData.OllamaUrl`）が変更されたときにも反映する（正しい URL の場合のみ）。設定ファイルの再読み込みで `BotSettingData` が差し替わった場合に備え、`StartAsync` / `RunStartupAsync` の入り口で購読し直す。
 
 ### スレッドに関する注意
 

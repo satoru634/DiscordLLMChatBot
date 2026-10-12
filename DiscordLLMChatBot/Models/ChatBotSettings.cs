@@ -10,5 +10,18 @@ namespace DiscordLLMChatBot.Models
     /// <param name="SystemPrompt">システムプロンプト（空の場合は送らない。仕様 2.4）</param>
     /// <param name="HistoryMaxCount">会話履歴の保持件数（1〜100。仕様 2.3）</param>
     /// <param name="Culture">Discord に返すエラーメッセージの言語（GUI の表示言語。仕様 2.8）</param>
-    public sealed record ChatBotSettings(string Model, string SystemPrompt, int HistoryMaxCount, CultureInfo Culture);
+    public sealed record ChatBotSettings(string Model, string SystemPrompt, int HistoryMaxCount, CultureInfo Culture)
+    {
+        /// <summary>
+        /// 設定ファイルのボット設定と、現在の表示言語からスナップショットを作る。
+        /// </summary>
+        /// <param name="botSetting">ボット設定</param>
+        /// <param name="culture">現在の GUI の表示言語</param>
+        public static ChatBotSettings From(BotSettingData botSetting, CultureInfo culture)
+        {
+            ArgumentNullException.ThrowIfNull(botSetting);
+            ArgumentNullException.ThrowIfNull(culture);
+            return new ChatBotSettings(botSetting.Model, botSetting.SystemPrompt, botSetting.HistoryMaxCount, culture);
+        }
+    }
 }

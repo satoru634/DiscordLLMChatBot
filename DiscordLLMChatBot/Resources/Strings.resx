@@ -73,4 +73,16 @@
   <data name="ChatBot_ErrorConnectionFailed" xml:space="preserve"><value>Ollama に接続できませんでした。</value></data>
   <data name="ChatBot_ErrorTimeout" xml:space="preserve"><value>応答の生成がタイムアウトしました。</value></data>
   <data name="ChatBot_ErrorGenerationFailed" xml:space="preserve"><value>応答の生成に失敗しました。</value></data>
+  <data name="BotLog_Starting" xml:space="preserve"><value>ボットを起動しています。</value></data>
+  <data name="BotLog_Connected" xml:space="preserve"><value>Discord に接続しました（{0}）。</value></data>
+  <data name="BotLog_Reconnecting" xml:space="preserve"><value>Discord との接続が切れました。再接続しています。</value></data>
+  <data name="BotLog_Stopped" xml:space="preserve"><value>ボットを停止しました。</value></data>
+  <data name="BotLog_AutoStartSkipped" xml:space="preserve"><value>必要な設定（{0}）がないため、ボットを自動起動しませんでした。</value></data>
+  <data name="BotLog_TokenDecryptFailed" xml:space="preserve"><value>保存されている Discord トークンを復号できませんでした。別の Windows ユーザーや別の PC で保存された可能性があります。トークンを設定し直してください。</value></data>
+  <data name="BotLog_LogsDeleted" xml:space="preserve"><value>保持期間を過ぎたログファイルを {0} 件削除しました。</value></data>
+  <data name="BotLog_InvalidOllamaUrl" xml:space="preserve"><value>Ollama の URL が正しくありません: {0}</value></data>
+  <data name="BotRequirement_Token" xml:space="preserve"><value>Discord トークン</value></data>
+  <data name="BotRequirement_Model" xml:space="preserve"><value>使用モデル</value></data>
+  <data name="BotRequirement_Separator" xml:space="preserve"><value>、</value></data>
+  <data name="BotControl_MissingSettings" xml:space="preserve"><value>必要な設定（{0}）がないため、ボットを起動できません。</value></data>
 </root>
