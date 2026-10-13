@@ -50,17 +50,18 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     ViewModels/Pages/
       MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ
       DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
-      SettingsViewModel.cs                  <- 設定 VM（テーマ・言語切り替えのみ）
+      SettingsViewModel.cs                  <- 設定 VM（テーマ・言語の切り替えと、ボット関連の設定。仕様 3.4・3.6）
     ViewModels/Windows/
       MainWindowViewModel.cs                <- ナビゲーション定義・ウィンドウ状態の保存
     Views/Pages/
       MainPage.xaml(.cs)                    <- テンプレート由来のカウンターデモ画面
       DataPage.xaml(.cs)                    <- テンプレート由来のランダムカラー一覧画面
-      SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語切り替えのみ）
+      SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語、トークン・自動起動・Ollama・会話・ログの設定）
     Views/Windows/
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト。閉じる前にボットを停止する（OnClosing）
     Usings.cs
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト
+    LocalizationCollection.cs               <- 表示言語を変更するテストを並行実行しないためのコレクション定義
     Base/
       ObservablePointTests.cs / ObservableSizeTests.cs
     Common/
@@ -83,6 +84,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
     ViewModels/Pages/
       DataViewModelTests.cs / MainPageViewModelTests.cs / SettingsViewModelTests.cs
+      SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト
+    Views/Pages/
+      SettingsPageTests.cs                  <- 設定画面の XAML を STA スレッドで読み込むテスト
     ViewModels/Windows/
       MainWindowViewModelTests.cs
 ```

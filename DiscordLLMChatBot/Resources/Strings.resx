@@ -85,4 +85,28 @@
   <data name="BotRequirement_Model" xml:space="preserve"><value>使用モデル</value></data>
   <data name="BotRequirement_Separator" xml:space="preserve"><value>、</value></data>
   <data name="BotControl_MissingSettings" xml:space="preserve"><value>必要な設定（{0}）がないため、ボットを起動できません。</value></data>
+  <data name="Settings_BotSectionLabel" xml:space="preserve"><value>ボット</value></data>
+  <data name="Settings_TokenLabel" xml:space="preserve"><value>Discord ボットトークン</value></data>
+  <data name="Settings_TokenStatusSet" xml:space="preserve"><value>設定済み</value></data>
+  <data name="Settings_TokenStatusNotSet" xml:space="preserve"><value>未設定</value></data>
+  <data name="Settings_TokenStatusUndecryptable" xml:space="preserve"><value>保存されているトークンを復号できません。設定し直してください。</value></data>
+  <data name="Settings_TokenPlaceholder" xml:space="preserve"><value>新しいトークンを入力</value></data>
+  <data name="Settings_TokenSave" xml:space="preserve"><value>保存</value></data>
+  <data name="Settings_TokenClear" xml:space="preserve"><value>削除</value></data>
+  <data name="Settings_TokenSaved" xml:space="preserve"><value>Discord ボットトークンを保存しました。</value></data>
+  <data name="Settings_TokenCleared" xml:space="preserve"><value>Discord ボットトークンを削除しました。</value></data>
+  <data name="Settings_AutoStartLabel" xml:space="preserve"><value>アプリ起動時にボットを自動起動する</value></data>
+  <data name="Settings_OllamaSectionLabel" xml:space="preserve"><value>Ollama</value></data>
+  <data name="Settings_OllamaUrlLabel" xml:space="preserve"><value>Ollama の URL</value></data>
+  <data name="Settings_OllamaUrlInvalid" xml:space="preserve"><value>http または https の URL を入力してください（例: http://localhost:11434）。</value></data>
+  <data name="Settings_ModelLabel" xml:space="preserve"><value>使用モデル</value></data>
+  <data name="Settings_ModelRefresh" xml:space="preserve"><value>更新</value></data>
+  <data name="Settings_ModelLoadFailed" xml:space="preserve"><value>モデル一覧を取得できませんでした</value></data>
+  <data name="Settings_ConversationSectionLabel" xml:space="preserve"><value>会話</value></data>
+  <data name="Settings_SystemPromptLabel" xml:space="preserve"><value>システムプロンプト</value></data>
+  <data name="Settings_SystemPromptReset" xml:space="preserve"><value>既定に戻す</value></data>
+  <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>会話履歴の保持件数（1〜100）</value></data>
+  <data name="Settings_LogSectionLabel" xml:space="preserve"><value>ログ</value></data>
+  <data name="Settings_LogRetentionDaysLabel" xml:space="preserve"><value>ログの保持日数（1〜365）</value></data>
+  <data name="BotSetting_DefaultSystemPrompt" xml:space="preserve"><value>あなたは Discord サーバーで会話する親切なアシスタントです。簡潔に、分かりやすく答えてください。</value></data>
 </root>

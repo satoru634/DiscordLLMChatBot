@@ -36,9 +36,21 @@ namespace DiscordLLMChatBotTests.Fakes
             return OnChat(model, messages, cancellationToken);
         }
 
+        /// <summary>GetModelsAsync の処理（既定では空の一覧を返す）。</summary>
+        public Func<CancellationToken, Task<IReadOnlyList<OllamaModelInfo>>> OnGetModels { get; set; } =
+            _ => Task.FromResult<IReadOnlyList<OllamaModelInfo>>(Array.Empty<OllamaModelInfo>());
+
+        /// <summary>GetModelsAsync を呼んだときの BaseAddress の記録。</summary>
+        public List<Uri> GetModelsCalls { get; } = new();
+
         public Task<IReadOnlyList<OllamaModelInfo>> GetModelsAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult<IReadOnlyList<OllamaModelInfo>>(Array.Empty<OllamaModelInfo>());
+            lock (_lock)
+            {
+                GetModelsCalls.Add(BaseAddress);
+            }
+
+            return OnGetModels(cancellationToken);
         }
 
         public void Dispose()

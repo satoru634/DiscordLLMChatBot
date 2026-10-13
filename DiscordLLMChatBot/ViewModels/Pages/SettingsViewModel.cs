@@ -1,21 +1,38 @@
-﻿using DiscordLLMChatBot.Helpers;
+using System.Collections.ObjectModel;
+using DiscordLLMChatBot.Helpers;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Common;
+using DiscordLLMChatBot.Services;
+using OllamaLib.Models;
+using OllamaLib.Services;
 using System.Globalization;
+using Wpf.Ui;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace DiscordLLMChatBot.ViewModels.Pages
 {
     /// <summary>
-    /// 設定ページの ViewModel。テーマ切り替えの管理を担当する。
+    /// 設定ページの ViewModel。テーマ・言語の切り替えと、ボット関連の設定（仕様 3.4・3.6）を担当する。
+    /// 設定値は変更した時点で設定ファイルに保存する（トークンは「保存」「削除」ボタンを押した時点）。
     /// </summary>
     public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
+        private readonly ITokenProtector _tokenProtector;
+        private readonly IOllamaClient _ollamaClient;
+        private readonly ISnackbarService _snackbarService;
+
         /// <summary>アプリケーション設定。</summary>
         public Setting<AppConfig> Config { get; }
 
         private bool _isInitialized = false;
+
+        /// <summary>設定ファイルの値を画面に読み込んでいる最中かどうか（その間の変更通知では保存しない）。</summary>
+        private bool _isLoading;
+
+        /// <summary>モデル一覧を作り直している最中かどうか（その間の選択の変化では保存しない）。</summary>
+        private bool _isUpdatingModelList;
 
         /// <summary>アプリバージョン文字列。</summary>
         [ObservableProperty]
@@ -45,17 +62,108 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             new("en", "English"),
         };
 
-        /// <summary>DI コンテナから設定を受け取って初期化する。</summary>
-        public SettingsViewModel(Setting<AppConfig> config)
+        // ── Discord ボットトークン ────────────────────────────────────────
+
+        /// <summary>新しいトークンの入力欄の値（保存後は空にする。保存済みのトークンは表示しない）。</summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(SaveTokenCommand))]
+        private string _tokenInput = string.Empty;
+
+        /// <summary>トークンが設定済み（復号できる）かどうか。</summary>
+        [ObservableProperty]
+        private bool _isTokenSet;
+
+        /// <summary>トークンが未設定かどうか。</summary>
+        [ObservableProperty]
+        private bool _isTokenNotSet = true;
+
+        /// <summary>保存されているトークンを復号できない（設定し直しが必要）かどうか。</summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(ClearTokenCommand))]
+        private bool _isTokenUndecryptable;
+
+        /// <summary>アプリ起動時にボットを自動起動するかどうか。</summary>
+        [ObservableProperty]
+        private bool _autoStart;
+
+        // ── Ollama ──────────────────────────────────────────────────────
+
+        /// <summary>Ollama の URL の入力欄の値。</summary>
+        [ObservableProperty]
+        private string _ollamaUrl = string.Empty;
+
+        /// <summary>Ollama の URL の入力が正しくないかどうか（正しくない値は保存しない）。</summary>
+        [ObservableProperty]
+        private bool _isOllamaUrlInvalid;
+
+        /// <summary>使用モデルの選択肢（名前順。設定済みのモデルが Ollama にない場合も含める。仕様 3.6）。</summary>
+        public ObservableCollection<string> ModelList { get; } = new ObservableCollection<string>();
+
+        /// <summary>選択中の使用モデル。</summary>
+        [ObservableProperty]
+        private string? _selectedModel;
+
+        /// <summary>モデル一覧を取得中かどうか（取得中は「更新」ボタンを押せない）。</summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(RefreshModelsCommand))]
+        private bool _isLoadingModels;
+
+        // ── 会話・ログ ──────────────────────────────────────────────────
+
+        /// <summary>システムプロンプト。</summary>
+        [ObservableProperty]
+        private string _systemPrompt = string.Empty;
+
+        /// <summary>会話履歴の保持件数（NumberBox の値が double のため double で持ち、保存時に整数へ丸める）。</summary>
+        [ObservableProperty]
+        private double _historyMaxCount = ConversationHistoryStore.DefaultMaxCount;
+
+        /// <summary>ログの保持日数（保存時に整数へ丸める）。</summary>
+        [ObservableProperty]
+        private double _logRetentionDays = BotLogService.DefaultRetentionDays;
+
+        /// <summary>会話履歴の保持件数の最小値（画面の入力範囲用）。</summary>
+        public int HistoryMaxCountMinimum => ConversationHistoryStore.MinMaxCount;
+
+        /// <summary>会話履歴の保持件数の最大値（画面の入力範囲用）。</summary>
+        public int HistoryMaxCountMaximum => ConversationHistoryStore.MaxMaxCount;
+
+        /// <summary>ログの保持日数の最小値（画面の入力範囲用）。</summary>
+        public int LogRetentionDaysMinimum => BotLogService.MinRetentionDays;
+
+        /// <summary>ログの保持日数の最大値（画面の入力範囲用）。</summary>
+        public int LogRetentionDaysMaximum => BotLogService.MaxRetentionDays;
+
+        /// <summary>DI コンテナから設定と依存サービスを受け取って初期化する。</summary>
+        public SettingsViewModel(
+            Setting<AppConfig> config,
+            ITokenProtector tokenProtector,
+            IOllamaClient ollamaClient,
+            ISnackbarService snackbarService)
         {
             Config = config;
+            _tokenProtector = tokenProtector;
+            _ollamaClient = ollamaClient;
+            _snackbarService = snackbarService;
         }
 
-        /// <summary>ページへナビゲートされたときに呼び出される。初回のみ初期化する。</summary>
+        /// <summary>現在のボット設定。</summary>
+        private BotSettingData BotSetting => Config.Data.BotSetting;
+
+        /// <summary>
+        /// ページへナビゲートされたときに呼び出される。初回のみ設定値を読み込み、毎回モデル一覧を取得し直す（仕様 3.6）。
+        /// モデル一覧の取得は待たずに戻る（Ollama の応答が遅くても画面の表示を妨げないため）。
+        /// </summary>
         public Task OnNavigatedToAsync()
         {
             if (!_isInitialized)
                 InitializeViewModel();
+
+            UpdateTokenStatus();
+            if (RefreshModelsCommand.CanExecute(null))
+            {
+                _ = RefreshModelsCommand.ExecuteAsync(null);
+            }
 
             return Task.CompletedTask;
         }
@@ -70,9 +178,26 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         /// <summary>設定ファイルの値を各プロパティへ反映し、初期化済みフラグを立てる。</summary>
         private void InitializeViewModel()
         {
-            AppVersion = $"DiscordLLMChatBot - {GetAssemblyVersion()}";
-            SelectedTheme = Config.Data.WindowSetting.Theme;
-            SelectedLanguage = Config.Data.Language;
+            _isLoading = true;
+            try
+            {
+                AppVersion = $"DiscordLLMChatBot - {GetAssemblyVersion()}";
+                SelectedTheme = Config.Data.WindowSetting.Theme;
+                SelectedLanguage = Config.Data.Language;
+
+                OllamaUrl = BotSetting.OllamaUrl;
+                IsOllamaUrlInvalid = !OllamaClient.TryCreateBaseAddress(OllamaUrl, out _);
+                UpdateModelList(Array.Empty<string>());
+                SystemPrompt = BotSetting.SystemPrompt;
+                HistoryMaxCount = BotSetting.HistoryMaxCount;
+                LogRetentionDays = BotSetting.LogRetentionDays;
+                AutoStart = BotSetting.AutoStart;
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+
             _isInitialized = true;
         }
 
@@ -95,6 +220,232 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         {
             Config.Data.Language = value;
             LocalizationManager.Instance.CurrentCulture = new CultureInfo(value);
+        }
+
+        // ── Discord ボットトークン ────────────────────────────────────────
+
+        /// <summary>
+        /// 保存されているトークンの状態（設定済み・未設定・復号できない）を表示に反映する。
+        /// </summary>
+        private void UpdateTokenStatus()
+        {
+            string encrypted = BotSetting.EncryptedDiscordToken;
+            bool decrypted = _tokenProtector.TryUnprotect(encrypted, out _);
+            IsTokenSet = decrypted;
+            IsTokenUndecryptable = !decrypted && !string.IsNullOrEmpty(encrypted);
+            IsTokenNotSet = !decrypted && string.IsNullOrEmpty(encrypted);
+            ClearTokenCommand.NotifyCanExecuteChanged();
+        }
+
+        /// <summary>入力されたトークンを保存できるかどうか（空白以外の入力があるとき）。</summary>
+        private bool CanSaveToken() => !string.IsNullOrWhiteSpace(TokenInput);
+
+        /// <summary>
+        /// 入力されたトークンを暗号化して保存し、入力欄を空にする（仕様 3.4・3.5）。
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanSaveToken))]
+        private void SaveToken()
+        {
+            BotSetting.EncryptedDiscordToken = _tokenProtector.Protect(TokenInput.Trim());
+            Config.Save();
+            TokenInput = string.Empty;
+            UpdateTokenStatus();
+            _snackbarService.Show(
+                LocalizationManager.Instance["Settings_TokenLabel"],
+                LocalizationManager.Instance["Settings_TokenSaved"],
+                ControlAppearance.Success,
+                null,
+                _snackbarService.DefaultTimeOut);
+        }
+
+        /// <summary>保存済みのトークンを削除できるかどうか（設定済み、または復号できないトークンがあるとき）。</summary>
+        private bool CanClearToken() => IsTokenSet || IsTokenUndecryptable;
+
+        /// <summary>
+        /// 保存済みのトークンを削除する（未設定に戻す）。
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanClearToken))]
+        private void ClearToken()
+        {
+            BotSetting.EncryptedDiscordToken = string.Empty;
+            Config.Save();
+            UpdateTokenStatus();
+            _snackbarService.Show(
+                LocalizationManager.Instance["Settings_TokenLabel"],
+                LocalizationManager.Instance["Settings_TokenCleared"],
+                ControlAppearance.Info,
+                null,
+                _snackbarService.DefaultTimeOut);
+        }
+
+        /// <summary>自動起動の設定が変更されたとき、保存する。</summary>
+        partial void OnAutoStartChanged(bool value)
+        {
+            if (_isLoading)
+                return;
+
+            BotSetting.AutoStart = value;
+            Config.Save();
+        }
+
+        // ── Ollama ──────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Ollama の URL が変更されたとき、正しい URL の場合だけ保存する（正しくない間はエラーを表示する）。
+        /// 保存すると、BotControlService が Ollama クライアントに反映する。
+        /// </summary>
+        partial void OnOllamaUrlChanged(string value)
+        {
+            if (_isLoading)
+                return;
+
+            bool isValid = OllamaClient.TryCreateBaseAddress(value, out _);
+            IsOllamaUrlInvalid = !isValid;
+            if (isValid)
+            {
+                BotSetting.OllamaUrl = value.Trim();
+                Config.Save();
+            }
+        }
+
+        /// <summary>モデル一覧を取得できるかどうか（取得中でないとき）。</summary>
+        private bool CanRefreshModels() => !IsLoadingModels;
+
+        /// <summary>
+        /// Ollama からモデル一覧を取得し直す（仕様 3.6）。失敗した場合はスナックバーで通知し、一覧は前回の内容のままにする。
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanRefreshModels))]
+        private async Task RefreshModelsAsync()
+        {
+            IsLoadingModels = true;
+            try
+            {
+                // ボットが停止中でも、保存されている URL に問い合わせる
+                if (OllamaClient.TryCreateBaseAddress(BotSetting.OllamaUrl, out Uri? baseAddress) && baseAddress != null)
+                {
+                    _ollamaClient.BaseAddress = baseAddress;
+                }
+
+                IReadOnlyList<OllamaModelInfo> models = await _ollamaClient.GetModelsAsync();
+                UpdateModelList(models.Select(m => m.Name));
+            }
+            catch (Exception ex)
+            {
+                _snackbarService.Show(
+                    LocalizationManager.Instance["Settings_ModelLoadFailed"],
+                    ex.Message,
+                    ControlAppearance.Danger,
+                    null,
+                    _snackbarService.DefaultTimeOut);
+            }
+            finally
+            {
+                IsLoadingModels = false;
+            }
+        }
+
+        /// <summary>
+        /// モデルの選択肢を作り直し、設定済みのモデルを選択状態にする。
+        /// 設定済みのモデルが一覧にない場合も、消さずに選択肢に加える（仕様 3.6）。
+        /// </summary>
+        private void UpdateModelList(IEnumerable<string> names)
+        {
+            string configured = BotSetting.Model;
+            _isUpdatingModelList = true;
+            try
+            {
+                ModelList.Clear();
+                foreach (string name in names)
+                {
+                    ModelList.Add(name);
+                }
+
+                if (!string.IsNullOrWhiteSpace(configured) && !ModelList.Contains(configured))
+                {
+                    ModelList.Add(configured);
+                }
+
+                SelectedModel = string.IsNullOrWhiteSpace(configured) ? null : configured;
+            }
+            finally
+            {
+                _isUpdatingModelList = false;
+            }
+        }
+
+        /// <summary>使用モデルが選択されたとき、保存する（選択肢の作り直し中の変化は無視する）。</summary>
+        partial void OnSelectedModelChanged(string? value)
+        {
+            if (_isLoading || _isUpdatingModelList || string.IsNullOrWhiteSpace(value))
+                return;
+
+            BotSetting.Model = value;
+            Config.Save();
+        }
+
+        // ── 会話・ログ ──────────────────────────────────────────────────
+
+        /// <summary>システムプロンプトが変更されたとき、保存する。</summary>
+        partial void OnSystemPromptChanged(string value)
+        {
+            if (_isLoading)
+                return;
+
+            BotSetting.SystemPrompt = value ?? string.Empty;
+            Config.Save();
+        }
+
+        /// <summary>
+        /// システムプロンプトを、現在の表示言語の既定値に戻す（仕様 3.4）。
+        /// </summary>
+        [RelayCommand]
+        private void ResetSystemPrompt()
+        {
+            SystemPrompt = LocalizationManager.Instance["BotSetting_DefaultSystemPrompt"];
+        }
+
+        /// <summary>会話履歴の保持件数が変更されたとき、範囲内の整数に丸めて保存する。</summary>
+        partial void OnHistoryMaxCountChanged(double value)
+        {
+            if (_isLoading)
+                return;
+
+            int clamped = ClampToInt(value, ConversationHistoryStore.MinMaxCount, ConversationHistoryStore.MaxMaxCount);
+            BotSetting.HistoryMaxCount = clamped;
+            Config.Save();
+            if (clamped != value)
+            {
+                HistoryMaxCount = clamped;
+            }
+        }
+
+        /// <summary>ログの保持日数が変更されたとき、範囲内の整数に丸めて保存する。</summary>
+        partial void OnLogRetentionDaysChanged(double value)
+        {
+            if (_isLoading)
+                return;
+
+            int clamped = ClampToInt(value, BotLogService.MinRetentionDays, BotLogService.MaxRetentionDays);
+            BotSetting.LogRetentionDays = clamped;
+            Config.Save();
+            if (clamped != value)
+            {
+                LogRetentionDays = clamped;
+            }
+        }
+
+        /// <summary>
+        /// 数値を四捨五入して整数にし、範囲内に収める（NaN は最小値にする）。
+        /// </summary>
+        internal static int ClampToInt(double value, int minimum, int maximum)
+        {
+            if (double.IsNaN(value))
+            {
+                return minimum;
+            }
+
+            double rounded = Math.Round(value, MidpointRounding.AwayFromZero);
+            return (int)Math.Clamp(rounded, minimum, maximum);
         }
     }
 }
