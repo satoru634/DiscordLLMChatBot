@@ -33,6 +33,9 @@
 - テストプロジェクト: `DiscordLLMChatBotTests`
 - 環境によっては `dotnet test` が xunit.v3 のテストを検出できない場合がある。その場合はテストプロジェクトの `bin/**/net8.0-windows7.0/*.exe` を直接実行して確認する。
 - Discord / Ollama と通信する部分は、インターフェース経由でフェイクに差し替えてテストする（実サーバーには接続しない）。フェイクはテストプロジェクトの `Fakes/` に置く（既存例: `FakeSnackbarService`）。
+- `LocalizationManager`（プロセス全体で共有するシングルトン）の表示言語を変更するテストクラスには `[Collection(LocalizationCollection.Name)]` を付ける。このコレクションは他のテストと並行して実行しないため、表示言語の変更が他のテストに影響しない。
+- 画面（Page）の XAML は、STA スレッドで Page を生成して読み込むテストで、XAML の誤りと主なバインドを確認する（`Views/Pages/SettingsPageTests.cs`）。STA スレッドの処理の最後に `Dispatcher.InvokeShutdown()` を呼ぶこと（呼ばないとテストランナーの終了が 10 秒待たされる）。
+  - テスト中は `Application.ResourceAssembly` がテストランナー自身になるため、XAML で画像などを `pack://application:,,,/Assets/...` と指定すると見つからない。アセンブリ名を明示した `pack://application:,,,/DiscordLLMChatBot;component/Assets/...` の形で指定する。
 
 ## アーキテクチャ
 
@@ -103,6 +106,14 @@
 - `RunStartupAsync` は、保持期間を過ぎたログの削除（削除した件数をシステムログに記録）と、自動起動が有効な場合の起動を行う。必要な設定がなければ起動せず、その旨をシステムログに記録する。例外は外に出さない。
 - 状態の変化（接続・再接続・回復しない切断・停止）は、その時点の表示言語でシステムログ（回復しない切断はエラーログ）に記録する（仕様 4.1）。
 - Ollama の URL は、起動時に加えて、設定（`BotSettingData.OllamaUrl`）が変更されたときにも反映する（正しい URL の場合のみ）。設定ファイルの再読み込みで `BotSettingData` が差し替わった場合に備え、`StartAsync` / `RunStartupAsync` の入り口で購読し直す。
+
+### 設定画面（`ViewModels/Pages/SettingsViewModel`、仕様 3.4・3.6）
+
+- ボット関連の設定値は、ViewModel のプロパティの変更時（`partial void On<プロパティ名>Changed`）に `Config.Data.BotSetting` へ書き戻し、その場で `Config.Save()` する。設定ファイルの値を画面に読み込んでいる間（`_isLoading`）は保存しない。
+- トークンは、保存済みの値を画面に戻さない。入力欄（`TokenInput`、WPF-UI の `PasswordBox` の `Password` にバインド）に入力し、`SaveTokenCommand` で `ITokenProtector.Protect` してから保存する。状態は `IsTokenSet` / `IsTokenNotSet` / `IsTokenUndecryptable` で表示する。
+- Ollama の URL は、`OllamaClient.TryCreateBaseAddress` で検証できた値だけを保存する（`IsOllamaUrlInvalid` でエラーを表示）。保存すると `BotControlService` が Ollama クライアントに反映する。
+- モデル一覧は、画面を表示するたびに `RefreshModelsCommand` で取得する（取得の完了は待たずに画面を表示する）。取得中は `IsLoadingModels` で「更新」ボタンを無効にする。選択肢を作り直す間（`_isUpdatingModelList`）はコンボボックスの選択の変化を保存しないため、一時的に選択が外れても設定済みのモデルは消えない。
+- 履歴件数・ログの保持日数は WPF-UI の `NumberBox`（値は `double`）にバインドし、保存時に `ClampToInt` で範囲内の整数に丸める。
 
 ### スレッドに関する注意
 

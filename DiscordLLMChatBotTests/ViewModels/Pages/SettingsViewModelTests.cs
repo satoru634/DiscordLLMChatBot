@@ -5,10 +5,12 @@ using DiscordLLMChatBot.Helpers;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.ViewModels.Pages;
 using DiscordLLMChatBot.Common;
+using DiscordLLMChatBotTests.Fakes;
 using Wpf.Ui.Appearance;
 
 namespace DiscordLLMChatBotTests.ViewModels.Pages
 {
+    [Collection(LocalizationCollection.Name)]
     public class SettingsViewModelTests : IDisposable
     {
         private readonly string _tempDir;
@@ -27,6 +29,9 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         private Setting<AppConfig> CreateSetting()
             => new Setting<AppConfig>(Path.Combine(_tempDir, "setting.json"), onLoad: false);
 
+        private static SettingsViewModel CreateViewModel(Setting<AppConfig> setting)
+            => new SettingsViewModel(setting, new FakeTokenProtector(), new FakeOllamaClient(), new FakeSnackbarService());
+
         // ── コンストラクター ───────────────────────────────────────────────────
 
         [Fact]
@@ -34,7 +39,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         {
             var setting = CreateSetting();
 
-            var vm = new SettingsViewModel(setting);
+            var vm = CreateViewModel(setting);
 
             Assert.Same(setting, vm.Config);
         }
@@ -44,7 +49,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void ThemeList_Count_IsTwo()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             Assert.Equal(2, vm.ThemeList.Count);
         }
@@ -52,7 +57,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void ThemeList_ContainsLight()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             Assert.Contains(ApplicationTheme.Light, vm.ThemeList);
         }
@@ -60,7 +65,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void ThemeList_ContainsDark()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             Assert.Contains(ApplicationTheme.Dark, vm.ThemeList);
         }
@@ -70,7 +75,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public async Task OnNavigatedToAsync_AppVersion_StartsWithAppName()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             await vm.OnNavigatedToAsync();
 
@@ -82,7 +87,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         {
             var setting = CreateSetting();
             setting.Data.WindowSetting.Theme = ApplicationTheme.Dark;
-            var vm = new SettingsViewModel(setting);
+            var vm = CreateViewModel(setting);
 
             await vm.OnNavigatedToAsync();
 
@@ -93,7 +98,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         public async Task OnNavigatedToAsync_CalledTwice_DoesNotReset()
         {
             var setting = CreateSetting();
-            var vm = new SettingsViewModel(setting);
+            var vm = CreateViewModel(setting);
             await vm.OnNavigatedToAsync();
             var versionAfterFirst = vm.AppVersion;
 
@@ -108,7 +113,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         public void SelectedTheme_Set_UpdatesConfigTheme()
         {
             var setting = CreateSetting();
-            var vm = new SettingsViewModel(setting);
+            var vm = CreateViewModel(setting);
 
             vm.SelectedTheme = ApplicationTheme.Dark;
 
@@ -120,7 +125,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         {
             var setting = CreateSetting();
             setting.Data.WindowSetting.Theme = ApplicationTheme.Dark;
-            var vm = new SettingsViewModel(setting);
+            var vm = CreateViewModel(setting);
 
             vm.SelectedTheme = ApplicationTheme.Light;
 
@@ -130,7 +135,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void SelectedTheme_Set_RaisesPropertyChanged()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
             var changed = new List<string?>();
             ((INotifyPropertyChanged)vm).PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -144,7 +149,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public async Task OnNavigatedFromAsync_ReturnsCompletedTask()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             var task = vm.OnNavigatedFromAsync();
             await task;
@@ -157,7 +162,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void LanguageList_Count_IsTwo()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             Assert.Equal(2, vm.LanguageList.Count);
         }
@@ -165,7 +170,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void LanguageList_ContainsJa()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             Assert.Contains(vm.LanguageList, l => l.Key == "ja");
         }
@@ -173,7 +178,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void LanguageList_ContainsEn()
         {
-            var vm = new SettingsViewModel(CreateSetting());
+            var vm = CreateViewModel(CreateSetting());
 
             Assert.Contains(vm.LanguageList, l => l.Key == "en");
         }
@@ -189,7 +194,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             try
             {
                 var setting = CreateSetting();
-                var vm = new SettingsViewModel(setting);
+                var vm = CreateViewModel(setting);
 
                 vm.SelectedLanguage = "en";
 
@@ -207,7 +212,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             var original = LocalizationManager.Instance.CurrentCulture;
             try
             {
-                var vm = new SettingsViewModel(CreateSetting());
+                var vm = CreateViewModel(CreateSetting());
 
                 vm.SelectedLanguage = "en";
 
@@ -225,7 +230,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             var original = LocalizationManager.Instance.CurrentCulture;
             try
             {
-                var vm = new SettingsViewModel(CreateSetting());
+                var vm = CreateViewModel(CreateSetting());
                 var changed = new List<string?>();
                 ((INotifyPropertyChanged)vm).PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -247,7 +252,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             {
                 var setting = CreateSetting();
                 setting.Data.Language = "en";
-                var vm = new SettingsViewModel(setting);
+                var vm = CreateViewModel(setting);
 
                 await vm.OnNavigatedToAsync();
 

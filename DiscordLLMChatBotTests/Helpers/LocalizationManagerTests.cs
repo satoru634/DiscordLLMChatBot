@@ -7,6 +7,7 @@ namespace DiscordLLMChatBotTests.Helpers
     /// <summary>
     /// <see cref="LocalizationManager"/> のカルチャ切替・キー解決・フォールバック挙動を検証するテスト。
     /// </summary>
+    [Collection(LocalizationCollection.Name)]
     public class LocalizationManagerTests
     {
         /// <summary>

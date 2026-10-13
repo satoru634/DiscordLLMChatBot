@@ -12,14 +12,14 @@
 - フェーズ 3 で、ログ（`BotLogService`）、会話履歴（`ConversationHistoryStore`）、トークンの暗号化（`TokenProtector`）、応答の流れの制御（`ChatBotService`）、ボットの起動・停止と起動時の処理（`BotControlService`）を実装し、すべて DI に登録した。
   - アプリの起動時に、古いログの削除と自動起動（設定で有効な場合）が行われる。アプリの終了時（メインウィンドウを閉じたとき）には、ボットを停止してから終了する。
   - 手動でのボットの起動・停止は、フェーズ 4 のボット制御画面から行う（まだ UI がないため、現時点では自動起動でしか起動できない）。
-- フェーズ 4 のうち、`AppConfig` へのボット関連の設定項目（`BotSettingData`）の追加を、タスク 4 に先立って実装済み。設定画面の UI はまだない。
+- フェーズ 4 のうち、`AppConfig` へのボット関連の設定項目（`BotSettingData`）の追加と、設定画面（トークン・自動起動・Ollama の URL・モデル一覧・システムプロンプト・履歴件数・ログの保持日数）を実装済み。ボット制御画面・ログ画面はまだない。
 - `MainPage` / `DataPage` はテンプレート由来のサンプル（カウンター、ランダムカラー一覧）のまま。
 
 ### テンプレートから引き継いだ実装済み機能
 
 - **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは現在 `MainWindow_*` / `Settings_*` のみ。新しい画面・ViewModel を追加するたびにキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` のテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` のテストと、設定画面（`SettingsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -64,7 +64,9 @@
 ### フェーズ 4: GUI（本リポジトリ）
 
 - [x] `AppConfig` に設定項目を追加する（仕様 3.4）。ボット関連の設定を `BotSettingData`（`AppConfig.BotSetting`）としてまとめた。フェーズ 3 のタスク 4 で設定値が必要になるため、先に実装した。
-- [ ] 設定画面に編集 UI を追加する（トークンのマスク入力、モデル一覧の取得と選択。仕様 3.4・3.6）。
+- [x] 設定画面に編集 UI を追加する（トークンのマスク入力、モデル一覧の取得と選択。仕様 3.4・3.6）。入力方法の詳細（保存済みトークンを表示しない、URL が不正な間は保存しない、システムプロンプトの既定値を表示言語に合わせる、数値の丸めなど）を仕様 3.4 に追記したうえで実装した。
+  - 画面の文言（`Settings_*`）と、英語の既定のシステムプロンプト（`BotSetting_DefaultSystemPrompt`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 画面の見た目（レイアウト）は、XAML の読み込みテストでは確認できないため、実際に表示して確認する必要がある。
 - [ ] `MainPage` をボット制御画面に置き換える（仕様 3.2）。
 - [ ] `DataPage` をログ画面に置き換える（仕様 4.4）。
 - [ ] 追加した画面の文言と、Discord に送るエラーメッセージの文言を `Strings.resx` / `Strings.en.resx` に追加する。
