@@ -19,7 +19,7 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 | `OllamaLib` | 別リポジトリ（Git submodule、フェーズ 2 で実装済み） | Ollama 関連のクラスのみ（Ollama REST API クライアント等） |
 | `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、2 つのライブラリをつなぐチャットボット本体の制御 |
 
-本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）に実装済みだが、アプリ側の画面・機能はまだテンプレート由来のサンプルのままである（@.claude/implementation_status.md を参照）。
+本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）、チャットボット本体はアプリ側（フェーズ 3）に実装済み。画面（フェーズ 4）は設定画面とボット制御画面まで実装済みで、ログ画面はまだテンプレート由来のサンプル（`DataPage`）のままである（@.claude/implementation_status.md を参照）。
 
 ## 詳細ドキュメント
 

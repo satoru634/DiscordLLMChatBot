@@ -97,7 +97,7 @@ namespace DiscordLLMChatBot.Services
 
                 _navigationWindow!.ShowWindow();
 
-                _navigationWindow.Navigate(typeof(Views.Pages.MainPage));
+                _navigationWindow.Navigate(typeof(Views.Pages.BotControlPage));
             }
 
             await Task.CompletedTask;

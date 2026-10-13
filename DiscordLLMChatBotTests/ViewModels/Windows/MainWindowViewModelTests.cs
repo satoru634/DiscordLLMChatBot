@@ -117,7 +117,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Windows
         }
 
         [Fact]
-        public void MenuItems_HomeItem_TargetPage_IsMainPage()
+        public void MenuItems_HomeItem_TargetPage_IsBotControlPage()
         {
             RunOnSta(() =>
             {
@@ -126,7 +126,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Windows
                 var home = vm.MenuItems.OfType<NavigationViewItem>()
                     .FirstOrDefault(item => item.Content?.ToString() == LocalizationManager.Instance["MainWindow_MenuHome"]);
 
-                Assert.Equal(typeof(MainPage), home?.TargetPageType);
+                Assert.Equal(typeof(BotControlPage), home?.TargetPageType);
             });
         }
 
