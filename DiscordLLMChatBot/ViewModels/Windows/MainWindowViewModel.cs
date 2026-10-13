@@ -61,7 +61,7 @@ namespace DiscordLLMChatBot.ViewModels.Windows
                 {
                     Content = LocalizationManager.Instance["MainWindow_MenuHome"],
                     Icon = new SymbolIcon { Symbol = SymbolRegular.Home24 },
-                    TargetPageType = typeof(Views.Pages.MainPage)
+                    TargetPageType = typeof(Views.Pages.BotControlPage)
                 },
                 new NavigationViewItem()
                 {

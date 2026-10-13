@@ -48,13 +48,13 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）
       IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
     ViewModels/Pages/
-      MainPageViewModel.cs                  <- テンプレート由来のカウンターデモ
+      BotControlViewModel.cs                <- ボット制御画面の VM（起動・停止、状態・エラー・不足している設定の表示。仕様 3.2）
       DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
       SettingsViewModel.cs                  <- 設定 VM（テーマ・言語の切り替えと、ボット関連の設定。仕様 3.4・3.6）
     ViewModels/Windows/
       MainWindowViewModel.cs                <- ナビゲーション定義・ウィンドウ状態の保存
     Views/Pages/
-      MainPage.xaml(.cs)                    <- テンプレート由来のカウンターデモ画面
+      BotControlPage.xaml(.cs)              <- ボット制御画面（ホーム。アプリ起動時に最初に表示する）
       DataPage.xaml(.cs)                    <- テンプレート由来のランダムカラー一覧画面
       SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語、トークン・自動起動・Ollama・会話・ログの設定）
     Views/Windows/
@@ -67,6 +67,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Common/
       SettingTests.cs / JsonLoaderTests.cs
     Fakes/
+      FakeBotControlService.cs              <- 状態・不足している設定を自由に変えられるボット制御サービス
       FakeBotLogService.cs                  <- メモリ上に記録するログサービス
       FakeChatBotService.cs                 <- 受け付けた発言・中断の呼び出しを記録する応答制御サービス
       FakeDiscordBotClient.cs               <- 起動・停止を記録し、状態の変化や受信を発生させられる Discord クライアント
@@ -83,10 +84,10 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
     ViewModels/Pages/
-      DataViewModelTests.cs / MainPageViewModelTests.cs / SettingsViewModelTests.cs
+      BotControlViewModelTests.cs / DataViewModelTests.cs / SettingsViewModelTests.cs
       SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト
     Views/Pages/
-      SettingsPageTests.cs                  <- 設定画面の XAML を STA スレッドで読み込むテスト
+      BotControlPageTests.cs / SettingsPageTests.cs  <- 各画面の XAML を STA スレッドで読み込むテスト
     ViewModels/Windows/
       MainWindowViewModelTests.cs
 ```
@@ -125,7 +126,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号
       IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理
     ViewModels/Pages/
-      BotControlViewModel.cs                <- ボットの起動・停止、接続状態（MainPageViewModel を置き換え）
+      BotControlViewModel.cs                <- ボットの起動・停止、接続状態（MainPageViewModel を置き換え。実装済み）
       LogViewModel.cs                       <- ログ一覧（DataViewModel を置き換え）
       SettingsViewModel.cs                  <- ボット関連の設定項目を追加
     ViewModels/Windows/

@@ -115,6 +115,14 @@
 - モデル一覧は、画面を表示するたびに `RefreshModelsCommand` で取得する（取得の完了は待たずに画面を表示する）。取得中は `IsLoadingModels` で「更新」ボタンを無効にする。選択肢を作り直す間（`_isUpdatingModelList`）はコンボボックスの選択の変化を保存しないため、一時的に選択が外れても設定済みのモデルは消えない。
 - 履歴件数・ログの保持日数は WPF-UI の `NumberBox`（値は `double`）にバインドし、保存時に `ClampToInt` で範囲内の整数に丸める。
 
+### ボット制御画面（`ViewModels/Pages/BotControlViewModel`、仕様 3.2）
+
+- `IBotControlService` の状態（`State`）・ユーザー名・不足している設定（`GetMissingSettings`）を表示する。画面を表示するたび（`OnNavigatedToAsync`）に読み直すため、設定画面で設定してから戻ると起動ボタンが有効になる。
+- 状態の変化（`StateChanged`）は Discord.Net のスレッドから届くため、コンストラクターで受け取る関数（既定は `Application.Current.Dispatcher.BeginInvoke`）で UI スレッドに戻してから反映する。テストでは、その場で実行する関数を渡す。
+- 起動・停止ボタンの有効・無効は、仕様 3.2 の表のとおり状態と不足している設定で決め、処理中（`IsBusy`）は両方とも無効にする。起動できなかった場合（`InvalidOperationException` / `DiscordBotException`）は、理由をスナックバーで通知する。
+- エラー状態の原因（`StateChanged` の `Error` のメッセージ）を `ErrorMessage` に保持して表示し、次に起動を始めたら（停止中・エラーから接続中に変わったら）消す。
+- 状態・不足している設定の文言は、表示言語の切り替え（`LocalizationManager.PropertyChanged`）に合わせて作り直す。
+
 ### スレッドに関する注意
 
 - Discord.Net のイベントは UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは `Application.Current.Dispatcher` 経由で UI スレッドに戻すこと。
@@ -123,7 +131,7 @@
 ### ViewModel の実装パターン
 
 - MVVM には `CommunityToolkit.Mvvm`（`ObservableObject` / `[ObservableProperty]` / `[RelayCommand]`）を使う。
-- `Setting<AppConfig>` はコンストラクター経由で各 ViewModel に注入し、`Config.Data` を直接読み書きする（`MainPageViewModel` / `SettingsViewModel` を参照）。
+- `Setting<AppConfig>` はコンストラクター経由で各 ViewModel に注入し、`Config.Data` を直接読み書きする（`SettingsViewModel` を参照）。
 - 設定値の変更を即時反映したい場合は `partial void On<プロパティ名>Changed(...)` で購読し、`Config.Data` への書き戻しと副作用（テーマ適用など）を行う（`SettingsViewModel.OnSelectedThemeChanged` / `OnSelectedLanguageChanged` が実装例）。
 
 ### 多言語化

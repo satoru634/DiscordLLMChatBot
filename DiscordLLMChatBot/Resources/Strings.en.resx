@@ -109,4 +109,19 @@
   <data name="Settings_LogSectionLabel" xml:space="preserve"><value>Log</value></data>
   <data name="Settings_LogRetentionDaysLabel" xml:space="preserve"><value>Log retention days (1-365)</value></data>
   <data name="BotSetting_DefaultSystemPrompt" xml:space="preserve"><value>You are a friendly assistant chatting on a Discord server. Answer concisely and clearly.</value></data>
+  <data name="BotControl_Title" xml:space="preserve"><value>Bot</value></data>
+  <data name="BotControl_StatusLabel" xml:space="preserve"><value>Status</value></data>
+  <data name="BotControl_StateStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="BotControl_StateConnecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="BotControl_StateRunning" xml:space="preserve"><value>Running</value></data>
+  <data name="BotControl_StateStopping" xml:space="preserve"><value>Stopping</value></data>
+  <data name="BotControl_StateError" xml:space="preserve"><value>Error</value></data>
+  <data name="BotControl_BotUserLabel" xml:space="preserve"><value>Bot user name</value></data>
+  <data name="BotControl_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="BotControl_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="BotControl_MissingSettingsTitle" xml:space="preserve"><value>Settings are missing</value></data>
+  <data name="BotControl_MissingSettingsMessage" xml:space="preserve"><value>To start the bot, please set the following on the Settings page: {0}</value></data>
+  <data name="BotControl_ErrorTitle" xml:space="preserve"><value>An error occurred</value></data>
+  <data name="BotControl_StartFailed" xml:space="preserve"><value>Could not start the bot</value></data>
+  <data name="BotControl_StopFailed" xml:space="preserve"><value>Could not stop the bot</value></data>
 </root>
