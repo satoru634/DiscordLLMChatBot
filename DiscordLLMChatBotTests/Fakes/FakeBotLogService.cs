@@ -23,6 +23,30 @@ namespace DiscordLLMChatBotTests.Fakes
         /// <summary>DeleteExpiredLogs に渡された保持日数の記録。</summary>
         public List<int> DeleteExpiredLogsCalls { get; } = new List<int>();
 
+        /// <summary>GetAvailableDates が返す日付（null の場合は空）。</summary>
+        public List<DateOnly>? AvailableDates { get; set; }
+
+        /// <summary>ReadAsync の処理（null の場合は、記録したログのうち指定した日付のものを返す）。</summary>
+        public Func<DateOnly, Task<IReadOnlyList<BotLogEntry>>>? OnRead { get; set; }
+
+        /// <summary>ReadAsync に渡された日付の記録。</summary>
+        public List<DateOnly> ReadCalls { get; } = new List<DateOnly>();
+
+        /// <summary>
+        /// ファイルには書かず、ログを記録したことにして EntryWritten を発生させる（日時を指定できる）。
+        /// </summary>
+        public BotLogEntry Raise(DateTimeOffset timestamp, BotLogKind kind, string message)
+        {
+            BotLogEntry entry = new BotLogEntry(timestamp, kind, message);
+            lock (_lock)
+            {
+                _entries.Add(entry);
+            }
+
+            EntryWritten?.Invoke(this, entry);
+            return entry;
+        }
+
         public event EventHandler<BotLogEntry>? EntryWritten;
 
         /// <summary>記録したログのコピー。</summary>
@@ -49,10 +73,20 @@ namespace DiscordLLMChatBotTests.Fakes
             return Task.FromResult(entry);
         }
 
-        public IReadOnlyList<DateOnly> GetAvailableDates() => Array.Empty<DateOnly>();
+        public IReadOnlyList<DateOnly> GetAvailableDates()
+            => (IReadOnlyList<DateOnly>?)AvailableDates?.ToArray() ?? Array.Empty<DateOnly>();
 
         public Task<IReadOnlyList<BotLogEntry>> ReadAsync(DateOnly date, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<BotLogEntry>>(Entries);
+        {
+            ReadCalls.Add(date);
+            if (OnRead != null)
+            {
+                return OnRead(date);
+            }
+
+            return Task.FromResult<IReadOnlyList<BotLogEntry>>(
+                Entries.Where(e => DateOnly.FromDateTime(e.Timestamp.DateTime) == date).ToArray());
+        }
 
         public int DeleteExpiredLogs(int retentionDays)
         {

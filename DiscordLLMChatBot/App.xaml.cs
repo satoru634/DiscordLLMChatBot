@@ -97,8 +97,10 @@ namespace DiscordLLMChatBot
                 services.AddSingleton<BotControlViewModel>(sp => new BotControlViewModel(
                     sp.GetRequiredService<IBotControlService>(),
                     sp.GetRequiredService<ISnackbarService>()));
-                services.AddSingleton<DataPage>();
-                services.AddSingleton<DataViewModel>();
+                services.AddSingleton<LogPage>();
+                services.AddSingleton<LogViewModel>(sp => new LogViewModel(
+                    sp.GetRequiredService<IBotLogService>(),
+                    sp.GetRequiredService<ISnackbarService>()));
                 services.AddSingleton<SettingsPage>();
                 services.AddSingleton<SettingsViewModel>();
             }).Build();

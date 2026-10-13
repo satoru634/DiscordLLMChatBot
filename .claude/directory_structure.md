@@ -29,12 +29,12 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
       BotLogKind.cs                         <- ログの種別（受信／応答／エラー／システム）
       ChatBotSettings.cs                    <- 発言 1 件の処理に使う設定値のスナップショット（仕様 2.7）
-      DataColor.cs                          <- テンプレート由来のサンプルモデル（DataPage 用。削除予定）
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
       MissingBotSettings.cs                 <- ボットの起動に必要で未設定の項目（トークン・モデル）
     Helpers/
       EnumToBooleanConverter.cs             <- テーマ切り替え用の列挙型コンバーター
       LocalizationManager.cs                <- 表示文言を解決するシングルトン（Strings.resx/.en.resx を CurrentCulture で参照）
+      UiThread.cs                           <- UI スレッド以外から届いた変更を UI スレッドで反映するヘルパー
     Resources/
       Strings.resx                          <- 既定（日本語）の表示文言リソース
       Strings.en.resx                       <- 英語の表示文言リソース
@@ -49,13 +49,13 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
     ViewModels/Pages/
       BotControlViewModel.cs                <- ボット制御画面の VM（起動・停止、状態・エラー・不足している設定の表示。仕様 3.2）
-      DataViewModel.cs                      <- テンプレート由来のランダムカラー一覧デモ
+      LogViewModel.cs                       <- ログ画面の VM（日付の選択、新しい順の一覧、今日のログの自動追加。仕様 4.4）
       SettingsViewModel.cs                  <- 設定 VM（テーマ・言語の切り替えと、ボット関連の設定。仕様 3.4・3.6）
     ViewModels/Windows/
       MainWindowViewModel.cs                <- ナビゲーション定義・ウィンドウ状態の保存
     Views/Pages/
       BotControlPage.xaml(.cs)              <- ボット制御画面（ホーム。アプリ起動時に最初に表示する）
-      DataPage.xaml(.cs)                    <- テンプレート由来のランダムカラー一覧画面
+      LogPage.xaml(.cs)                     <- ログ画面
       SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語、トークン・自動起動・Ollama・会話・ログの設定）
     Views/Windows/
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト。閉じる前にボットを停止する（OnClosing）
@@ -77,17 +77,17 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       FakeTimeProvider.cs                   <- 現在時刻・タイムゾーンを固定できる TimeProvider
       FakeTokenProtector.cs                 <- DPAPI を使わない簡易なトークン暗号化
     Helpers/
-      LocalizationManagerTests.cs
+      LocalizationManagerTests.cs / UiThreadTests.cs
     Models/
       AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs / ChatBotSettingsTests.cs
     Services/
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
     ViewModels/Pages/
-      BotControlViewModelTests.cs / DataViewModelTests.cs / SettingsViewModelTests.cs
+      BotControlViewModelTests.cs / LogViewModelTests.cs / SettingsViewModelTests.cs
       SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト
     Views/Pages/
-      BotControlPageTests.cs / SettingsPageTests.cs  <- 各画面の XAML を STA スレッドで読み込むテスト
+      BotControlPageTests.cs / LogPageTests.cs / SettingsPageTests.cs  <- 各画面の XAML を STA スレッドで読み込むテスト
     ViewModels/Windows/
       MainWindowViewModelTests.cs
 ```
@@ -127,7 +127,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
       IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理
     ViewModels/Pages/
       BotControlViewModel.cs                <- ボットの起動・停止、接続状態（MainPageViewModel を置き換え。実装済み）
-      LogViewModel.cs                       <- ログ一覧（DataViewModel を置き換え）
+      LogViewModel.cs                       <- ログ一覧（DataViewModel を置き換え。実装済み）
       SettingsViewModel.cs                  <- ボット関連の設定項目を追加
     ViewModels/Windows/
       MainWindowViewModel.cs

@@ -1,16 +1,16 @@
-﻿using DiscordLLMChatBot.ViewModels.Pages;
+using DiscordLLMChatBot.ViewModels.Pages;
 using Wpf.Ui.Abstractions.Controls;
 
 namespace DiscordLLMChatBot.Views.Pages
 {
-    /// <summary>実行結果・タグ集計レポート表示ページ（現状はテンプレート由来のランダムカラー一覧デモ）。</summary>
-    public partial class DataPage : INavigableView<DataViewModel>
+    /// <summary>ログ画面。日付ごとのログを新しい順に表示し、今日のログは自動で追加する（仕様 4.4）。</summary>
+    public partial class LogPage : INavigableView<LogViewModel>
     {
         /// <summary>このページに対応する ViewModel。</summary>
-        public DataViewModel ViewModel { get; }
+        public LogViewModel ViewModel { get; }
 
         /// <summary>DI コンテナから ViewModel を受け取って初期化する。</summary>
-        public DataPage(DataViewModel viewModel)
+        public LogPage(LogViewModel viewModel)
         {
             ViewModel = viewModel;
             DataContext = this;

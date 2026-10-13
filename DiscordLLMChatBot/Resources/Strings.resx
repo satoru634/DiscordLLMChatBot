@@ -61,7 +61,7 @@
 
   <!-- MainWindow -->
   <data name="MainWindow_MenuHome" xml:space="preserve"><value>ホーム</value></data>
-  <data name="MainWindow_MenuData" xml:space="preserve"><value>データ</value></data>
+  <data name="MainWindow_MenuLog" xml:space="preserve"><value>ログ</value></data>
   <data name="MainWindow_MenuSettings" xml:space="preserve"><value>設定</value></data>
   <data name="MainWindow_TrayHome" xml:space="preserve"><value>ホーム</value></data>
 
@@ -124,4 +124,13 @@
   <data name="BotControl_ErrorTitle" xml:space="preserve"><value>エラーが発生しました</value></data>
   <data name="BotControl_StartFailed" xml:space="preserve"><value>ボットを起動できませんでした</value></data>
   <data name="BotControl_StopFailed" xml:space="preserve"><value>ボットを停止できませんでした</value></data>
+  <data name="LogPage_Title" xml:space="preserve"><value>ログ</value></data>
+  <data name="LogPage_DateLabel" xml:space="preserve"><value>日付</value></data>
+  <data name="LogPage_Reload" xml:space="preserve"><value>再読み込み</value></data>
+  <data name="LogPage_Empty" xml:space="preserve"><value>この日のログはありません。</value></data>
+  <data name="LogPage_KindReceived" xml:space="preserve"><value>受信</value></data>
+  <data name="LogPage_KindResponse" xml:space="preserve"><value>応答</value></data>
+  <data name="LogPage_KindError" xml:space="preserve"><value>エラー</value></data>
+  <data name="LogPage_KindSystem" xml:space="preserve"><value>システム</value></data>
+  <data name="LogPage_LoadFailed" xml:space="preserve"><value>ログを読み込めませんでした</value></data>
 </root>

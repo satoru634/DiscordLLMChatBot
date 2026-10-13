@@ -105,14 +105,14 @@ namespace DiscordLLMChatBotTests.ViewModels.Windows
         }
 
         [Fact]
-        public void MenuItems_Contains_DataItem()
+        public void MenuItems_Contains_LogItem()
         {
             RunOnSta(() =>
             {
                 var vm = new MainWindowViewModel(CreateSetting());
 
                 var items = vm.MenuItems.OfType<NavigationViewItem>().ToList();
-                Assert.Contains(items, item => item.Content?.ToString() == LocalizationManager.Instance["MainWindow_MenuData"]);
+                Assert.Contains(items, item => item.Content?.ToString() == LocalizationManager.Instance["MainWindow_MenuLog"]);
             });
         }
 
@@ -131,16 +131,16 @@ namespace DiscordLLMChatBotTests.ViewModels.Windows
         }
 
         [Fact]
-        public void MenuItems_DataItem_TargetPage_IsDataPage()
+        public void MenuItems_LogItem_TargetPage_IsLogPage()
         {
             RunOnSta(() =>
             {
                 var vm = new MainWindowViewModel(CreateSetting());
 
                 var data = vm.MenuItems.OfType<NavigationViewItem>()
-                    .FirstOrDefault(item => item.Content?.ToString() == LocalizationManager.Instance["MainWindow_MenuData"]);
+                    .FirstOrDefault(item => item.Content?.ToString() == LocalizationManager.Instance["MainWindow_MenuLog"]);
 
-                Assert.Equal(typeof(DataPage), data?.TargetPageType);
+                Assert.Equal(typeof(LogPage), data?.TargetPageType);
             });
         }
 
