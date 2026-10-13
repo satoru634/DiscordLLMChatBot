@@ -123,9 +123,17 @@
 - エラー状態の原因（`StateChanged` の `Error` のメッセージ）を `ErrorMessage` に保持して表示し、次に起動を始めたら（停止中・エラーから接続中に変わったら）消す。
 - 状態・不足している設定の文言は、表示言語の切り替え（`LocalizationManager.PropertyChanged`）に合わせて作り直す。
 
+### ログ画面（`ViewModels/Pages/LogViewModel`、仕様 4.4）
+
+- 日付の選択肢は `IBotLogService.GetAvailableDates` に今日を加えたもの（新しい順）。画面を表示するたび・「再読み込み」のたびに作り直し、選択中の日付が選択肢から消えたら今日を選ぶ。今日の日付は `TimeProvider` から取得する（テストでは `FakeTimeProvider`）。
+- 一覧（`Entries`）は `IBotLogService.ReadAsync` の結果を逆順（新しい順）に並べる。`BotLogEntry` をそのまま表示し、種別ごとのアイコン・色・文言は XAML の `DataTrigger` で切り替える（文言は `LocalizationManager` へのバインドなので、表示言語の切り替えにもそのまま追従する）。
+- `IBotLogService.EntryWritten` は書き込んだスレッドから届くため、UI スレッドに戻してから、表示中の日付のログであれば一覧の先頭に追加する。選択肢にない日付（日付が変わった直後など）のログなら、その日付を選択肢に加える。
+- 読み込み中に新しいログが届いた場合は、取りこぼしや重複を防ぐため、読み込み後にもう一度読み直す。また読み込みごとに通し番号を振り、日付を切り替えたときは最新の読み込みだけが一覧と読み込み中の表示を更新する。
+- ログの一覧は `ListBox`（仮想化あり）で表示する。WPF-UI の `NavigationViewContentPresenter` は、ページへの移動時に外側のスクロール（`IsDynamicScrollViewerEnabled`）をページの `ScrollViewer.CanContentScroll` と同じ値にする（Wpf.Ui 4.3.0 の IL で確認）。ログ画面は `CanContentScroll="False"` を明示して外側のスクロールを無効にし、`ListBox` 自身にスクロールさせて仮想化を効かせている。
+
 ### スレッドに関する注意
 
-- Discord.Net のイベントは UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは `Application.Current.Dispatcher` 経由で UI スレッドに戻すこと。
+- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel`）。
 - Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す。`ChatBotService.Enqueue` は内部で `Task.Run` に切り離すので、受信ハンドラーからそのまま呼んでよい。
 
 ### ViewModel の実装パターン

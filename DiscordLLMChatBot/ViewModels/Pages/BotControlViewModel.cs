@@ -74,7 +74,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         {
             _botControl = botControl;
             _snackbarService = snackbarService;
-            _dispatch = dispatch ?? DispatchToUiThread;
+            _dispatch = dispatch ?? UiThread.Run;
 
             // 状態の変化は Discord.Net のスレッドから届くため、UI スレッドに戻して反映する
             _botControl.StateChanged += (_, e) => _dispatch(() => ApplyStateChange(e));
@@ -238,22 +238,6 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                 ControlAppearance.Danger,
                 null,
                 _snackbarService.DefaultTimeOut);
-        }
-
-        /// <summary>
-        /// アプリの Dispatcher を使って UI スレッドで処理を実行する（UI スレッドから呼ばれた場合はその場で実行する）。
-        /// </summary>
-        private static void DispatchToUiThread(Action action)
-        {
-            System.Windows.Threading.Dispatcher? dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher == null || dispatcher.CheckAccess())
-            {
-                action();
-            }
-            else
-            {
-                dispatcher.BeginInvoke(action);
-            }
         }
     }
 }

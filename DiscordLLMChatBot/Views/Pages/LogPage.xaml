@@ -1,0 +1,195 @@
+<Page
+    x:Class="DiscordLLMChatBot.Views.Pages.LogPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:DiscordLLMChatBot.Helpers"
+    xmlns:local="clr-namespace:DiscordLLMChatBot.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:DiscordLLMChatBot.Models"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="LogPage"
+    d:DataContext="{d:DesignInstance local:LogPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d">
+
+    <!--
+        ScrollViewer.CanContentScroll="False"（既定値）を明示している理由:
+        WPF-UI のナビゲーションは、ページへの移動時に外側のスクロール（IsDynamicScrollViewerEnabled）を
+        ページの CanContentScroll と同じ値にする。False にして外側のスクロールを無効にし、
+        ログの一覧（ListBox）自身にスクロールさせて仮想化を効かせる。
+    -->
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- 値がない（null・空）ときは非表示にする TextBlock -->
+        <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+                <Trigger Property="Text" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 見出し行の補足（場所・発言者・モデル） -->
+        <Style
+            x:Key="OptionalText"
+            BasedOn="{StaticResource HiddenWhenEmpty}"
+            TargetType="TextBlock">
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <!-- ログ 1 件（仕様 4.4） -->
+        <DataTemplate x:Key="LogEntryTemplate" DataType="{x:Type models:BotLogEntry}">
+            <Border
+                Margin="0,0,0,6"
+                Padding="12,8"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <!-- 種別ごとのアイコン・色・文言 -->
+                        <ui:SymbolIcon x:Name="KindIcon" VerticalAlignment="Center" Symbol="Info24" />
+                        <TextBlock
+                            x:Name="KindText"
+                            Margin="6,0,0,0"
+                            VerticalAlignment="Center"
+                            FontWeight="SemiBold"
+                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_KindSystem]}" />
+                        <TextBlock
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Timestamp, StringFormat=HH:mm:ss}" />
+                        <TextBlock Style="{StaticResource OptionalText}" Text="{Binding Location}" />
+                        <TextBlock Style="{StaticResource OptionalText}" Text="{Binding Author}" />
+                        <TextBlock Style="{StaticResource OptionalText}" Text="{Binding Model}" />
+                    </StackPanel>
+                    <TextBlock
+                        Margin="0,6,0,0"
+                        Text="{Binding Message}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Margin="0,4,0,0"
+                        FontSize="12"
+                        Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource HiddenWhenEmpty}"
+                        Text="{Binding ErrorDetail}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="Received">
+                    <Setter TargetName="KindIcon" Property="Symbol" Value="ArrowDownload24" />
+                    <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource SystemAccentColorPrimaryBrush}" />
+                    <Setter TargetName="KindText" Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_KindReceived]}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Response">
+                    <Setter TargetName="KindIcon" Property="Symbol" Value="Send24" />
+                    <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                    <Setter TargetName="KindText" Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_KindResponse]}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Error">
+                    <Setter TargetName="KindIcon" Property="Symbol" Value="ErrorCircle24" />
+                    <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                    <Setter TargetName="KindText" Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_KindError]}" />
+                    <Setter TargetName="KindText" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="System">
+                    <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Margin="16,8,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- タイトル -->
+        <TextBlock
+            Grid.Row="0"
+            Margin="0,0,0,12"
+            FontSize="20"
+            FontWeight="SemiBold"
+            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_Title]}" />
+
+        <!-- 日付の選択と再読み込み -->
+        <StackPanel
+            Grid.Row="1"
+            Margin="0,0,0,8"
+            Orientation="Horizontal">
+            <TextBlock
+                VerticalAlignment="Center"
+                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_DateLabel]}" />
+            <ComboBox
+                Width="180"
+                Margin="12,0,0,0"
+                ItemStringFormat="yyyy-MM-dd"
+                ItemsSource="{Binding ViewModel.AvailableDates}"
+                SelectedItem="{Binding ViewModel.SelectedDate, Mode=TwoWay}" />
+            <ui:Button
+                Margin="8,0,0,0"
+                Command="{Binding ViewModel.ReloadCommand}"
+                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_Reload]}"
+                Icon="{ui:SymbolIcon ArrowSync24}" />
+            <ui:ProgressRing
+                Width="20"
+                Height="20"
+                Margin="12,0,0,0"
+                IsIndeterminate="True"
+                Visibility="{Binding ViewModel.IsLoading, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <!-- ログの一覧（新しい順） -->
+        <ListBox
+            Grid.Row="2"
+            Background="Transparent"
+            BorderThickness="0"
+            ItemTemplate="{StaticResource LogEntryTemplate}"
+            ItemsSource="{Binding ViewModel.Entries}"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            VirtualizingPanel.IsVirtualizing="True"
+            VirtualizingPanel.ScrollUnit="Pixel"
+            VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Focusable" Value="False" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <ContentPresenter />
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+
+        <!-- ログがないときの案内 -->
+        <TextBlock
+            Grid.Row="2"
+            Margin="0,8,0,0"
+            VerticalAlignment="Top"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_Empty]}"
+            Visibility="{Binding ViewModel.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+    </Grid>
+</Page>

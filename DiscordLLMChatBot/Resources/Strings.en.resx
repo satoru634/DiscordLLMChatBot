@@ -61,7 +61,7 @@
 
   <!-- MainWindow -->
   <data name="MainWindow_MenuHome" xml:space="preserve"><value>Home</value></data>
-  <data name="MainWindow_MenuData" xml:space="preserve"><value>Data</value></data>
+  <data name="MainWindow_MenuLog" xml:space="preserve"><value>Log</value></data>
   <data name="MainWindow_MenuSettings" xml:space="preserve"><value>Settings</value></data>
   <data name="MainWindow_TrayHome" xml:space="preserve"><value>Home</value></data>
 
@@ -124,4 +124,13 @@
   <data name="BotControl_ErrorTitle" xml:space="preserve"><value>An error occurred</value></data>
   <data name="BotControl_StartFailed" xml:space="preserve"><value>Could not start the bot</value></data>
   <data name="BotControl_StopFailed" xml:space="preserve"><value>Could not stop the bot</value></data>
+  <data name="LogPage_Title" xml:space="preserve"><value>Log</value></data>
+  <data name="LogPage_DateLabel" xml:space="preserve"><value>Date</value></data>
+  <data name="LogPage_Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="LogPage_Empty" xml:space="preserve"><value>There are no logs for this day.</value></data>
+  <data name="LogPage_KindReceived" xml:space="preserve"><value>Received</value></data>
+  <data name="LogPage_KindResponse" xml:space="preserve"><value>Response</value></data>
+  <data name="LogPage_KindError" xml:space="preserve"><value>Error</value></data>
+  <data name="LogPage_KindSystem" xml:space="preserve"><value>System</value></data>
+  <data name="LogPage_LoadFailed" xml:space="preserve"><value>Could not load the log</value></data>
 </root>
