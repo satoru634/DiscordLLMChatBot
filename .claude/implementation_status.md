@@ -2,7 +2,7 @@
 
 ## 現在の状態
 
-`ComfyUIToolsTemplate` テンプレートから作成し、基盤整理（フェーズ 0）、`DiscordBotLib` の実装（フェーズ 1）、`OllamaLib` の実装（フェーズ 2）、チャットボット本体（フェーズ 3）、GUI（フェーズ 4）を終えた状態。残りは利用者向けドキュメントと、実際の Discord・Ollama での動作確認（フェーズ 5）。
+`ComfyUIToolsTemplate` テンプレートから作成し、基盤整理（フェーズ 0）、`DiscordBotLib` の実装（フェーズ 1）、`OllamaLib` の実装（フェーズ 2）、チャットボット本体（フェーズ 3）、GUI（フェーズ 4）を終え、利用者向けドキュメント（`doc/`）も作成した状態。残りは、実際の Discord・Ollama での動作確認（フェーズ 5）。
 
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前は `DiscordLLMChatBot` にリネーム済み（ソリューション・csproj・フォルダ・namespace・`app.manifest`・設定ファイル名 `DiscordLLMChatBot_setting.json`・ウィンドウタイトル）。
@@ -79,5 +79,9 @@
 
 ### フェーズ 5: 仕上げ
 
-- [ ] 利用者向けドキュメント（`doc/`）を作成する（事前準備の手順、ログ保存についての注意。仕様 4.5・5 章）。
-- [ ] 実際の Discord・Ollama と接続して動作確認を行う。
+- [x] 利用者向けドキュメント（`doc/`）を作成する（事前準備の手順、ログ保存についての注意。仕様 4.5・5 章）。`doc/user_guide.md`（利用ガイド: 事前準備・初期設定・使い方・設定項目・ログ・トラブルシューティング・ファイルの保存場所・制限事項）として作成した。
+- [ ] 実際の Discord・Ollama と接続して動作確認を行う。確認項目は `doc/manual_test_checklist.md` にまとめた（画面の見た目、設定、起動・停止、応答、会話履歴、エラー、停止・再接続、ログ）。
+
+## 既知の課題
+
+- 設定ファイルの保存先が、仕様（実行ディレクトリ直下）と異なり、起動時の作業フォルダーになっている（`App.xaml.cs` の `Path.GetFullPath("DiscordLLMChatBot_setting.json")`。テンプレート由来）。exe をダブルクリックで起動する場合は同じ場所になるが、作業フォルダーが異なるショートカットなどから起動すると、別の場所の設定ファイルが使われる。ログ（`AppContext.BaseDirectory` 基準）とは異なる。

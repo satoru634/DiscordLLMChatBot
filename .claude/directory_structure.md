@@ -60,6 +60,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Views/Windows/
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト。閉じる前にボットを停止する（OnClosing）
     Usings.cs
+  doc/                                      <- 利用者向けドキュメント
+    user_guide.md                           <- 利用ガイド（事前準備・初期設定・使い方・設定・ログ・トラブルシューティング）
+    manual_test_checklist.md                <- 実際の Discord・Ollama での動作確認チェックリスト
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト
     LocalizationCollection.cs               <- 表示言語を変更するテストを並行実行しないためのコレクション定義
     Base/
@@ -140,7 +143,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト（本体と同じ名前空間構成でテストを配置）
     Fakes/                                  <- Discord / Ollama クライアント等のフェイク
     Base/ Common/ Models/ Helpers/ Services/ ViewModels/
-  doc/                                      <- 利用者向けドキュメント（事前準備の手順など。フェーズ 5 で作成）
+  doc/                                      <- 利用者向けドキュメント（利用ガイド・動作確認チェックリスト。作成済み）
 ```
 
 実行時には、実行ディレクトリ（`bin/**/`）に次のファイルが作られる（いずれも Git 管理外）。
