@@ -19,7 +19,7 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 | `OllamaLib` | 別リポジトリ（Git submodule、フェーズ 2 で実装済み） | Ollama 関連のクラスのみ（Ollama REST API クライアント等） |
 | `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、2 つのライブラリをつなぐチャットボット本体の制御 |
 
-本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）、チャットボット本体はアプリ側（フェーズ 3）に実装済み。画面（フェーズ 4）も、ボット制御画面・ログ画面・設定画面を実装済みで、テンプレート由来のサンプル画面は残っていない。残りは利用者向けドキュメントと実環境での動作確認（フェーズ 5）である（@.claude/implementation_status.md を参照）。
+本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）、チャットボット本体はアプリ側（フェーズ 3）に実装済み。画面（フェーズ 4）も、ボット制御画面・ログ画面・設定画面を実装済みで、テンプレート由来のサンプル画面は残っていない。利用者向けドキュメント（`doc/`）も作成済みで、残りは実際の Discord・Ollama での動作確認（フェーズ 5）である（@.claude/implementation_status.md を参照）。
 
 ## 詳細ドキュメント
 
@@ -29,6 +29,8 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 - 実装状況・ロードマップ: @.claude/implementation_status.md
 - 技術スタック・アーキテクチャ: @.claude/tech_stack.md
 - ディレクトリ構成: @.claude/directory_structure.md
+
+利用者向けのドキュメントは `doc/` にある（`doc/user_guide.md`: 利用ガイド、`doc/manual_test_checklist.md`: 実環境での動作確認チェックリスト）。機能や画面を変更した場合は、これらも合わせて更新すること。
 
 ## ビルド・テスト
 
