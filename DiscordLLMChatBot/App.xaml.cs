@@ -35,8 +35,9 @@ namespace DiscordLLMChatBot
             .ConfigureAppConfiguration(c => { c.SetBasePath(Path.GetDirectoryName(AppContext.BaseDirectory)); })
             .ConfigureServices((context, services) =>
             {
-                // 設定ファイルを実行ディレクトリ直下の JSON に永続化するシングルトン
-                var setting = new Setting<AppConfig>(Path.GetFullPath("DiscordLLMChatBot_setting.json"));
+                // 設定ファイルを実行ファイルのあるフォルダー直下の JSON に永続化するシングルトン
+                // （起動時の作業フォルダーには左右されない。AppPaths を参照）
+                var setting = new Setting<AppConfig>(AppPaths.SettingFilePath);
                 services.AddNavigationViewPageProvider();
 
                 // アプリ起動時にメインウィンドウを表示するホステッドサービス
@@ -44,8 +45,8 @@ namespace DiscordLLMChatBot
 
                 services.AddSingleton(setting);
 
-                // ボットのログ（実行ディレクトリ直下の logs/ に日付ごとの JSON Lines で保存。仕様 4.2）
-                services.AddSingleton<IBotLogService>(new BotLogService(Path.Combine(AppContext.BaseDirectory, "logs")));
+                // ボットのログ（実行ファイルのあるフォルダー直下の logs/ に日付ごとの JSON Lines で保存。仕様 4.2）
+                services.AddSingleton<IBotLogService>(new BotLogService(AppPaths.LogDirectory));
 
                 // チャンネル単位の会話履歴（メモリ上のみ。仕様 2.3）
                 services.AddSingleton<IConversationHistoryStore, ConversationHistoryStore>();

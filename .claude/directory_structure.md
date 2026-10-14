@@ -21,6 +21,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Base/
       ObservablePoint.cs / ObservableSize.cs  <- 変更通知付きの座標・サイズ（ウィンドウ位置・サイズの保存用。ComfyUILibs から移植）
     Common/
+      AppPaths.cs                           <- 設定ファイル・ログの保存先（実行ファイルのあるフォルダー基準）
       Setting.cs                            <- 設定データの JSON 永続化（ComfyUILibs から移植）
       JsonLoader.cs                         <- JSON の読み書きユーティリティ（ComfyUILibs から移植）
     Models/
@@ -65,10 +66,11 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     manual_test_checklist.md                <- 実際の Discord・Ollama での動作確認チェックリスト
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト
     LocalizationCollection.cs               <- 表示言語を変更するテストを並行実行しないためのコレクション定義
+    ProcessStateCollection.cs               <- 作業フォルダーなどプロセス全体の状態を変更するテストを並行実行しないためのコレクション定義
     Base/
       ObservablePointTests.cs / ObservableSizeTests.cs
     Common/
-      SettingTests.cs / JsonLoaderTests.cs
+      AppPathsTests.cs / SettingTests.cs / JsonLoaderTests.cs
     Fakes/
       FakeBotControlService.cs              <- 状態・不足している設定を自由に変えられるボット制御サービス
       FakeBotLogService.cs                  <- メモリ上に記録するログサービス
@@ -109,6 +111,7 @@ DiscordLLMChatBot/                         <- ソリューションルート
     Base/
       ObservablePoint.cs / ObservableSize.cs  <- ComfyUILibs から移植
     Common/
+      AppPaths.cs                           <- 設定ファイル・ログの保存先
       Setting.cs / JsonLoader.cs            <- 設定の JSON 永続化（ComfyUILibs から移植）
     Models/
       AppConfig.cs                          <- Discord トークン・Ollama URL・モデル・システムプロンプト等を追加（仕様 3.4）

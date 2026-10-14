@@ -84,4 +84,8 @@
 
 ## 既知の課題
 
-- 設定ファイルの保存先が、仕様（実行ディレクトリ直下）と異なり、起動時の作業フォルダーになっている（`App.xaml.cs` の `Path.GetFullPath("DiscordLLMChatBot_setting.json")`。テンプレート由来）。exe をダブルクリックで起動する場合は同じ場所になるが、作業フォルダーが異なるショートカットなどから起動すると、別の場所の設定ファイルが使われる。ログ（`AppContext.BaseDirectory` 基準）とは異なる。
+現在、既知の課題はない。
+
+### 解決済み
+
+- 設定ファイルの保存先が、仕様（実行ディレクトリ直下）と異なり、起動時の作業フォルダーになっていた（テンプレート由来の `Path.GetFullPath("DiscordLLMChatBot_setting.json")`）。保存先を `Common/AppPaths` に集約し、設定ファイル・ログとも実行ファイルのあるフォルダー（`AppContext.BaseDirectory`）基準に統一した。作業フォルダーを変えて起動しても、exe のあるフォルダーの設定ファイルが使われることを確認済み。
