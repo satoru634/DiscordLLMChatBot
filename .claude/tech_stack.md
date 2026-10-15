@@ -119,7 +119,8 @@
 
 - `IBotControlService` の状態（`State`）・ユーザー名・不足している設定（`GetMissingSettings`）を表示する。画面を表示するたび（`OnNavigatedToAsync`）に読み直すため、設定画面で設定してから戻ると起動ボタンが有効になる。
 - 状態の変化（`StateChanged`）は Discord.Net のスレッドから届くため、コンストラクターで受け取る関数（既定は `Application.Current.Dispatcher.BeginInvoke`）で UI スレッドに戻してから反映する。テストでは、その場で実行する関数を渡す。
-- 起動・停止ボタンの有効・無効は、仕様 3.2 の表のとおり状態と不足している設定で決め、処理中（`IsBusy`）は両方とも無効にする。起動できなかった場合（`InvalidOperationException` / `DiscordBotException`）は、理由をスナックバーで通知する。
+- 起動・停止ボタンの有効・無効は、仕様 3.2 の表のとおり状態と不足している設定で決め、処理中（`IsBusy`）は両方とも無効にする。
+- 起動できなかった理由はスナックバーで通知する。必要な設定がない・URL が正しくない（`InvalidOperationException`）は起動の処理の中で通知する。ログインの失敗は、無効なトークンのように起動の処理が終わったあとに非同期に判明することがあるため、エラー状態に変わったとき（`StateChanged`）に通知する（稼働中の回復しない切断も同じ。見出しは稼働中からなら「エラーが発生しました」、それ以外は「ボットを起動できませんでした」）。起動の処理の中で `DiscordBotException` を受け取った場合は、状態の変化ですでに通知していれば通知しない（二重通知の防止）。
 - エラー状態の原因（`StateChanged` の `Error` のメッセージ）を `ErrorMessage` に保持して表示し、次に起動を始めたら（停止中・エラーから接続中に変わったら）消す。
 - 状態・不足している設定の文言は、表示言語の切り替え（`LocalizationManager.PropertyChanged`）に合わせて作り直す。
 

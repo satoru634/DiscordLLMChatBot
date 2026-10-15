@@ -197,6 +197,85 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         }
 
         [Fact]
+        public async Task Start_LoginFails_SnackbarTitleIsStartFailed()
+        {
+            DiscordBotException error = new DiscordBotException("Discord の認証に失敗しました。");
+            _botControl.OnStart = () =>
+            {
+                _botControl.SetState(BotConnectionState.Connecting);
+                _botControl.SetState(BotConnectionState.Error, error);
+                return Task.FromException(error);
+            };
+            BotControlViewModel vm = CreateViewModel();
+
+            await vm.StartCommand.ExecuteAsync(null);
+
+            Assert.Equal("ボットを起動できませんでした", Assert.Single(_snackbar.Calls).Title);
+        }
+
+        [Fact]
+        public async Task Start_LoginFailsAfterStartReturns_ShowsErrorAndSnackbarOnce()
+        {
+            // 無効なトークンは、起動の処理（StartAsync）が正常に終わったあとに、非同期にエラー状態として届く
+            // （Discord.Net は Gateway の接続前の REST 呼び出しで HTTP 401 になる。実環境で確認した不具合の再現）
+            _botControl.OnStart = () =>
+            {
+                _botControl.SetState(BotConnectionState.Connecting);
+                return Task.CompletedTask;
+            };
+            BotControlViewModel vm = CreateViewModel();
+            await vm.StartCommand.ExecuteAsync(null);
+            Assert.Equal(BotConnectionState.Connecting, vm.State);
+            Assert.Empty(_snackbar.Calls);
+
+            _botControl.SetState(BotConnectionState.Error, new DiscordBotException("Discord の認証に失敗しました。"));
+
+            Assert.Equal(BotConnectionState.Error, vm.State);
+            Assert.Equal("Discord の認証に失敗しました。", vm.ErrorMessage);
+            var call = Assert.Single(_snackbar.Calls);
+            Assert.Equal("ボットを起動できませんでした", call.Title);
+            Assert.Equal("Discord の認証に失敗しました。", call.Message);
+            Assert.Equal(ControlAppearance.Danger, call.Appearance);
+            Assert.True(vm.StartCommand.CanExecute(null));
+        }
+
+        [Fact]
+        public async Task Start_DiscordBotExceptionWithoutStateChange_ShowsSnackbar()
+        {
+            // 念のため: エラー状態への変化が通知されないまま例外になった場合も、通知する
+            _botControl.OnStart = () => Task.FromException(new DiscordBotException("ログインに失敗しました。"));
+            BotControlViewModel vm = CreateViewModel();
+
+            await vm.StartCommand.ExecuteAsync(null);
+
+            Assert.Equal("ログインに失敗しました。", Assert.Single(_snackbar.Calls).Message);
+        }
+
+        [Fact]
+        public void FatalDisconnectWhileRunning_ShowsSnackbarWithErrorTitle()
+        {
+            BotControlViewModel vm = CreateViewModel();
+            _botControl.SetState(BotConnectionState.Running);
+
+            _botControl.SetState(BotConnectionState.Error, new DiscordBotException("Message Content Intent を有効にしてください。"));
+
+            var call = Assert.Single(_snackbar.Calls);
+            Assert.Equal("エラーが発生しました", call.Title);
+            Assert.Equal("Message Content Intent を有効にしてください。", call.Message);
+        }
+
+        [Fact]
+        public void ErrorStateWithoutException_NoSnackbar()
+        {
+            BotControlViewModel vm = CreateViewModel();
+
+            _botControl.SetState(BotConnectionState.Error);
+
+            Assert.Empty(_snackbar.Calls);
+            Assert.False(vm.HasError);
+        }
+
+        [Fact]
         public void ErrorMessage_ClearedWhenStartingAgain()
         {
             BotControlViewModel vm = CreateViewModel();
