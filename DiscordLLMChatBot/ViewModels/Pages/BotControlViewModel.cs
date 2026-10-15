@@ -21,6 +21,11 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         /// <summary>UI スレッドで処理を実行する関数（テストでは同期実行に差し替える）。</summary>
         private readonly Action<Action> _dispatch;
 
+        /// <summary>
+        /// 起動の処理中に、エラー状態への変化としてすでにスナックバーで通知したかどうか（二重に通知しないため。仕様 3.2）。
+        /// </summary>
+        private bool _errorNotifiedDuringStart;
+
         /// <summary>ボットの状態。</summary>
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsRunning))]
@@ -113,13 +118,23 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         {
             IsBusy = true;
             ErrorMessage = null;
+            _errorNotifiedDuringStart = false;
             try
             {
                 await _botControl.StartAsync();
             }
-            catch (Exception ex) when (ex is InvalidOperationException or DiscordBotException)
+            catch (InvalidOperationException ex)
             {
+                // 必要な設定がない・Ollama の URL が正しくないなど（状態は変わらないため、ここで通知する）
                 ShowError("BotControl_StartFailed", ex.Message);
+            }
+            catch (DiscordBotException ex)
+            {
+                // ログインの失敗は、エラー状態への変化（ApplyStateChange）で通知済み。通知されていなかった場合だけ通知する
+                if (!_errorNotifiedDuringStart)
+                {
+                    ShowError("BotControl_StartFailed", ex.Message);
+                }
             }
             finally
             {
@@ -180,6 +195,17 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             if (e.NewState == BotConnectionState.Error)
             {
                 ErrorMessage = e.Error?.Message;
+
+                // 無効なトークンなどのログインの失敗は、起動の処理が終わったあとに非同期に届くことがあるため、
+                // エラー状態に変わったときに通知する。稼働中の回復しない切断も同じ（仕様 3.2）
+                if (!string.IsNullOrEmpty(ErrorMessage))
+                {
+                    ShowError(e.OldState == BotConnectionState.Running ? "BotControl_ErrorTitle" : "BotControl_StartFailed", ErrorMessage);
+                    if (IsBusy)
+                    {
+                        _errorNotifiedDuringStart = true;
+                    }
+                }
             }
             else if (e.NewState == BotConnectionState.Connecting && e.OldState is BotConnectionState.Stopped or BotConnectionState.Error)
             {
