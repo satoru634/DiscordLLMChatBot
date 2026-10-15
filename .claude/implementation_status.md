@@ -2,23 +2,23 @@
 
 ## 現在の状態
 
-`ComfyUIToolsTemplate` テンプレートから作成し、基盤整理（フェーズ 0）、`DiscordBotLib` の実装（フェーズ 1）、`OllamaLib` の実装（フェーズ 2）、チャットボット本体（フェーズ 3）、GUI（フェーズ 4）を終え、利用者向けドキュメント（`doc/`）も作成した状態。残りは、実際の Discord・Ollama での動作確認（フェーズ 5）。
+`ComfyUIToolsTemplate` テンプレートから作成し、計画していたフェーズ 0〜5（基盤整理、`DiscordBotLib`、`OllamaLib`、チャットボット本体、GUI、仕上げ）をすべて終えた状態。実際の Discord・Ollama での動作確認（`doc/manual_test_checklist.md` の全 58 項目）も完了している。今後の機能追加の候補は仕様書 6 章「将来の拡張」を参照。
 
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前は `DiscordLLMChatBot` にリネーム済み（ソリューション・csproj・フォルダ・namespace・`app.manifest`・設定ファイル名 `DiscordLLMChatBot_setting.json`・ウィンドウタイトル）。
 - テンプレートが依存していた `ComfyUILibs` submodule は削除済み。使っていた `Setting<T>` / `JsonLoader` / `ObservablePoint` / `ObservableSize` は本リポジトリへ移植済み。
-- `DiscordBotLib` submodule に、Discord.Net を用いたボットクライアント・応答対象の判定・本文の加工・応答の分割送信を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `DiscordBotLib/.claude/implementation_status.md` を参照。
-- `OllamaLib` submodule に、Ollama REST API クライアント（チャット応答・モデル一覧の取得、思考部分の除去、タイムアウト、エラーの分類）を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している（アプリ側からはまだ使っていない）。詳細は `OllamaLib/.claude/implementation_status.md` を参照。
+- `DiscordBotLib` submodule に、Discord.Net を用いたボットクライアント・応答対象の判定・本文の加工・応答の分割送信を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している。詳細は `DiscordBotLib/.claude/implementation_status.md` を参照。
+- `OllamaLib` submodule に、Ollama REST API クライアント（チャット応答・モデル一覧の取得、思考部分の除去、タイムアウト、エラーの分類）を実装済み。例外メッセージは日本語・英語に対応している。`.sln` に追加し、アプリから参照している。詳細は `OllamaLib/.claude/implementation_status.md` を参照。
 - フェーズ 3 で、ログ（`BotLogService`）、会話履歴（`ConversationHistoryStore`）、トークンの暗号化（`TokenProtector`）、応答の流れの制御（`ChatBotService`）、ボットの起動・停止と起動時の処理（`BotControlService`）を実装し、すべて DI に登録した。
   - アプリの起動時に、古いログの削除と自動起動（設定で有効な場合）が行われる。アプリの終了時（メインウィンドウを閉じたとき）には、ボットを停止してから終了する。
   - 手動でのボットの起動・停止は、ボット制御画面から行う。
 - フェーズ 4 のうち、`AppConfig` へのボット関連の設定項目（`BotSettingData`）の追加と、設定画面（トークン・自動起動・Ollama の URL・モデル一覧・システムプロンプト・履歴件数・ログの保持日数）、ボット制御画面（起動・停止、状態・エラー・不足している設定の表示）、ログ画面（日付の選択、新しい順の一覧、今日のログの自動追加、種別ごとのアイコンと色）を実装済み（フェーズ 4 完了）。
-  - 設定画面でトークンとモデルを設定し、ボット制御画面から起動すれば、実際の Discord で応答を確認できる状態になっている（実環境での確認はフェーズ 5）。
+  - 設定画面でトークンとモデルを設定し、ボット制御画面から起動すれば、実際の Discord で応答する（実環境での動作確認済み）。
 - テンプレート由来の `MainPage`（カウンター）はボット制御画面（`BotControlPage`）に、`DataPage`（ランダムカラー一覧）はログ画面（`LogPage`）に置き換え済み。サンプル用のモデル `DataColor` も削除した。
 
 ### テンプレートから引き継いだ実装済み機能
 
-- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは現在 `MainWindow_*` / `Settings_*` のみ。新しい画面・ViewModel を追加するたびにキーを追加すること。
+- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
 - **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage`）の XAML を実際に読み込むテストがある。
 
@@ -67,20 +67,20 @@
 - [x] `AppConfig` に設定項目を追加する（仕様 3.4）。ボット関連の設定を `BotSettingData`（`AppConfig.BotSetting`）としてまとめた。フェーズ 3 のタスク 4 で設定値が必要になるため、先に実装した。
 - [x] 設定画面に編集 UI を追加する（トークンのマスク入力、モデル一覧の取得と選択。仕様 3.4・3.6）。入力方法の詳細（保存済みトークンを表示しない、URL が不正な間は保存しない、システムプロンプトの既定値を表示言語に合わせる、数値の丸めなど）を仕様 3.4 に追記したうえで実装した。
   - 画面の文言（`Settings_*`）と、英語の既定のシステムプロンプト（`BotSetting_DefaultSystemPrompt`）を `Strings.resx` / `Strings.en.resx` に追加した。
-  - 画面の見た目（レイアウト）は、XAML の読み込みテストでは確認できないため、実際に表示して確認する必要がある。
+  - 画面の見た目（レイアウト）は、XAML の読み込みテストでは確認できないため、実環境での動作確認（`doc/manual_test_checklist.md` の 1 章）で確認した。
 - [x] `MainPage` をボット制御画面に置き換える（仕様 3.2）。`BotControlPage` / `BotControlViewModel` として新設し、`MainPage` / `MainPageViewModel` とそのテストは削除した。エラーの原因の表示・起動失敗時の通知・処理中のボタンの無効化・画面表示ごとの不足設定の更新を仕様 3.2 に追記したうえで実装した。
   - 画面の文言（`BotControl_*`）を `Strings.resx` / `Strings.en.resx` に追加した。
-  - 画面の見た目（レイアウト・状態の色分け）は、XAML の読み込みテストでは確認できないため、実際に表示して確認する必要がある。
+  - 画面の見た目（レイアウト・状態の色分け）は、XAML の読み込みテストでは確認できないため、実環境での動作確認（`doc/manual_test_checklist.md` の 1 章）で確認した。
 - [x] `DataPage` をログ画面に置き換える（仕様 4.4）。`LogPage` / `LogViewModel` として新設し、`DataPage` / `DataViewModel` / `DataColor` とそのテストは削除した。今日の日付を常に選択肢に含めること・再読み込み・1 件ごとの表示項目・メニュー名を仕様 4.4 に追記したうえで実装した。
   - 画面の文言（`LogPage_*`）を追加し、メニュー名の文言を `MainWindow_MenuData`（データ）から `MainWindow_MenuLog`（ログ）に置き換えた。
   - UI スレッドに戻して実行する処理を `Helpers/UiThread` に切り出し、ボット制御画面とログ画面で共用した。
-  - 画面の見た目（レイアウト・種別の色分け）は、XAML の読み込みテストでは確認できないため、実際に表示して確認する必要がある。
+  - 画面の見た目（レイアウト・種別の色分け）は、XAML の読み込みテストでは確認できないため、実環境での動作確認（`doc/manual_test_checklist.md` の 1 章）で確認した。
 - [x] 追加した画面の文言と、Discord に送るエラーメッセージの文言を `Strings.resx` / `Strings.en.resx` に追加する（各画面・各タスクの実装とあわせて追加済み）。
 
 ### フェーズ 5: 仕上げ
 
 - [x] 利用者向けドキュメント（`doc/`）を作成する（事前準備の手順、ログ保存についての注意。仕様 4.5・5 章）。`doc/user_guide.md`（利用ガイド: 事前準備・初期設定・使い方・設定項目・ログ・トラブルシューティング・ファイルの保存場所・制限事項）として作成した。
-- [ ] 実際の Discord・Ollama と接続して動作確認を行う。確認項目は `doc/manual_test_checklist.md` にまとめた（画面の見た目、設定、起動・停止、応答、会話履歴、エラー、停止・再接続、ログ）。
+- [x] 実際の Discord・Ollama と接続して動作確認を行う。確認項目は `doc/manual_test_checklist.md` にまとめた（画面の見た目、設定、起動・停止、応答、会話履歴、エラー、停止・再接続、ログ）。全 58 項目を確認した。期待どおりでなかった 1 件（無効なトークンで起動すると「接続中」のまま止まる）は修正し、再確認済み（「既知の課題」の「解決済み」を参照）。
 
 ## 既知の課題
 
