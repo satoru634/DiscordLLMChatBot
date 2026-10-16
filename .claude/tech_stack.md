@@ -27,6 +27,11 @@
 - アプリ側は `IOllamaClient`（`ChatAsync` / `GetModelsAsync`、`BaseAddress` / `Timeout` / `Culture`）を通して利用する。Discord に返すエラーメッセージは `OllamaException.Kind`（`OllamaErrorKind`）で選ぶ（仕様 2.8）。
 - 設定画面で入力された Ollama の URL は `OllamaClient.TryCreateBaseAddress` で検証する。
 
+## MCP ホストライブラリ（submodule、別リポジトリ、未作成・フェーズ 9 で追加予定）
+
+- MCP 方式のプラグイン（仕様 7.6）の管理と MCP クライアントを担当する。Discord・Ollama には依存しない。
+- C# の公式 MCP SDK（NuGet の `ModelContextProtocol`）の利用を想定する（採用するバージョンは着手時に決める）。
+
 ## テスト
 
 - xUnit v3（`xunit.v3` 3.2.2）+ Microsoft.NET.Test.Sdk + coverlet.collector
