@@ -75,7 +75,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       FakeBotControlService.cs              <- 状態・不足している設定を自由に変えられるボット制御サービス
       FakeBotLogService.cs                  <- メモリ上に記録するログサービス
       FakeChatBotService.cs                 <- 受け付けた発言・中断の呼び出しを記録する応答制御サービス
-      FakeDiscordBotClient.cs               <- 起動・停止を記録し、状態の変化や受信を発生させられる Discord クライアント
+      FakeDiscordBotClient.cs               <- 起動・停止・コマンドの登録を記録し、状態の変化や受信（発言・スラッシュコマンド・オートコンプリート）を発生させられる Discord クライアント
       FakeIncomingMessage.cs                <- 送信内容・入力中表示を記録する受信メッセージ
       FakeOllamaClient.cs                   <- リクエストを記録し、指定した応答を返す Ollama クライアント
       FakeSnackbarService.cs

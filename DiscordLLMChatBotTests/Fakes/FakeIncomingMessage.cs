@@ -16,6 +16,14 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public bool IsDirectMessage { get; init; }
 
+        public ulong? GuildId { get; init; }
+
+        public ulong? ParentChannelId { get; init; }
+
+        public IReadOnlyList<ulong> AuthorRoleIds { get; init; } = Array.Empty<ulong>();
+
+        public bool IsAuthorAdministrator { get; init; }
+
         public string? GuildName { get; init; } = "テストサーバー";
 
         public string? ChannelName { get; init; } = "general";

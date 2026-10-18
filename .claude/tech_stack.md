@@ -16,7 +16,7 @@
 - .NET 8（`net8.0`）
 - [Discord.Net](https://github.com/discord-net/Discord.Net) v3.20.1 — Discord Gateway / REST API クライアント
 - 公開 API・接続状態の遷移・スレッドに関する注意などの詳細は `DiscordBotLib/.claude/tech_stack.md` を参照する。
-- アプリ側は `IDiscordBotClient`（起動・停止・状態・受信イベント）と `IIncomingMessage`（受信メッセージ・入力中表示・応答送信）を通して利用する。
+- アプリ側は `IDiscordBotClient`（起動・停止・状態・受信イベント・スラッシュコマンドの登録と受信・サーバー一覧）と `IIncomingMessage`（受信メッセージ・入力中表示・応答送信・発言者のロール）、`ISlashCommandContext` / `IAutocompleteContext`（スラッシュコマンド・オートコンプリートの応答）を通して利用する。
 - 例外メッセージは日本語・英語に対応している。アプリは `IDiscordBotClient.Culture` に `LocalizationManager.Instance.CurrentCulture` を設定し、言語を切り替えたときも設定し直す（仕様 2.8）。
 
 ## OllamaLib（submodule、別リポジトリ）
