@@ -27,6 +27,19 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public event EventHandler<IncomingMessageEventArgs>? MessageReceived;
 
+        public event EventHandler<SlashCommandEventArgs>? SlashCommandReceived;
+
+        public event EventHandler<AutocompleteEventArgs>? AutocompleteReceived;
+
+        /// <summary>GetGuilds が返すサーバーの一覧。</summary>
+        public List<GuildInfo> Guilds { get; } = new List<GuildInfo>();
+
+        /// <summary>RegisterGuildCommandsAsync で登録されたコマンド（サーバー ID → コマンドの一覧。最後に登録したもの）。</summary>
+        public Dictionary<ulong, IReadOnlyList<SlashCommandDefinition>> RegisteredCommands { get; } = new();
+
+        /// <summary>RegisterGuildCommandsAsync の処理（null の場合は記録するだけ）。例外を投げると登録の失敗を再現できる。</summary>
+        public Func<ulong, IReadOnlyList<SlashCommandDefinition>, Task>? OnRegisterCommands { get; set; }
+
         /// <param name="calls">呼び出しの記録先（ほかのフェイクと共有して、呼び出し順を確認するため）</param>
         public FakeDiscordBotClient(List<string>? calls = null)
         {
@@ -71,6 +84,31 @@ namespace DiscordLLMChatBotTests.Fakes
             }
 
             StateChanged?.Invoke(this, new BotConnectionStateChangedEventArgs(old, newState, error));
+        }
+
+        public IReadOnlyList<GuildInfo> GetGuilds() => State == BotConnectionState.Running ? Guilds.ToArray() : Array.Empty<GuildInfo>();
+
+        public async Task RegisterGuildCommandsAsync(ulong guildId, IReadOnlyList<SlashCommandDefinition> commands, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("Register:" + guildId);
+            if (OnRegisterCommands != null)
+            {
+                await OnRegisterCommands(guildId, commands);
+            }
+
+            RegisteredCommands[guildId] = commands.ToArray();
+        }
+
+        /// <summary>スラッシュコマンドの受信を発生させる。</summary>
+        public void RaiseSlashCommand(ISlashCommandContext command)
+        {
+            SlashCommandReceived?.Invoke(this, new SlashCommandEventArgs(command));
+        }
+
+        /// <summary>オートコンプリートの問い合わせの受信を発生させる。</summary>
+        public void RaiseAutocomplete(IAutocompleteContext request)
+        {
+            AutocompleteReceived?.Invoke(this, new AutocompleteEventArgs(request));
         }
 
         /// <summary>応答対象の発言の受信を発生させる。</summary>
