@@ -112,6 +112,13 @@ namespace DiscordLLMChatBot.Models
         private BotSettingData _botSetting = new BotSettingData();
 
         /// <summary>
+        /// ツールとコマンドの権限（仕様 7.5）。保存していないツール・コマンドには既定値を使う。
+        /// 読み書きは <see cref="IPermissionService"/> を通して行う。
+        /// </summary>
+        [ObservableProperty]
+        private PermissionSettingData _permissionSetting = new PermissionSettingData();
+
+        /// <summary>
         /// 初回起動時のデフォルト値を設定する。
         /// 設定ファイルが存在する場合は JSON デシリアライズ後に上書きされる。
         /// </summary>
