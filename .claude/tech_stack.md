@@ -59,11 +59,11 @@
 
 - .NET Generic Host（`Host.CreateDefaultBuilder()`）で DI コンテナを構築し、`IHostedService` 実装の `ApplicationHostService` がメインウィンドウの表示を担当する。
 - アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ファイルのあるフォルダー直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。設定ファイル・ログの保存先は `Common/AppPaths` に集約していて、いずれも `AppContext.BaseDirectory` 基準のため、起動時の作業フォルダーには左右されない（相対パスや `Path.GetFullPath` で保存先を決めないこと）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。
-- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、システムプロンプト（`SystemPrompt`）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）。
+- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、システムプロンプト（`SystemPrompt`）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）。
 - 既定値はフィールドの初期値で設定しているため、以前の設定ファイルに項目がない場合も既定値で読み込まれる。値の範囲チェックは設定画面で行い、`BotSettingData` 自体は値を保持するだけにしている。
 - WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `INavigationService` をシングルトン登録し、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
-- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IDiscordBotClient` / `IOllamaClient` / `IChatBotService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数を渡す。
+- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatBotService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数を渡す。
 - 起動時は `ApplicationHostService.StartAsync` が、表示言語の適用 → 言語切り替えの購読（`IBotControlService.UpdateCulture` を呼ぶ）→ メインウィンドウの表示 → `IBotControlService.RunStartupAsync`（古いログの削除・自動起動）の順に行う。
 - 終了時のボットの停止は `MainWindow.OnClosing` で行う。ボットが動いていれば閉じるのをいったん取りやめ、`StopAsync` の完了を待ってから閉じ直す。`App.OnExit` は `async void` で非同期処理の完了を待たないため、そこでは確実に停止できない（`ApplicationHostService.StopAsync` でも念のため停止を呼ぶ）。
 
@@ -91,6 +91,15 @@
 - 空のトークンは「未設定」として、暗号化せず空文字列のまま扱う。
 - 復号（`TryUnprotect`）は例外を投げず、失敗したら false を返す（未設定、Base64 として不正、別ユーザー・別 PC で暗号化された、データが壊れている）。呼び出し側は、暗号化したトークンが空でないのに false が返った場合を「復号できない」としてログに記録し、トークンを未設定として扱う。
 - 平文のトークンをログ・例外メッセージ・画面に出さないこと。
+
+### ツールとコマンドの権限（`Services/PermissionService`、仕様 7.5）
+
+- 権限 1 件は `FeaturePermission`（有効・無効、すべてのチャンネルか・チャンネル ID の一覧、ロールの範囲 `PermissionRoleScope`・ロール ID の一覧、DM で使えるか）。JSON に保存するため、値を保持するだけの可変のクラスにしている。チャンネル・ロールは ID だけを保存する（Discord 全体で一意のため）。
+- `PermissionSettingData` の `Commands` / `Tools`（名前 → `FeaturePermission`）に、利用者が変更したものだけを保存する。保存していないものは `BuiltInPermissions.GetDefault` の既定値（組み込みは仕様 7.5.1 の表、それ以外は無効）を使う。
+- 判定（`PermissionEvaluator.IsAllowed`）は仕様 7.5.2 の手順どおり。場所と使う人の情報は `PermissionContext`（`From` で `IIncomingMessage` / `ISlashCommandContext` / `IAutocompleteContext` から作る）で渡す。スレッドは `EffectiveChannelId`（親チャンネル）で判定する。
+- `IPermissionService` を DI にシングルトン登録している。応答の処理（スレッドプール）と設定画面（UI スレッド）から同時に呼べるよう、設定の一覧の読み書きと設定ファイルへの保存を 1 つのロックで保護し、受け渡す値は複製する（受け取った値を変えても設定は変わらない。変えるには `SetPermission` を呼ぶ）。
+- `SetPermission` / `ResetPermission` はその場で設定ファイルに保存し、`PermissionChanged` を発生させる（コマンドの登録し直しなどに使う想定）。
+- 設定ファイルで一覧や項目が null になっていても、既定値で判定する。
 
 ### 応答の流れの制御（`Services/ChatBotService`、仕様 2.4〜2.8）
 

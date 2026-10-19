@@ -30,8 +30,10 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
       BotLogKind.cs                         <- ログの種別（受信／応答／エラー／システム）
       ChatBotSettings.cs                    <- 発言 1 件の処理に使う設定値のスナップショット（仕様 2.7）
+      FeaturePermission.cs                  <- ツール・コマンドの権限 1 件と、権限の設定（PermissionSettingData）、FeatureKind・PermissionRoleScope（仕様 7.5）
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
       MissingBotSettings.cs                 <- ボットの起動に必要で未設定の項目（トークン・モデル）
+      PermissionContext.cs                  <- 権限の判定に使う、場所と使う人の情報（仕様 7.5.2）
     Helpers/
       EnumToBooleanConverter.cs             <- テーマ切り替え用の列挙型コンバーター
       LocalizationManager.cs                <- 表示文言を解決するシングルトン（Strings.resx/.en.resx を CurrentCulture で参照）
@@ -46,6 +48,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines、仕様 4 章）
       IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル単位の会話履歴（メモリ上、仕様 2.3）
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号（仕様 3.5）
+      IPermissionService.cs / PermissionService.cs  <- ツールとコマンドの権限の読み書きと判定（仕様 7.5）
+      PermissionEvaluator.cs                <- 権限の判定の手順（仕様 7.5.2）
+      BuiltInPermissions.cs                 <- 組み込みのツール・コマンドの名前と権限の既定値（仕様 7.5.1）
       IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）
       IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
     ViewModels/Pages/
@@ -72,12 +77,14 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Common/
       AppPathsTests.cs / SettingTests.cs / JsonLoaderTests.cs
     Fakes/
+      FakeAutocompleteContext.cs            <- 返した候補を記録するオートコンプリートの問い合わせ
       FakeBotControlService.cs              <- 状態・不足している設定を自由に変えられるボット制御サービス
       FakeBotLogService.cs                  <- メモリ上に記録するログサービス
       FakeChatBotService.cs                 <- 受け付けた発言・中断の呼び出しを記録する応答制御サービス
       FakeDiscordBotClient.cs               <- 起動・停止・コマンドの登録を記録し、状態の変化や受信（発言・スラッシュコマンド・オートコンプリート）を発生させられる Discord クライアント
       FakeIncomingMessage.cs                <- 送信内容・入力中表示を記録する受信メッセージ
       FakeOllamaClient.cs                   <- リクエストを記録し、指定した応答を返す Ollama クライアント
+      FakeSlashCommandContext.cs            <- 遅延応答・応答・追加のメッセージを記録するスラッシュコマンド
       FakeSnackbarService.cs
       FakeTimeProvider.cs                   <- 現在時刻・タイムゾーンを固定できる TimeProvider
       FakeTokenProtector.cs                 <- DPAPI を使わない簡易なトークン暗号化
@@ -85,9 +92,11 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       LocalizationManagerTests.cs / UiThreadTests.cs
     Models/
       AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs / ChatBotSettingsTests.cs
+      FeaturePermissionTests.cs / PermissionContextTests.cs
     Services/
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
+      BuiltInPermissionsTests.cs / PermissionEvaluatorTests.cs / PermissionServiceTests.cs
     ViewModels/Pages/
       BotControlViewModelTests.cs / LogViewModelTests.cs / SettingsViewModelTests.cs
       SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト

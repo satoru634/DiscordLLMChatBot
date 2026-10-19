@@ -20,7 +20,7 @@
 
 - **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -90,7 +90,9 @@
 
 - [x] `DiscordBotLib` に、スラッシュコマンドの登録（ギルドコマンド）・受信・遅延応答・オートコンプリートと、ボットが参加しているサーバー・チャンネル・ロールの一覧の取得を追加する（仕様 7.2・7.8）。受信メッセージにも、発言者のロール・管理者かどうか・スレッドの親チャンネルを追加した（仕様 7.5 の判定用）。
   - 実環境で、コマンドの登録・削除（`bot` のスコープで招待したボットでも登録できた）、オートコンプリート、受信、遅延応答から結果への差し替え、追加のメッセージ、サーバー・チャンネル・ロールの一覧を確認した。スレッドの親チャンネルと発言者のロールの取得は、アプリへの組み込み後に確認する。
-- [ ] ツールとコマンドの権限（有効・無効、チャンネル、ロール、DM）の設定と判定を実装する（仕様 7.5）。
+- [x] ツールとコマンドの権限（有効・無効、チャンネル、ロール、DM）の設定と判定を実装する（仕様 7.5）。保存の形式・既定値・判定の手順を仕様 7.5.1・7.5.2 に追記したうえで実装した。
+  - 権限は `AppConfig.PermissionSetting`（`PermissionSettingData`）に、ツールとコマンドを別々に名前ごとに保存する。読み書きと判定は `PermissionService`（`IPermissionService`）で行い、DI に登録した。判定そのものは `PermissionEvaluator`、組み込みのツール・コマンドの名前と既定値は `BuiltInPermissions` にまとめた。
+  - まだアプリの処理からは使っていない（コマンドの処理は次のタスク、ツールはフェーズ 8、設定画面はタスク 6-4 で組み込む）。
 - [ ] 組み込みコマンド `/reset`・`/model` を実装する（仕様 7.2.2）。
 - [ ] 設定画面に、スラッシュコマンドの登録先サーバーの選択を追加し、「ツールとコマンド」画面を新設する（仕様 7.2.1・7.5）。
 

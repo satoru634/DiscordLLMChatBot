@@ -54,6 +54,9 @@ namespace DiscordLLMChatBot
                 // Discord ボットトークンの暗号化・復号（DPAPI。仕様 3.5）
                 services.AddSingleton<ITokenProtector, TokenProtector>();
 
+                // ツールとコマンドの権限の読み書きと判定（仕様 7.5）
+                services.AddSingleton<IPermissionService, PermissionService>();
+
                 // Discord ボットクライアント（DiscordBotLib）と Ollama クライアント（OllamaLib）。
                 // 表示言語と Ollama の URL は、起動時に BotControlService が設定する
                 services.AddSingleton<IDiscordBotClient>(_ => new DiscordBotClient());
