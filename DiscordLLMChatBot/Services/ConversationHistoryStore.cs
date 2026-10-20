@@ -19,6 +19,24 @@ namespace DiscordLLMChatBot.Services
         private readonly object _lock = new object();
         private readonly Dictionary<ulong, List<ChatMessage>> _histories = new Dictionary<ulong, List<ChatMessage>>();
 
+        /// <summary>消去のたびに増やす通し番号。</summary>
+        private long _clearCounter;
+
+        /// <summary>チャンネルごとの、最後に消去したときの通し番号。</summary>
+        private readonly Dictionary<ulong, long> _clearedAt = new Dictionary<ulong, long>();
+
+        /// <summary>すべてのチャンネルを最後に消去したときの通し番号。</summary>
+        private long _allClearedAt;
+
+        /// <inheritdoc />
+        public long GetVersion(ulong channelId)
+        {
+            lock (_lock)
+            {
+                return GetVersionCore(channelId);
+            }
+        }
+
         /// <inheritdoc />
         public IReadOnlyList<ChatMessage> GetHistory(ulong channelId, int maxCount)
         {
@@ -35,7 +53,7 @@ namespace DiscordLLMChatBot.Services
         }
 
         /// <inheritdoc />
-        public void AddExchange(ulong channelId, ChatMessage userMessage, ChatMessage assistantMessage, int maxCount)
+        public bool AddExchange(ulong channelId, ChatMessage userMessage, ChatMessage assistantMessage, int maxCount, long? expectedVersion = null)
         {
             ArgumentNullException.ThrowIfNull(userMessage);
             ArgumentNullException.ThrowIfNull(assistantMessage);
@@ -52,6 +70,12 @@ namespace DiscordLLMChatBot.Services
             ValidateMaxCount(maxCount);
             lock (_lock)
             {
+                if (expectedVersion is long version && version != GetVersionCore(channelId))
+                {
+                    // 応答の生成中に履歴が消去された
+                    return false;
+                }
+
                 if (!_histories.TryGetValue(channelId, out List<ChatMessage>? history))
                 {
                     history = new List<ChatMessage>();
@@ -64,6 +88,8 @@ namespace DiscordLLMChatBot.Services
                 {
                     history.RemoveRange(0, history.Count - maxCount);
                 }
+
+                return true;
             }
         }
 
@@ -73,6 +99,7 @@ namespace DiscordLLMChatBot.Services
             lock (_lock)
             {
                 _histories.Remove(channelId);
+                _clearedAt[channelId] = ++_clearCounter;
             }
         }
 
@@ -82,7 +109,18 @@ namespace DiscordLLMChatBot.Services
             lock (_lock)
             {
                 _histories.Clear();
+                _clearedAt.Clear();
+                _allClearedAt = ++_clearCounter;
             }
+        }
+
+        /// <summary>
+        /// 履歴の版を返す（ロックの中で呼ぶこと）。チャンネルの消去・全体の消去のうち、新しいほうの通し番号。
+        /// </summary>
+        private long GetVersionCore(ulong channelId)
+        {
+            long channelCleared = _clearedAt.TryGetValue(channelId, out long value) ? value : 0;
+            return Math.Max(channelCleared, _allClearedAt);
         }
 
         /// <summary>

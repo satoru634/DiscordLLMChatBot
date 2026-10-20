@@ -18,9 +18,9 @@
 
 ### テンプレートから引き継いだ実装済み機能
 
-- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
+- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -93,7 +93,13 @@
 - [x] ツールとコマンドの権限（有効・無効、チャンネル、ロール、DM）の設定と判定を実装する（仕様 7.5）。保存の形式・既定値・判定の手順を仕様 7.5.1・7.5.2 に追記したうえで実装した。
   - 権限は `AppConfig.PermissionSetting`（`PermissionSettingData`）に、ツールとコマンドを別々に名前ごとに保存する。読み書きと判定は `PermissionService`（`IPermissionService`）で行い、DI に登録した。判定そのものは `PermissionEvaluator`、組み込みのツール・コマンドの名前と既定値は `BuiltInPermissions` にまとめた。
   - まだアプリの処理からは使っていない（コマンドの処理は次のタスク、ツールはフェーズ 8、設定画面はタスク 6-4 で組み込む）。
-- [ ] 組み込みコマンド `/reset`・`/model` を実装する（仕様 7.2.2）。
+- [x] 組み込みコマンド `/reset`・`/model` を実装する（仕様 7.2.2）。あわせて、コマンドの受け付け（権限の確認・各コマンドへの振り分け）と、選んだサーバーへの登録を実装した。登録のタイミング・失敗時の扱い、各コマンドの応答の詳細を仕様 7.2.1・7.2.2 に追記したうえで実装した。
+  - コマンドの受け付けは `SlashCommandService`（`ISlashCommandService`）、登録は `CommandRegistrationService`（`ICommandRegistrationService`）、各コマンドは `Services/Commands/` の `ResetCommandHandler` / `ModelCommandHandler`（`ISlashCommandHandler`）として実装し、DI に登録した。`BotControlService` が受信イベントと、登録し直しのきっかけ（稼働中になった・表示言語や登録先のサーバーが変わった）をつないでいる。
+  - 登録先のサーバーは `BotSettingData.CommandGuildIds` に保存する（選ぶ画面はタスク 6-4）。
+  - `/reset` で生成中の応答が履歴に残らないよう、会話履歴に版（`IConversationHistoryStore.GetVersion`）を設け、`ChatBotService` は生成を始めた時点の版で追加するようにした。
+  - `/model` での変更が設定画面に反映されるよう、`SettingsViewModel` がボット設定の変更を購読するようにした。設定ファイルへの保存（`Setting<T>.Save`）は、複数のスレッドから呼ばれても書き込みが重ならないようにした。
+  - 文言（`Command_*`、`BotLog_ModelChangedByCommand`、`BotLog_CommandsRegistered`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 利用ガイド・動作確認チェックリストへの追記と、実環境での確認（スレッドの親チャンネル・発言者のロールの取得を含む）は、登録先のサーバーを選ぶ画面ができるタスク 6-4 のあとに行う。
 - [ ] 設定画面に、スラッシュコマンドの登録先サーバーの選択を追加し、「ツールとコマンド」画面を新設する（仕様 7.2.1・7.5）。
 
 ### フェーズ 7: システムプロンプトのプリセット

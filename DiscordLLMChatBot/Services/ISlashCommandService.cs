@@ -1,0 +1,38 @@
+using System.Globalization;
+using DiscordBotLib.Models;
+
+namespace DiscordLLMChatBot.Services
+{
+    /// <summary>
+    /// スラッシュコマンドとオートコンプリートを受け付け、権限を確かめてから各コマンドの処理に渡す（仕様 7.2・7.5）。
+    /// </summary>
+    public interface ISlashCommandService
+    {
+        /// <summary>
+        /// Discord に登録するコマンドの定義を返す。権限で無効になっているコマンドは含めない（仕様 7.2.1）。
+        /// </summary>
+        /// <param name="culture">説明の言語</param>
+        IReadOnlyList<SlashCommandDefinition> GetCommandDefinitions(CultureInfo culture);
+
+        /// <summary>
+        /// 受信したコマンドの処理を始める。すぐに戻り、処理はバックグラウンドで行う。Discord の受信イベントから直接呼んでよい。
+        /// </summary>
+        void Enqueue(ISlashCommandContext command);
+
+        /// <summary>
+        /// オートコンプリートの問い合わせの処理を始める。すぐに戻り、処理はバックグラウンドで行う。
+        /// </summary>
+        void EnqueueAutocomplete(IAutocompleteContext request);
+
+        /// <summary>
+        /// 実行中のコマンド・オートコンプリートの処理をすべて中断する（Discord には何も送らない）。
+        /// 呼び出し後に受け付けたものは、通常どおり処理する。
+        /// </summary>
+        void CancelAll();
+
+        /// <summary>
+        /// 現時点で実行中の処理がすべて終わるまで待つ。
+        /// </summary>
+        Task WhenIdleAsync();
+    }
+}

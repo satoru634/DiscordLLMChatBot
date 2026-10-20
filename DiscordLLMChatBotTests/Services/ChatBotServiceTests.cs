@@ -43,6 +43,54 @@ namespace DiscordLLMChatBotTests.Services
             await task;
         }
 
+        // ── 生成中の履歴の消去（仕様 7.2.2 の /reset） ─────────────────────
+
+        [Fact]
+        public async Task HistoryClearedDuringGeneration_ReplySentButNotAddedToHistory()
+        {
+            TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _ollama.OnChat = async (_, _, _) =>
+            {
+                started.SetResult();
+                await release.Task;
+                return new ChatResult("応答", "gemma3:12b");
+            };
+            ChatBotService service = CreateService();
+            FakeIncomingMessage message = new FakeIncomingMessage { ChannelId = 100 };
+
+            service.Enqueue(message);
+            await WaitAsync(started.Task);
+            _history.Clear(100);
+            release.SetResult();
+            await WaitAsync(service.WhenIdleAsync());
+
+            Assert.Equal(new[] { "応答" }, message.Sent);
+            Assert.Empty(_history.GetHistory(100, 20));
+        }
+
+        [Fact]
+        public async Task OtherChannelClearedDuringGeneration_AddedToHistory()
+        {
+            TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _ollama.OnChat = async (_, _, _) =>
+            {
+                started.SetResult();
+                await release.Task;
+                return new ChatResult("応答", "gemma3:12b");
+            };
+            ChatBotService service = CreateService();
+
+            service.Enqueue(new FakeIncomingMessage { ChannelId = 100 });
+            await WaitAsync(started.Task);
+            _history.Clear(101);
+            release.SetResult();
+            await WaitAsync(service.WhenIdleAsync());
+
+            Assert.Equal(2, _history.GetHistory(100, 20).Count);
+        }
+
         // ── 正常な流れ ─────────────────────────────────────────────────────
 
         [Fact]

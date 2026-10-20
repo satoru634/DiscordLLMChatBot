@@ -12,14 +12,18 @@ namespace DiscordLLMChatBot.Services
 {
     /// <summary>
     /// <see cref="IBotControlService"/> の実装。
-    /// Discord ボットクライアントの受信イベントを <see cref="IChatBotService"/> につなぎ、
+    /// Discord ボットクライアントの受信イベントを <see cref="IChatBotService"/> に、
+    /// スラッシュコマンド・オートコンプリートの受信イベントを <see cref="ISlashCommandService"/> につなぎ、
     /// 状態の変化（接続・再接続・切断・エラー）をシステムログに記録する。
+    /// 稼働中になったとき・登録先のサーバーや表示言語が変わったときに、コマンドの登録し直しを要求する（仕様 7.2.1）。
     /// </summary>
     public sealed class BotControlService : IBotControlService
     {
         private readonly IDiscordBotClient _discordClient;
         private readonly IOllamaClient _ollamaClient;
         private readonly IChatBotService _chatBotService;
+        private readonly ISlashCommandService _slashCommandService;
+        private readonly ICommandRegistrationService _commandRegistration;
         private readonly ITokenProtector _tokenProtector;
         private readonly IBotLogService _logService;
         private readonly Setting<AppConfig> _config;
@@ -37,6 +41,8 @@ namespace DiscordLLMChatBot.Services
         /// <param name="discordClient">Discord ボットクライアント</param>
         /// <param name="ollamaClient">Ollama クライアント</param>
         /// <param name="chatBotService">応答の流れの制御</param>
+        /// <param name="slashCommandService">スラッシュコマンドの処理</param>
+        /// <param name="commandRegistration">スラッシュコマンドの登録</param>
         /// <param name="tokenProtector">トークンの暗号化・復号</param>
         /// <param name="logService">ログ</param>
         /// <param name="config">設定</param>
@@ -45,6 +51,8 @@ namespace DiscordLLMChatBot.Services
             IDiscordBotClient discordClient,
             IOllamaClient ollamaClient,
             IChatBotService chatBotService,
+            ISlashCommandService slashCommandService,
+            ICommandRegistrationService commandRegistration,
             ITokenProtector tokenProtector,
             IBotLogService logService,
             Setting<AppConfig> config,
@@ -53,6 +61,8 @@ namespace DiscordLLMChatBot.Services
             _discordClient = discordClient;
             _ollamaClient = ollamaClient;
             _chatBotService = chatBotService;
+            _slashCommandService = slashCommandService;
+            _commandRegistration = commandRegistration;
             _tokenProtector = tokenProtector;
             _logService = logService;
             _config = config;
@@ -60,6 +70,8 @@ namespace DiscordLLMChatBot.Services
 
             _discordClient.StateChanged += OnDiscordStateChanged;
             _discordClient.MessageReceived += OnMessageReceived;
+            _discordClient.SlashCommandReceived += OnSlashCommandReceived;
+            _discordClient.AutocompleteReceived += OnAutocompleteReceived;
             SubscribeBotSetting();
         }
 
@@ -126,9 +138,11 @@ namespace DiscordLLMChatBot.Services
         /// <inheritdoc />
         public async Task StopAsync()
         {
-            // 応答の生成中の処理を中断し、終わるのを待ってから切断する（仕様 3.2）
+            // 応答の生成中の処理・実行中のコマンドを中断し、終わるのを待ってから切断する（仕様 3.2・7.2.2）
             _chatBotService.CancelAll();
+            _slashCommandService.CancelAll();
             await _chatBotService.WhenIdleAsync();
+            await _slashCommandService.WhenIdleAsync();
             await _discordClient.StopAsync();
         }
 
@@ -138,6 +152,9 @@ namespace DiscordLLMChatBot.Services
             ArgumentNullException.ThrowIfNull(culture);
             _discordClient.Culture = culture;
             _ollamaClient.Culture = culture;
+
+            // コマンドの説明を表示言語に合わせて登録し直す（稼働中の場合のみ。仕様 7.2.1）
+            _commandRegistration.RequestSync();
         }
 
         /// <inheritdoc />
@@ -259,6 +276,13 @@ namespace DiscordLLMChatBot.Services
 
             // イベントのスレッドで待たない（ログの書き込みは WriteLogSafelyAsync が例外を握りつぶす）
             _ = logTask;
+
+            if (e.NewState == BotConnectionState.Running)
+            {
+                // 起動時・再接続時に、スラッシュコマンドを登録し直す（仕様 7.2.1）
+                _commandRegistration.RequestSync();
+            }
+
             StateChanged?.Invoke(this, e);
         }
 
@@ -271,7 +295,24 @@ namespace DiscordLLMChatBot.Services
         }
 
         /// <summary>
-        /// ボット設定の変更を購読する（Ollama の URL の変更を、起動中でも次の応答から反映するため。仕様 3.4）。
+        /// スラッシュコマンドを受信したら、コマンドの処理に渡す（処理はバックグラウンドで行われる）。
+        /// </summary>
+        private void OnSlashCommandReceived(object? sender, SlashCommandEventArgs e)
+        {
+            _slashCommandService.Enqueue(e.Command);
+        }
+
+        /// <summary>
+        /// オートコンプリートの問い合わせを受信したら、コマンドの処理に渡す（処理はバックグラウンドで行われる）。
+        /// </summary>
+        private void OnAutocompleteReceived(object? sender, AutocompleteEventArgs e)
+        {
+            _slashCommandService.EnqueueAutocomplete(e.Request);
+        }
+
+        /// <summary>
+        /// ボット設定の変更を購読する（Ollama の URL の変更を、起動中でも次の応答から反映するため。仕様 3.4。
+        /// スラッシュコマンドの登録先のサーバーの変更を、稼働中にすぐ反映するため。仕様 7.2.1）。
         /// </summary>
         private void SubscribeBotSetting()
         {
@@ -292,9 +333,16 @@ namespace DiscordLLMChatBot.Services
 
         /// <summary>
         /// Ollama の URL が変更されたら、正しい URL の場合だけ Ollama クライアントに反映する。
+        /// スラッシュコマンドの登録先のサーバーが変更されたら、登録し直しを要求する（仕様 7.2.1）。
         /// </summary>
         private void OnBotSettingChanged(object? sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(BotSettingData.CommandGuildIds))
+            {
+                _commandRegistration.RequestSync();
+                return;
+            }
+
             if (e.PropertyName == nameof(BotSettingData.OllamaUrl)
                 && sender is BotSettingData setting
                 && OllamaClient.TryCreateBaseAddress(setting.OllamaUrl, out Uri? baseAddress)

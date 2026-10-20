@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using DiscordLLMChatBot.Helpers;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Common;
@@ -33,6 +34,9 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         /// <summary>モデル一覧を作り直している最中かどうか（その間の選択の変化では保存しない）。</summary>
         private bool _isUpdatingModelList;
+
+        /// <summary>変更を購読しているボット設定（設定ファイルの再読み込みで差し替わった場合に購読し直すため保持する）。</summary>
+        private BotSettingData? _subscribedBotSetting;
 
         /// <summary>アプリバージョン文字列。</summary>
         [ObservableProperty]
@@ -159,6 +163,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             if (!_isInitialized)
                 InitializeViewModel();
 
+            SubscribeBotSetting();
             UpdateTokenStatus();
             if (RefreshModelsCommand.CanExecute(null))
             {
@@ -371,6 +376,37 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             {
                 _isUpdatingModelList = false;
             }
+        }
+
+        /// <summary>
+        /// ボット設定の変更を購読する。スラッシュコマンド（<c>/model</c>）で使用モデルが変更された場合に、画面の表示に反映するため（仕様 7.2.2）。
+        /// </summary>
+        private void SubscribeBotSetting()
+        {
+            BotSettingData current = BotSetting;
+            if (ReferenceEquals(current, _subscribedBotSetting))
+                return;
+
+            if (_subscribedBotSetting != null)
+                _subscribedBotSetting.PropertyChanged -= OnBotSettingPropertyChanged;
+
+            current.PropertyChanged += OnBotSettingPropertyChanged;
+            _subscribedBotSetting = current;
+        }
+
+        /// <summary>
+        /// 使用モデルが画面以外から変更されたら、選択状態を合わせる（選択肢にないモデルなら選択肢に加える）。
+        /// </summary>
+        private void OnBotSettingPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(BotSettingData.Model))
+                return;
+
+            UiThread.Run(() =>
+            {
+                if (!_isUpdatingModelList && SelectedModel != BotSetting.Model)
+                    UpdateModelList(ModelList.ToArray());
+            });
         }
 
         /// <summary>使用モデルが選択されたとき、保存する（選択肢の作り直し中の変化は無視する）。</summary>

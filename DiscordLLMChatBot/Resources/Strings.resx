@@ -133,4 +133,21 @@
   <data name="LogPage_KindError" xml:space="preserve"><value>エラー</value></data>
   <data name="LogPage_KindSystem" xml:space="preserve"><value>システム</value></data>
   <data name="LogPage_LoadFailed" xml:space="preserve"><value>ログを読み込めませんでした</value></data>
+  <data name="Command_Reset_Description" xml:space="preserve"><value>このチャンネルの会話履歴を消去します</value></data>
+  <data name="Command_Reset_Done" xml:space="preserve"><value>このチャンネルの会話履歴を消去しました。</value></data>
+  <data name="Command_Model_Description" xml:space="preserve"><value>使用モデルを表示・変更します</value></data>
+  <data name="Command_Model_NameDescription" xml:space="preserve"><value>変更先のモデル名（省略すると、使用中のモデルと選べるモデルを表示します）</value></data>
+  <data name="Command_Model_Current" xml:space="preserve"><value>使用中のモデル: {0}</value></data>
+  <data name="Command_Model_NotSet" xml:space="preserve"><value>（未設定）</value></data>
+  <data name="Command_Model_Available" xml:space="preserve"><value>選べるモデル:</value></data>
+  <data name="Command_Model_NoModels" xml:space="preserve"><value>選べるモデルがありません。</value></data>
+  <data name="Command_Model_ListFailed" xml:space="preserve"><value>モデルの一覧を取得できませんでした。</value></data>
+  <data name="Command_Model_NotFound" xml:space="preserve"><value>モデル「{0}」が見つかりません。</value></data>
+  <data name="Command_Model_AlreadyInUse" xml:space="preserve"><value>すでにモデル「{0}」を使用しています。</value></data>
+  <data name="Command_Model_Changed" xml:space="preserve"><value>使用モデルを「{0}」に変更しました。</value></data>
+  <data name="Command_Model_ChangedAnnouncement" xml:space="preserve"><value>使用モデルが「{0}」に変更されました（変更した人: {1}）。</value></data>
+  <data name="Command_NoPermission" xml:space="preserve"><value>このコマンドを使う権限がありません。</value></data>
+  <data name="Command_Failed" xml:space="preserve"><value>コマンドの実行に失敗しました。</value></data>
+  <data name="BotLog_ModelChangedByCommand" xml:space="preserve"><value>コマンドで使用モデルを「{0}」に変更しました（変更した人: {1}）。</value></data>
+  <data name="BotLog_CommandsRegistered" xml:space="preserve"><value>サーバー「{0}」にスラッシュコマンドを登録しました（{1} 個）。</value></data>
 </root>

@@ -19,6 +19,8 @@ namespace DiscordLLMChatBotTests.Services
         private readonly FakeDiscordBotClient _discord;
         private readonly FakeOllamaClient _ollama = new FakeOllamaClient();
         private readonly FakeChatBotService _chatBot;
+        private readonly FakeSlashCommandService _slashCommands;
+        private readonly FakeCommandRegistrationService _registration = new FakeCommandRegistrationService();
         private readonly FakeTokenProtector _tokenProtector = new FakeTokenProtector();
         private readonly FakeBotLogService _log = new FakeBotLogService();
         private readonly Setting<AppConfig> _config;
@@ -31,6 +33,7 @@ namespace DiscordLLMChatBotTests.Services
             _config = new Setting<AppConfig>(Path.Combine(_tempDir, "setting.json"), onLoad: false);
             _discord = new FakeDiscordBotClient(_calls);
             _chatBot = new FakeChatBotService(_calls);
+            _slashCommands = new FakeSlashCommandService(_calls);
         }
 
         public void Dispose()
@@ -41,7 +44,7 @@ namespace DiscordLLMChatBotTests.Services
         private BotSettingData Bot => _config.Data.BotSetting;
 
         private BotControlService CreateService()
-            => new BotControlService(_discord, _ollama, _chatBot, _tokenProtector, _log, _config, () => _culture);
+            => new BotControlService(_discord, _ollama, _chatBot, _slashCommands, _registration, _tokenProtector, _log, _config, () => _culture);
 
         /// <summary>起動に必要な設定（トークン・モデル）をそろえる。</summary>
         private void SetValidSettings()
@@ -304,9 +307,98 @@ namespace DiscordLLMChatBotTests.Services
 
             await service.StopAsync();
 
-            Assert.Equal(new[] { "CancelAll", "WhenIdle", "Stop" }, _calls);
+            Assert.Equal(new[] { "CancelAll", "SlashCancelAll", "WhenIdle", "SlashWhenIdle", "Stop" }, _calls);
             Assert.Equal(BotConnectionState.Stopped, service.State);
             Assert.Equal("ボットを停止しました。", SystemLogs.Last().Message);
+        }
+
+        // ── スラッシュコマンド（仕様 7.2） ─────────────────────────────────
+
+        [Fact]
+        public void SlashCommandReceived_EnqueuedToSlashCommandService()
+        {
+            CreateService();
+            FakeSlashCommandContext command = new FakeSlashCommandContext();
+
+            _discord.RaiseSlashCommand(command);
+
+            Assert.Same(command, Assert.Single(_slashCommands.Enqueued));
+            Assert.Empty(_chatBot.Enqueued);
+        }
+
+        [Fact]
+        public void AutocompleteReceived_EnqueuedToSlashCommandService()
+        {
+            CreateService();
+            FakeAutocompleteContext request = new FakeAutocompleteContext();
+
+            _discord.RaiseAutocomplete(request);
+
+            Assert.Same(request, Assert.Single(_slashCommands.EnqueuedAutocompletes));
+        }
+
+        [Fact]
+        public void Running_RequestsCommandSync()
+        {
+            CreateService();
+
+            _discord.SetState(BotConnectionState.Running);
+
+            Assert.Equal(1, _registration.SyncRequests);
+        }
+
+        [Fact]
+        public void Reconnected_RequestsCommandSyncAgain()
+        {
+            CreateService();
+            _discord.SetState(BotConnectionState.Running);
+            _discord.SetState(BotConnectionState.Connecting);
+            _discord.SetState(BotConnectionState.Running);
+
+            Assert.Equal(2, _registration.SyncRequests);
+        }
+
+        [Fact]
+        public void OtherStates_DoNotRequestCommandSync()
+        {
+            CreateService();
+            _discord.SetState(BotConnectionState.Connecting);
+            _discord.SetState(BotConnectionState.Error, new DiscordBotException("失敗"));
+
+            Assert.Equal(0, _registration.SyncRequests);
+        }
+
+        [Fact]
+        public void UpdateCulture_RequestsCommandSync()
+        {
+            BotControlService service = CreateService();
+
+            service.UpdateCulture(English);
+
+            Assert.Equal(1, _registration.SyncRequests);
+        }
+
+        [Fact]
+        public void CommandGuildIdsChanged_RequestsCommandSync()
+        {
+            CreateService();
+
+            Bot.CommandGuildIds = new List<ulong> { 1 };
+
+            Assert.Equal(1, _registration.SyncRequests);
+        }
+
+        [Fact]
+        public async Task CommandGuildIdsChanged_AfterConfigReload_RequestsCommandSync()
+        {
+            BotControlService service = CreateService();
+            _config.Data = new AppConfig();
+            await service.RunStartupAsync();
+            int before = _registration.SyncRequests;
+
+            Bot.CommandGuildIds = new List<ulong> { 1 };
+
+            Assert.Equal(before + 1, _registration.SyncRequests);
         }
 
         // ── 言語・Ollama の URL の反映 ───────────────────────────────────────

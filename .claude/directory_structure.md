@@ -49,6 +49,12 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル単位の会話履歴（メモリ上、仕様 2.3）
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号（仕様 3.5）
       IPermissionService.cs / PermissionService.cs  <- ツールとコマンドの権限の読み書きと判定（仕様 7.5）
+      ISlashCommandService.cs / SlashCommandService.cs  <- スラッシュコマンド・オートコンプリートの受け付け（権限の確認・振り分け。仕様 7.2）
+      ICommandRegistrationService.cs / CommandRegistrationService.cs  <- 選んだサーバーへのコマンドの登録（仕様 7.2.1）
+      Commands/
+        ISlashCommandHandler.cs             <- スラッシュコマンド 1 つの定義と処理
+        ResetCommandHandler.cs              <- /reset（会話履歴の消去。仕様 7.2.2）
+        ModelCommandHandler.cs              <- /model（使用モデルの表示・変更。仕様 7.2.2）
       PermissionEvaluator.cs                <- 権限の判定の手順（仕様 7.5.2）
       BuiltInPermissions.cs                 <- 組み込みのツール・コマンドの名前と権限の既定値（仕様 7.5.1）
       IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）
@@ -81,10 +87,13 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       FakeBotControlService.cs              <- 状態・不足している設定を自由に変えられるボット制御サービス
       FakeBotLogService.cs                  <- メモリ上に記録するログサービス
       FakeChatBotService.cs                 <- 受け付けた発言・中断の呼び出しを記録する応答制御サービス
+      FakeCommandRegistrationService.cs     <- 登録し直しの要求回数を数えるコマンドの登録
       FakeDiscordBotClient.cs               <- 起動・停止・コマンドの登録を記録し、状態の変化や受信（発言・スラッシュコマンド・オートコンプリート）を発生させられる Discord クライアント
       FakeIncomingMessage.cs                <- 送信内容・入力中表示を記録する受信メッセージ
       FakeOllamaClient.cs                   <- リクエストを記録し、指定した応答を返す Ollama クライアント
       FakeSlashCommandContext.cs            <- 遅延応答・応答・追加のメッセージを記録するスラッシュコマンド
+      FakeSlashCommandHandler.cs            <- 実行・オートコンプリートの処理を差し替えられるコマンドの処理
+      FakeSlashCommandService.cs            <- 受け付けたコマンド・中断の呼び出しを記録するコマンドの受け付け
       FakeSnackbarService.cs
       FakeTimeProvider.cs                   <- 現在時刻・タイムゾーンを固定できる TimeProvider
       FakeTokenProtector.cs                 <- DPAPI を使わない簡易なトークン暗号化
@@ -97,6 +106,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
       BuiltInPermissionsTests.cs / PermissionEvaluatorTests.cs / PermissionServiceTests.cs
+      SlashCommandServiceTests.cs / CommandRegistrationServiceTests.cs
+      Commands/
+        ResetCommandHandlerTests.cs / ModelCommandHandlerTests.cs
     ViewModels/Pages/
       BotControlViewModelTests.cs / LogViewModelTests.cs / SettingsViewModelTests.cs
       SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト

@@ -16,6 +16,12 @@ namespace DiscordLLMChatBot.Common
         private string SettingPath { get; set; }
 
         /// <summary>
+        /// 書き込みを 1 つずつ行うためのロック。
+        /// 設定画面（UI スレッド）以外のスレッドからも保存されることがあるため（権限の設定など）、同じファイルへの同時書き込みを防ぐ。
+        /// </summary>
+        private readonly object _saveLock = new object();
+
+        /// <summary>
         /// 設定ファイルのパスを指定して初期化する。
         /// </summary>
         /// <param name="settingPath">設定ファイルのパス</param>
@@ -51,7 +57,10 @@ namespace DiscordLLMChatBot.Common
         /// </summary>
         public void Save()
         {
-            JsonLoader.WriteJson(SettingPath, Data);
+            lock (_saveLock)
+            {
+                JsonLoader.WriteJson(SettingPath, Data);
+            }
             return;
         }
     }

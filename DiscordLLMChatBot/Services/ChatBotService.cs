@@ -155,6 +155,8 @@ namespace DiscordLLMChatBot.Services
                     request.Add(new ChatMessage(ChatRole.System, settings.SystemPrompt));
                 }
 
+                // 生成中に /reset で履歴が消去された場合に、消去前の会話の続きを追加しないよう、版を控えておく（仕様 7.2.2）
+                long historyVersion = _historyStore.GetVersion(message.ChannelId);
                 request.AddRange(_historyStore.GetHistory(message.ChannelId, historyMaxCount));
                 request.Add(userMessage);
 
@@ -166,8 +168,9 @@ namespace DiscordLLMChatBot.Services
 
                 await message.SendResponseAsync(result.Content, cancellationToken);
 
-                // 返信まで成功したときだけ履歴に追加する（仕様 2.3）
-                _historyStore.AddExchange(message.ChannelId, userMessage, new ChatMessage(ChatRole.Assistant, result.Content), historyMaxCount);
+                // 返信まで成功したときだけ履歴に追加する（仕様 2.3）。生成中に履歴が消去されていれば追加しない
+                _historyStore.AddExchange(
+                    message.ChannelId, userMessage, new ChatMessage(ChatRole.Assistant, result.Content), historyMaxCount, historyVersion);
                 await WriteLogSafelyAsync(BotLogKind.Response, result.Content, message.Location, model: result.Model);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
