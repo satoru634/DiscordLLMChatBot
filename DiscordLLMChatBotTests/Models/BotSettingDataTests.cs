@@ -34,6 +34,7 @@ namespace DiscordLLMChatBotTests.Models
             Assert.Equal(20, data.HistoryMaxCount);
             Assert.Equal(30, data.LogRetentionDays);
             Assert.False(data.AutoStart);
+            Assert.Empty(data.CommandGuildIds);
         }
 
         [Fact]
@@ -56,6 +57,7 @@ namespace DiscordLLMChatBotTests.Models
             { nameof(BotSettingData.HistoryMaxCount), d => d.HistoryMaxCount = 10 },
             { nameof(BotSettingData.LogRetentionDays), d => d.LogRetentionDays = 7 },
             { nameof(BotSettingData.AutoStart), d => d.AutoStart = true },
+            { nameof(BotSettingData.CommandGuildIds), d => d.CommandGuildIds = new List<ulong> { 1 } },
         };
 
         [Theory]
@@ -98,6 +100,7 @@ namespace DiscordLLMChatBotTests.Models
             bot.HistoryMaxCount = 8;
             bot.LogRetentionDays = 90;
             bot.AutoStart = true;
+            bot.CommandGuildIds = new List<ulong> { 1234567890123456789, 18446744073709551615 };
 
             setting.Save();
             Setting<AppConfig> loaded = new Setting<AppConfig>(path);
@@ -110,6 +113,7 @@ namespace DiscordLLMChatBotTests.Models
             Assert.Equal(8, result.HistoryMaxCount);
             Assert.Equal(90, result.LogRetentionDays);
             Assert.True(result.AutoStart);
+            Assert.Equal(new ulong[] { 1234567890123456789, 18446744073709551615 }, result.CommandGuildIds);
         }
 
         [Fact]

@@ -2,6 +2,7 @@
 using DiscordLLMChatBot.Helpers;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Services;
+using DiscordLLMChatBot.Services.Commands;
 using DiscordLLMChatBot.ViewModels.Pages;
 using DiscordLLMChatBot.ViewModels.Windows;
 using DiscordLLMChatBot.Views.Pages;
@@ -70,11 +71,35 @@ namespace DiscordLLMChatBot
                     sp.GetRequiredService<IBotLogService>(),
                     () => ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)));
 
+                // 組み込みのスラッシュコマンド（仕様 7.2.2）。登録の順に並べる
+                services.AddSingleton<ISlashCommandHandler>(sp => new ResetCommandHandler(sp.GetRequiredService<IConversationHistoryStore>()));
+                services.AddSingleton<ISlashCommandHandler>(sp => new ModelCommandHandler(
+                    sp.GetRequiredService<IOllamaClient>(),
+                    setting,
+                    sp.GetRequiredService<IBotLogService>(),
+                    UiThread.RunAsync));
+
+                // スラッシュコマンドの受け付け（権限の確認・各コマンドへの振り分け。仕様 7.2・7.5）と、選んだサーバーへの登録（仕様 7.2.1）
+                services.AddSingleton<ISlashCommandService>(sp => new SlashCommandService(
+                    sp.GetServices<ISlashCommandHandler>(),
+                    sp.GetRequiredService<IPermissionService>(),
+                    sp.GetRequiredService<IBotLogService>(),
+                    () => LocalizationManager.Instance.CurrentCulture));
+                services.AddSingleton<ICommandRegistrationService>(sp => new CommandRegistrationService(
+                    sp.GetRequiredService<IDiscordBotClient>(),
+                    sp.GetRequiredService<ISlashCommandService>(),
+                    sp.GetRequiredService<IPermissionService>(),
+                    sp.GetRequiredService<IBotLogService>(),
+                    setting,
+                    () => LocalizationManager.Instance.CurrentCulture));
+
                 // ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
                 services.AddSingleton<IBotControlService>(sp => new BotControlService(
                     sp.GetRequiredService<IDiscordBotClient>(),
                     sp.GetRequiredService<IOllamaClient>(),
                     sp.GetRequiredService<IChatBotService>(),
+                    sp.GetRequiredService<ISlashCommandService>(),
+                    sp.GetRequiredService<ICommandRegistrationService>(),
                     sp.GetRequiredService<ITokenProtector>(),
                     sp.GetRequiredService<IBotLogService>(),
                     setting,

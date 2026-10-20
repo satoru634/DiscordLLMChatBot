@@ -130,6 +130,93 @@ namespace DiscordLLMChatBotTests.Services
             Assert.Empty(_store.GetHistory(Channel2, 20));
         }
 
+        // ── 履歴の版（生成中の消去の検出） ─────────────────────────────────
+
+        [Fact]
+        public void GetVersion_ChangesOnlyWhenCleared()
+        {
+            long initial = _store.GetVersion(Channel1);
+            AddExchanges(Channel1, 1);
+            Assert.Equal(initial, _store.GetVersion(Channel1));
+
+            _store.Clear(Channel1);
+
+            Assert.NotEqual(initial, _store.GetVersion(Channel1));
+        }
+
+        [Fact]
+        public void GetVersion_ClearOtherChannel_DoesNotChange()
+        {
+            long initial = _store.GetVersion(Channel1);
+
+            _store.Clear(Channel2);
+
+            Assert.Equal(initial, _store.GetVersion(Channel1));
+        }
+
+        [Fact]
+        public void GetVersion_ClearAll_ChangesEveryChannel()
+        {
+            long version1 = _store.GetVersion(Channel1);
+            _store.Clear(Channel2);
+            long version2 = _store.GetVersion(Channel2);
+
+            _store.ClearAll();
+
+            Assert.NotEqual(version1, _store.GetVersion(Channel1));
+            Assert.NotEqual(version2, _store.GetVersion(Channel2));
+        }
+
+        [Fact]
+        public void GetVersion_ClearTwice_ChangesEachTime()
+        {
+            _store.Clear(Channel1);
+            long afterFirst = _store.GetVersion(Channel1);
+
+            _store.Clear(Channel1);
+
+            Assert.NotEqual(afterFirst, _store.GetVersion(Channel1));
+        }
+
+        [Fact]
+        public void AddExchange_SameVersion_Adds()
+        {
+            long version = _store.GetVersion(Channel1);
+
+            Assert.True(_store.AddExchange(Channel1, User("u"), Bot("a"), 20, version));
+
+            Assert.Equal(2, _store.GetHistory(Channel1, 20).Count);
+        }
+
+        [Fact]
+        public void AddExchange_ClearedSinceVersion_DoesNotAdd()
+        {
+            AddExchanges(Channel1, 1);
+            long version = _store.GetVersion(Channel1);
+            _store.Clear(Channel1);
+
+            Assert.False(_store.AddExchange(Channel1, User("u"), Bot("a"), 20, version));
+
+            Assert.Empty(_store.GetHistory(Channel1, 20));
+        }
+
+        [Fact]
+        public void AddExchange_AllClearedSinceVersion_DoesNotAdd()
+        {
+            long version = _store.GetVersion(Channel1);
+            _store.ClearAll();
+
+            Assert.False(_store.AddExchange(Channel1, User("u"), Bot("a"), 20, version));
+        }
+
+        [Fact]
+        public void AddExchange_WithoutVersion_AlwaysAdds()
+        {
+            _store.Clear(Channel1);
+
+            Assert.True(_store.AddExchange(Channel1, User("u"), Bot("a"), 20));
+        }
+
         [Theory]
         [InlineData(0)]
         [InlineData(101)]

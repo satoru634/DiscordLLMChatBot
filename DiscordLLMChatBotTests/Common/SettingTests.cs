@@ -26,6 +26,29 @@ namespace DiscordLLMChatBotTests.Common
             public int Port { get; set; } = 8080;
         }
 
+        // ── 同時に保存した場合 ─────────────────────────────────────────────
+
+        [Fact]
+        public async Task Save_ConcurrentCalls_DoNotThrowAndLeaveValidFile()
+        {
+            string path = TempPath("concurrent.json");
+            Setting<Config> setting = new Setting<Config>(path, onLoad: false);
+            setting.Data.Port = 1234;
+
+            Task[] tasks = Enumerable.Range(0, 8)
+                .Select(_ => Task.Run(() =>
+                {
+                    for (int i = 0; i < 20; i++)
+                    {
+                        setting.Save();
+                    }
+                }, TestContext.Current.CancellationToken))
+                .ToArray();
+            await Task.WhenAll(tasks);
+
+            Assert.Equal(1234, new Setting<Config>(path).Data.Port);
+        }
+
         // ── コンストラクター ───────────────────────────────────────────────────
 
         [Fact]

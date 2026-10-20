@@ -14,5 +14,22 @@ namespace DiscordLLMChatBotTests.Helpers
 
             Assert.Equal(Environment.CurrentManagedThreadId, threadId);
         }
+
+        [Fact]
+        public void RunAsync_WithoutApplication_RunsImmediatelyAndCompletes()
+        {
+            int threadId = -1;
+
+            Task task = UiThread.RunAsync(() => threadId = Environment.CurrentManagedThreadId);
+
+            Assert.True(task.IsCompletedSuccessfully);
+            Assert.Equal(Environment.CurrentManagedThreadId, threadId);
+        }
+
+        [Fact]
+        public async Task RunAsync_Null_Throws()
+        {
+            await Assert.ThrowsAsync<ArgumentNullException>(() => UiThread.RunAsync(null!));
+        }
     }
 }

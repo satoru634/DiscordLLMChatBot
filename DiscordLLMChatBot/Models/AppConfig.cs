@@ -88,6 +88,13 @@ namespace DiscordLLMChatBot.Models
         /// <summary>アプリ起動時にボットを自動起動するかどうか。</summary>
         [ObservableProperty]
         private bool _autoStart;
+
+        /// <summary>
+        /// スラッシュコマンドを登録するサーバーの ID（仕様 7.2.1。既定は空 = どのサーバーにも登録しない）。
+        /// 変更するときは、変更を通知するため、新しいリストに差し替える（要素を直接追加・削除しない）。
+        /// </summary>
+        [ObservableProperty]
+        private List<ulong> _commandGuildIds = new List<ulong>();
     }
 
     /// <summary>

@@ -58,12 +58,12 @@
 ### 起動・DI 構成（`App.xaml.cs`）
 
 - .NET Generic Host（`Host.CreateDefaultBuilder()`）で DI コンテナを構築し、`IHostedService` 実装の `ApplicationHostService` がメインウィンドウの表示を担当する。
-- アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ファイルのあるフォルダー直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。設定ファイル・ログの保存先は `Common/AppPaths` に集約していて、いずれも `AppContext.BaseDirectory` 基準のため、起動時の作業フォルダーには左右されない（相対パスや `Path.GetFullPath` で保存先を決めないこと）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。
-- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、システムプロンプト（`SystemPrompt`）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）。
+- アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ファイルのあるフォルダー直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。設定ファイル・ログの保存先は `Common/AppPaths` に集約していて、いずれも `AppContext.BaseDirectory` 基準のため、起動時の作業フォルダーには左右されない（相対パスや `Path.GetFullPath` で保存先を決めないこと）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。`Save` はロックで 1 つずつ書き込むため、UI スレッド以外から呼んでも書き込みが重ならない。
+- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、システムプロンプト（`SystemPrompt`）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）、スラッシュコマンドの登録先のサーバーの ID（`CommandGuildIds`。変更時は新しいリストに差し替えて変更を通知する）。
 - 既定値はフィールドの初期値で設定しているため、以前の設定ファイルに項目がない場合も既定値で読み込まれる。値の範囲チェックは設定画面で行い、`BotSettingData` 自体は値を保持するだけにしている。
 - WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `INavigationService` をシングルトン登録し、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
-- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatBotService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数を渡す。
+- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatBotService` / `ISlashCommandHandler`（組み込みコマンドごと） / `ISlashCommandService` / `ICommandRegistrationService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数を渡す。
 - 起動時は `ApplicationHostService.StartAsync` が、表示言語の適用 → 言語切り替えの購読（`IBotControlService.UpdateCulture` を呼ぶ）→ メインウィンドウの表示 → `IBotControlService.RunStartupAsync`（古いログの削除・自動起動）の順に行う。
 - 終了時のボットの停止は `MainWindow.OnClosing` で行う。ボットが動いていれば閉じるのをいったん取りやめ、`StopAsync` の完了を待ってから閉じ直す。`App.OnExit` は `async void` で非同期処理の完了を待たないため、そこでは確実に停止できない（`ApplicationHostService.StopAsync` でも念のため停止を呼ぶ）。
 
@@ -83,6 +83,7 @@
 - 追加は発言と応答の組（`AddExchange`）で行う。応答の生成・送信に成功したときだけ呼ぶことで、失敗した発言を履歴に残さない。
 - 保持件数（1〜100、既定 20）は呼び出しごとに引数で渡す。`AddExchange` では超えた分を古いものから捨て、`GetHistory` では直近の件数分だけを返すため、設定を変更すると次の応答から反映される（仕様 2.7）。
 - 全体を 1 つのロックで保護しており、複数のチャンネルから同時に呼んでもよい。`GetHistory` はコピーを返す。
+- 履歴の版（`GetVersion`）は、チャンネルの履歴を消去する（`Clear` / `ClearAll`）たびに変わる。`ChatBotService` は応答の生成を始める前に版を控え、`AddExchange` に渡す。生成中に `/reset` で消去されていれば追加しない（仕様 7.2.2）。
 
 ### Discord トークンの暗号化（`Services/TokenProtector`、仕様 3.5）
 
@@ -101,6 +102,17 @@
 - `SetPermission` / `ResetPermission` はその場で設定ファイルに保存し、`PermissionChanged` を発生させる（コマンドの登録し直しなどに使う想定）。
 - 設定ファイルで一覧や項目が null になっていても、既定値で判定する。
 
+### スラッシュコマンド（`Services/SlashCommandService`・`Services/CommandRegistrationService`・`Services/Commands/`、仕様 7.2）
+
+- コマンド 1 つは `ISlashCommandHandler`（名前・登録する定義・実行・オートコンプリートの候補）として実装し、`Services/Commands/` に置く（`ResetCommandHandler` / `ModelCommandHandler`）。DI に `ISlashCommandHandler` として登録した順が、登録の順になる。新しいコマンドを追加するときは、ハンドラーを作って DI に登録し、権限の既定値を `BuiltInPermissions` に加える。
+- `SlashCommandService` は、受け付けたコマンドをスレッドプールで、受信のログ（本文は `/model name:xxx` の形）→ 権限の確認（`IPermissionService`、`PermissionContext.From`）→ ハンドラーの実行、の順に処理する。権限がない・無効・不明なコマンドには「権限がありません」、ハンドラーの想定外の例外には「コマンドの実行に失敗しました。」を、実行した人だけに見えるメッセージで返す。ハンドラーは権限の確認・受信のログ・想定外のエラーの応答を扱わなくてよい。
+- オートコンプリートは、権限がある場合だけハンドラーに候補を問い合わせ、2 秒（`DefaultAutocompleteTimeout`）以内に用意できなければ候補なしで応答する。入力のたびに届くため、失敗してもログには記録しない。
+- `CancelAll` / `WhenIdleAsync` で、実行中のコマンドを中断して終わるのを待てる。`BotControlService.StopAsync` が、応答の処理とあわせて呼ぶ。
+- すぐに終わらない処理（Ollama への問い合わせなど）の前には、ハンドラーが遅延応答（`DeferAsync`）を返す。`/model` は、遅延応答を実行した人だけに見える形で返し、変更したことは `FollowupAsync` で全員に知らせる。
+- `/model` の設定の変更は、コンストラクターで受け取る関数（既定は `UiThread.RunAsync`）で UI スレッドに戻して行う。設定画面（`SettingsViewModel`）はボット設定の `Model` の変更を購読していて、画面を開いたままでも表示が追従する。
+- `CommandRegistrationService.RequestSync` は、稼働中であれば、ボットが参加しているすべてのサーバーについて、選ばれたサーバーには有効なコマンド（`ISlashCommandService.GetCommandDefinitions`）を、選ばれていないサーバーには空の一覧を登録する（`IDiscordBotClient.RegisterGuildCommandsAsync`）。登録の実行中に要求された場合は、終わってから 1 回だけ登録し直す。サーバーごとの失敗はエラーログに記録して、ほかのサーバーを続ける。
+- 登録し直しのきっかけ: コマンドの権限の変更（`IPermissionService.PermissionChanged` を `CommandRegistrationService` 自身が購読）、稼働中になったとき・表示言語の切り替え（`UpdateCulture`）・登録先のサーバーの変更（`BotSettingData.CommandGuildIds`）（いずれも `BotControlService` が要求する）。
+
 ### 応答の流れの制御（`Services/ChatBotService`、仕様 2.4〜2.8）
 
 - `Enqueue(IIncomingMessage)` で発言を受け付け、すぐに戻る。処理は `Task.Run` でスレッドプールに移すため、Discord の受信イベントから直接呼んでよい。
@@ -116,7 +128,8 @@
 - 状態は `IDiscordBotClient.State`（`BotConnectionState`）をそのまま公開し、`StateChanged` も転送する。
 - `GetMissingSettings` で、起動に必要な設定（トークン・モデル）のうち未設定のものを返す。保存されているトークンを復号できない場合も、トークンが未設定として扱う（仕様 3.5）。起動ボタンの有効・無効と、不足している設定の表示に使う。
 - `StartAsync` は、不足している設定の確認とトークンの復号（復号できなければシステムログに記録）→ 表示言語の反映 → Ollama の URL の検証と反映 → `IDiscordBotClient.StartAsync` の順に行う。ログインの失敗は、状態が `Error` になったときにエラーログに記録する（二重に記録しないよう、`StartAsync` 自体は記録せずに例外を投げる）。
-- `StopAsync` は、`IChatBotService.CancelAll` → `WhenIdleAsync` → `IDiscordBotClient.StopAsync` の順に行う（応答の生成中の処理を中断してから切断する）。
+- `StopAsync` は、`IChatBotService.CancelAll` と `ISlashCommandService.CancelAll` → 両方の `WhenIdleAsync` → `IDiscordBotClient.StopAsync` の順に行う（応答の生成中の処理・実行中のコマンドを中断してから切断する）。
+- Discord の受信イベントのうち、発言は `IChatBotService.Enqueue` に、スラッシュコマンド・オートコンプリートは `ISlashCommandService` に渡す。稼働中になったとき（再接続を含む）・`UpdateCulture`・`BotSettingData.CommandGuildIds` の変更時に、`ICommandRegistrationService.RequestSync` を呼ぶ。
 - `RunStartupAsync` は、保持期間を過ぎたログの削除（削除した件数をシステムログに記録）と、自動起動が有効な場合の起動を行う。必要な設定がなければ起動せず、その旨をシステムログに記録する。例外は外に出さない。
 - 状態の変化（接続・再接続・回復しない切断・停止）は、その時点の表示言語でシステムログ（回復しない切断はエラーログ）に記録する（仕様 4.1）。
 - Ollama の URL は、起動時に加えて、設定（`BotSettingData.OllamaUrl`）が変更されたときにも反映する（正しい URL の場合のみ）。設定ファイルの再読み込みで `BotSettingData` が差し替わった場合に備え、`StartAsync` / `RunStartupAsync` の入り口で購読し直す。
@@ -148,7 +161,7 @@
 
 ### スレッドに関する注意
 
-- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel`）。
+- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
 - Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す。`ChatBotService.Enqueue` は内部で `Task.Run` に切り離すので、受信ハンドラーからそのまま呼んでよい。
 
 ### ViewModel の実装パターン

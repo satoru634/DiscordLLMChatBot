@@ -133,4 +133,21 @@
   <data name="LogPage_KindError" xml:space="preserve"><value>Error</value></data>
   <data name="LogPage_KindSystem" xml:space="preserve"><value>System</value></data>
   <data name="LogPage_LoadFailed" xml:space="preserve"><value>Could not load the log</value></data>
+  <data name="Command_Reset_Description" xml:space="preserve"><value>Clears the conversation history of this channel</value></data>
+  <data name="Command_Reset_Done" xml:space="preserve"><value>Cleared the conversation history of this channel.</value></data>
+  <data name="Command_Model_Description" xml:space="preserve"><value>Shows or changes the model in use</value></data>
+  <data name="Command_Model_NameDescription" xml:space="preserve"><value>Model to switch to (omit to show the current model and the available models)</value></data>
+  <data name="Command_Model_Current" xml:space="preserve"><value>Current model: {0}</value></data>
+  <data name="Command_Model_NotSet" xml:space="preserve"><value>(not set)</value></data>
+  <data name="Command_Model_Available" xml:space="preserve"><value>Available models:</value></data>
+  <data name="Command_Model_NoModels" xml:space="preserve"><value>No models are available.</value></data>
+  <data name="Command_Model_ListFailed" xml:space="preserve"><value>Could not get the list of models.</value></data>
+  <data name="Command_Model_NotFound" xml:space="preserve"><value>The model "{0}" was not found.</value></data>
+  <data name="Command_Model_AlreadyInUse" xml:space="preserve"><value>The model "{0}" is already in use.</value></data>
+  <data name="Command_Model_Changed" xml:space="preserve"><value>Changed the model to "{0}".</value></data>
+  <data name="Command_Model_ChangedAnnouncement" xml:space="preserve"><value>The model has been changed to "{0}" (changed by {1}).</value></data>
+  <data name="Command_NoPermission" xml:space="preserve"><value>You do not have permission to use this command.</value></data>
+  <data name="Command_Failed" xml:space="preserve"><value>Failed to run the command.</value></data>
+  <data name="BotLog_ModelChangedByCommand" xml:space="preserve"><value>Changed the model to "{0}" with a command (changed by {1}).</value></data>
+  <data name="BotLog_CommandsRegistered" xml:space="preserve"><value>Registered {1} slash command(s) to the server "{0}".</value></data>
 </root>

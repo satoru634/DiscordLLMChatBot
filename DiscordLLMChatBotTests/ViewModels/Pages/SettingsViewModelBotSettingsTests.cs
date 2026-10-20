@@ -67,6 +67,61 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             return vm;
         }
 
+        // ── 画面以外からの使用モデルの変更（仕様 7.2.2 の /model） ─────────
+
+        [Fact]
+        public async Task ModelChangedOutside_SelectedModelFollows()
+        {
+            ReturnModels("gemma3:12b", "qwen3:8b");
+            Bot.Model = "gemma3:12b";
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            Bot.Model = "qwen3:8b";
+
+            Assert.Equal("qwen3:8b", vm.SelectedModel);
+            Assert.Equal(new[] { "gemma3:12b", "qwen3:8b" }, vm.ModelList);
+        }
+
+        [Fact]
+        public async Task ModelChangedOutside_NotInList_AddedToList()
+        {
+            ReturnModels("gemma3:12b");
+            Bot.Model = "gemma3:12b";
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            Bot.Model = "llama3.2:3b";
+
+            Assert.Equal("llama3.2:3b", vm.SelectedModel);
+            Assert.Contains("llama3.2:3b", vm.ModelList);
+        }
+
+        [Fact]
+        public async Task ModelChangedOnScreen_StillSavedOnce()
+        {
+            ReturnModels("gemma3:12b", "qwen3:8b");
+            Bot.Model = "gemma3:12b";
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            vm.SelectedModel = "qwen3:8b";
+
+            Assert.Equal("qwen3:8b", Bot.Model);
+            Assert.Equal("qwen3:8b", Saved.Model);
+            Assert.Equal(new[] { "gemma3:12b", "qwen3:8b" }, vm.ModelList);
+        }
+
+        [Fact]
+        public async Task ConfigReloaded_SubscribesToNewBotSetting()
+        {
+            ReturnModels("gemma3:12b", "qwen3:8b");
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+            _setting.Data = new AppConfig();
+            await vm.OnNavigatedToAsync();
+
+            _setting.Data.BotSetting.Model = "qwen3:8b";
+
+            Assert.Equal("qwen3:8b", vm.SelectedModel);
+        }
+
         // ── 読み込み ───────────────────────────────────────────────────────
 
         [Fact]
