@@ -61,6 +61,14 @@ namespace DiscordLLMChatBotTests.Services
         }
 
         [Fact]
+        public void CommandNames_IncludeDisabled()
+        {
+            _permissions.SetPermission(FeatureKind.Command, "reset", new FeaturePermission { IsEnabled = false });
+
+            Assert.Equal(new[] { "reset", "model" }, CreateService().CommandNames);
+        }
+
+        [Fact]
         public void GetCommandDefinitions_UsesCulture()
         {
             Assert.Equal("reset (en)", CreateService().GetCommandDefinitions(English)[0].Description);

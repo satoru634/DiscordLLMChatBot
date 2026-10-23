@@ -1,0 +1,310 @@
+<Page
+    x:Class="DiscordLLMChatBot.Views.Pages.ToolsAndCommandsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:DiscordLLMChatBot.Helpers"
+    xmlns:local="clr-namespace:DiscordLLMChatBot.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:DiscordLLMChatBot.Models"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="ToolsAndCommandsPage"
+    d:DataContext="{d:DesignInstance local:ToolsAndCommandsPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="900"
+    d:DesignWidth="1000"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- カードの見た目（設定画面と同じ） -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <!-- 見出し -->
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <!-- チェックボックスで選ぶ項目（不明な項目は薄く表示する） -->
+        <DataTemplate x:Key="SelectableItemTemplate" DataType="{x:Type models:SelectableItem}">
+            <CheckBox
+                Margin="0,0,16,4"
+                Content="{Binding Name}"
+                IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                <CheckBox.Style>
+                    <Style BasedOn="{StaticResource {x:Type CheckBox}}" TargetType="CheckBox">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+                                <Setter Property="Opacity" Value="0.6" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </CheckBox.Style>
+            </CheckBox>
+        </DataTemplate>
+
+        <!-- サーバーごとにまとめた項目 -->
+        <DataTemplate x:Key="SelectableGroupTemplate" DataType="{x:Type models:SelectableGroup}">
+            <StackPanel Margin="0,4,0,4">
+                <TextBlock
+                    Margin="0,0,0,4"
+                    FontWeight="SemiBold"
+                    Text="{Binding Name}" />
+                <ItemsControl ItemTemplate="{StaticResource SelectableItemTemplate}" ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16,8,16,16">
+
+            <!-- タイトルと再読み込み -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_Title]}" />
+                <ui:Button
+                    Grid.Column="1"
+                    Height="36"
+                    Command="{Binding ViewModel.ReloadCommand}"
+                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_Reload]}"
+                    Icon="{ui:SymbolIcon ArrowSync24}" />
+            </Grid>
+
+            <!-- 稼働中でないときの案内（仕様 7.5.3） -->
+            <ui:InfoBar
+                Margin="0,0,0,8"
+                IsClosable="False"
+                IsOpen="{Binding ViewModel.IsBotRunning, Mode=OneWay, Converter={x:Static local:ToolsAndCommandsPage.InvertBoolean}}"
+                Message="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_NotRunning]}"
+                Severity="Informational"
+                Title="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_NotRunningTitle]}" />
+
+            <!-- スラッシュコマンドの登録先（仕様 7.2.1） -->
+            <TextBlock
+                Margin="0,0,0,4"
+                Style="{StaticResource SectionLabel}"
+                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_GuildsSectionLabel]}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_GuildsDescription]}"
+                        TextWrapping="Wrap" />
+                    <ItemsControl ItemTemplate="{StaticResource SelectableItemTemplate}" ItemsSource="{Binding ViewModel.CommandGuilds}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- 権限（仕様 7.5） -->
+            <TextBlock
+                Margin="0,12,0,4"
+                Style="{StaticResource SectionLabel}"
+                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_PermissionsSectionLabel]}" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ツールとコマンドの一覧 -->
+                <Border
+                    Grid.Column="0"
+                    Margin="0,0,8,4"
+                    Padding="4"
+                    VerticalAlignment="Top"
+                    Style="{StaticResource Card}">
+                    <ListBox ItemsSource="{Binding ViewModel.Features}" SelectedItem="{Binding ViewModel.SelectedFeature, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:FeatureListItem}">
+                                <StackPanel Margin="0,2,0,2">
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding DisplayName}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <!-- 種類 -->
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_KindTool]}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCommand}" Value="True">
+                                                            <Setter Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_KindCommand]}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text=" ・ " />
+                                        <!-- 有効・無効 -->
+                                        <TextBlock FontSize="12">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_Disabled]}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEnabled}" Value="True">
+                                                            <Setter Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_Enabled]}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <!-- 既定から変更 -->
+                                        <TextBlock
+                                            Margin="8,0,0,0"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_Customized]}"
+                                            Visibility="{Binding IsCustomized, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+
+                <!-- 未選択のときの案内 -->
+                <Border
+                    Grid.Column="1"
+                    VerticalAlignment="Top"
+                    Style="{StaticResource Card}"
+                    Visibility="{Binding ViewModel.HasNoSelectedFeature, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_SelectFeature]}"
+                        TextWrapping="Wrap" />
+                </Border>
+
+                <!-- 権限の編集 -->
+                <StackPanel Grid.Column="1" Visibility="{Binding ViewModel.HasSelectedFeature, Converter={StaticResource BoolToVisibility}}">
+
+                    <!-- 名前・有効・既定に戻す -->
+                    <Border Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                Text="{Binding ViewModel.SelectedFeature.DisplayName}" />
+                            <ui:ToggleSwitch
+                                Grid.Column="1"
+                                Margin="0,0,12,0"
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_EnabledLabel]}"
+                                IsChecked="{Binding ViewModel.IsEnabled, Mode=TwoWay}" />
+                            <ui:Button
+                                Grid.Column="2"
+                                Height="36"
+                                Command="{Binding ViewModel.ResetPermissionCommand}"
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_ResetPermission]}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- 使えるチャンネル -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock
+                                Margin="0,0,0,4"
+                                FontWeight="Medium"
+                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_ChannelsLabel]}" />
+                            <RadioButton
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_AllChannels]}"
+                                GroupName="Channels"
+                                IsChecked="{Binding ViewModel.IsAllChannels, Mode=TwoWay}" />
+                            <RadioButton
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_SelectedChannels]}"
+                                GroupName="Channels"
+                                IsChecked="{Binding ViewModel.IsSelectedChannels, Mode=TwoWay}" />
+                            <ItemsControl
+                                Margin="28,4,0,0"
+                                ItemTemplate="{StaticResource SelectableGroupTemplate}"
+                                ItemsSource="{Binding ViewModel.ChannelGroups}"
+                                Visibility="{Binding ViewModel.IsSelectedChannels, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 使えるロール -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock
+                                Margin="0,0,0,4"
+                                FontWeight="Medium"
+                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_RolesLabel]}" />
+                            <RadioButton
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_RoleEveryone]}"
+                                GroupName="Roles"
+                                IsChecked="{Binding ViewModel.IsRoleEveryone, Mode=TwoWay}" />
+                            <RadioButton
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_RoleAdministrators]}"
+                                GroupName="Roles"
+                                IsChecked="{Binding ViewModel.IsRoleAdministratorsOnly, Mode=TwoWay}" />
+                            <RadioButton
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_RoleSelected]}"
+                                GroupName="Roles"
+                                IsChecked="{Binding ViewModel.IsRoleSelected, Mode=TwoWay}" />
+                            <ItemsControl
+                                Margin="28,4,0,0"
+                                ItemTemplate="{StaticResource SelectableGroupTemplate}"
+                                ItemsSource="{Binding ViewModel.RoleGroups}"
+                                Visibility="{Binding ViewModel.IsRoleSelected, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- DM で使えるか（ツールのみ） -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding ViewModel.IsSelectedTool, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontWeight="Medium"
+                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[ToolsCommands_AllowInDm]}" />
+                            <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ViewModel.AllowInDirectMessage, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

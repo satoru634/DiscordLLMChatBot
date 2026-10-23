@@ -29,6 +29,8 @@ namespace DiscordLLMChatBotTests.Fakes
             _calls = calls ?? new List<string>();
         }
 
+        public IReadOnlyList<string> CommandNames => Definitions.Select(d => d.Name).ToArray();
+
         public IReadOnlyList<SlashCommandDefinition> GetCommandDefinitions(CultureInfo culture)
         {
             lock (DefinitionCultures)

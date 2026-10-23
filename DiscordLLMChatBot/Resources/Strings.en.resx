@@ -150,4 +150,30 @@
   <data name="Command_Failed" xml:space="preserve"><value>Failed to run the command.</value></data>
   <data name="BotLog_ModelChangedByCommand" xml:space="preserve"><value>Changed the model to "{0}" with a command (changed by {1}).</value></data>
   <data name="BotLog_CommandsRegistered" xml:space="preserve"><value>Registered {1} slash command(s) to the server "{0}".</value></data>
+  <data name="MainWindow_MenuToolsCommands" xml:space="preserve"><value>Tools &amp; Commands</value></data>
+  <data name="ToolsCommands_Title" xml:space="preserve"><value>Tools &amp; Commands</value></data>
+  <data name="ToolsCommands_Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="ToolsCommands_NotRunningTitle" xml:space="preserve"><value>The bot is not running</value></data>
+  <data name="ToolsCommands_NotRunning" xml:space="preserve"><value>The lists of servers, channels, and roles are shown while the bot is running. Saved items are shown as "Unknown".</value></data>
+  <data name="ToolsCommands_GuildsSectionLabel" xml:space="preserve"><value>Servers for slash commands</value></data>
+  <data name="ToolsCommands_GuildsDescription" xml:space="preserve"><value>Slash commands are registered to the checked servers. Changes made while the bot is running are applied immediately.</value></data>
+  <data name="ToolsCommands_PermissionsSectionLabel" xml:space="preserve"><value>Permissions</value></data>
+  <data name="ToolsCommands_KindCommand" xml:space="preserve"><value>Command</value></data>
+  <data name="ToolsCommands_KindTool" xml:space="preserve"><value>Tool</value></data>
+  <data name="ToolsCommands_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="ToolsCommands_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="ToolsCommands_Customized" xml:space="preserve"><value>(customized)</value></data>
+  <data name="ToolsCommands_SelectFeature" xml:space="preserve"><value>Select a tool or command from the list on the left to set its permissions.</value></data>
+  <data name="ToolsCommands_EnabledLabel" xml:space="preserve"><value>Enabled</value></data>
+  <data name="ToolsCommands_ResetPermission" xml:space="preserve"><value>Reset to default</value></data>
+  <data name="ToolsCommands_ChannelsLabel" xml:space="preserve"><value>Channels</value></data>
+  <data name="ToolsCommands_AllChannels" xml:space="preserve"><value>All channels</value></data>
+  <data name="ToolsCommands_SelectedChannels" xml:space="preserve"><value>Selected channels only (threads follow their parent channel)</value></data>
+  <data name="ToolsCommands_RolesLabel" xml:space="preserve"><value>Roles</value></data>
+  <data name="ToolsCommands_RoleEveryone" xml:space="preserve"><value>Everyone</value></data>
+  <data name="ToolsCommands_RoleAdministrators" xml:space="preserve"><value>Server administrators (with the Administrator permission) only</value></data>
+  <data name="ToolsCommands_RoleSelected" xml:space="preserve"><value>Members with any of the selected roles only</value></data>
+  <data name="ToolsCommands_AllowInDm" xml:space="preserve"><value>Allow in DMs</value></data>
+  <data name="ToolsCommands_UnknownGroup" xml:space="preserve"><value>Unknown</value></data>
+  <data name="ToolsCommands_Unknown" xml:space="preserve"><value>Unknown (ID: {0})</value></data>
 </root>

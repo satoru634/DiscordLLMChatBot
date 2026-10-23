@@ -130,6 +130,12 @@ namespace DiscordLLMChatBot
                 services.AddSingleton<LogViewModel>(sp => new LogViewModel(
                     sp.GetRequiredService<IBotLogService>(),
                     sp.GetRequiredService<ISnackbarService>()));
+                services.AddSingleton<ToolsAndCommandsPage>();
+                services.AddSingleton<ToolsAndCommandsViewModel>(sp => new ToolsAndCommandsViewModel(
+                    sp.GetRequiredService<IBotControlService>(),
+                    sp.GetRequiredService<ISlashCommandService>(),
+                    sp.GetRequiredService<IPermissionService>(),
+                    setting));
                 services.AddSingleton<SettingsPage>();
                 services.AddSingleton<SettingsViewModel>();
             }).Build();

@@ -83,6 +83,11 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public Task RunStartupAsync() => Task.CompletedTask;
 
+        /// <summary>GetGuilds が返すサーバーの一覧（稼働中のときだけ返す）。</summary>
+        public List<GuildInfo> Guilds { get; } = new List<GuildInfo>();
+
+        public IReadOnlyList<GuildInfo> GetGuilds() => State == BotConnectionState.Running ? Guilds.ToArray() : Array.Empty<GuildInfo>();
+
         /// <summary>状態を変更し、StateChanged を発生させる。</summary>
         public void SetState(BotConnectionState newState, Exception? error = null)
         {

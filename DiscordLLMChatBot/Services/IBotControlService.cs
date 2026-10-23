@@ -61,5 +61,10 @@ namespace DiscordLLMChatBot.Services
         /// 例外は外に出さない（ログに記録する）。
         /// </summary>
         Task RunStartupAsync();
+
+        /// <summary>
+        /// ボットが参加しているサーバー（チャンネル・ロールを含む）の一覧を返す。稼働中でない場合は空の一覧を返す（仕様 7.5.3）。
+        /// </summary>
+        IReadOnlyList<GuildInfo> GetGuilds();
     }
 }
