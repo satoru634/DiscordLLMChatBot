@@ -18,9 +18,9 @@
 
 ### テンプレートから引き継いだ実装済み機能
 
-- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
+- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -89,7 +89,7 @@
 ### フェーズ 6: スラッシュコマンドと権限の基盤
 
 - [x] `DiscordBotLib` に、スラッシュコマンドの登録（ギルドコマンド）・受信・遅延応答・オートコンプリートと、ボットが参加しているサーバー・チャンネル・ロールの一覧の取得を追加する（仕様 7.2・7.8）。受信メッセージにも、発言者のロール・管理者かどうか・スレッドの親チャンネルを追加した（仕様 7.5 の判定用）。
-  - 実環境で、コマンドの登録・削除（`bot` のスコープで招待したボットでも登録できた）、オートコンプリート、受信、遅延応答から結果への差し替え、追加のメッセージ、サーバー・チャンネル・ロールの一覧を確認した。スレッドの親チャンネルと発言者のロールの取得は、アプリへの組み込み後に確認する。
+  - 実環境で、コマンドの登録・削除（`bot` のスコープで招待したボットでも登録できた）、オートコンプリート、受信、遅延応答から結果への差し替え、追加のメッセージ、サーバー・チャンネル・ロールの一覧を確認した。スレッドの親チャンネルと、コマンドを実行した人のロールの取得は、タスク 6-4 の後の動作確認で確認した。メッセージの発言者のロール（`IIncomingMessage.AuthorRoleIds`）は、ツールの権限の判定で使うフェーズ 8 で確認する。
 - [x] ツールとコマンドの権限（有効・無効、チャンネル、ロール、DM）の設定と判定を実装する（仕様 7.5）。保存の形式・既定値・判定の手順を仕様 7.5.1・7.5.2 に追記したうえで実装した。
   - 権限は `AppConfig.PermissionSetting`（`PermissionSettingData`）に、ツールとコマンドを別々に名前ごとに保存する。読み書きと判定は `PermissionService`（`IPermissionService`）で行い、DI に登録した。判定そのものは `PermissionEvaluator`、組み込みのツール・コマンドの名前と既定値は `BuiltInPermissions` にまとめた。
   - まだアプリの処理からは使っていない（コマンドの処理は次のタスク、ツールはフェーズ 8、設定画面はタスク 6-4 で組み込む）。
@@ -100,7 +100,12 @@
   - `/model` での変更が設定画面に反映されるよう、`SettingsViewModel` がボット設定の変更を購読するようにした。設定ファイルへの保存（`Setting<T>.Save`）は、複数のスレッドから呼ばれても書き込みが重ならないようにした。
   - 文言（`Command_*`、`BotLog_ModelChangedByCommand`、`BotLog_CommandsRegistered`）を `Strings.resx` / `Strings.en.resx` に追加した。
   - 利用ガイド・動作確認チェックリストへの追記と、実環境での確認（スレッドの親チャンネル・発言者のロールの取得を含む）は、登録先のサーバーを選ぶ画面ができるタスク 6-4 のあとに行う。
-- [ ] 設定画面に、スラッシュコマンドの登録先サーバーの選択を追加し、「ツールとコマンド」画面を新設する（仕様 7.2.1・7.5）。
+- [x] 「ツールとコマンド」画面を新設し、スラッシュコマンドの登録先サーバーの選択と、ツール・コマンドの権限の設定を行えるようにする（仕様 7.2.1・7.5.3）。登録先のサーバーの選択は、権限の設定と同じく Discord から取得したサーバーの一覧を使うため、設定画面ではなくこの画面に置く。画面の詳細を仕様 7.5.3 に追記したうえで実装した。
+  - `ToolsAndCommandsPage` / `ToolsAndCommandsViewModel` として新設し、ナビゲーションメニューの「ログ」の下に置いた。チェックボックスの項目（`SelectableItem` / `SelectableGroup`）と一覧の項目（`FeatureListItem`）を `Models/SelectableItem.cs` に置いた。
+  - サーバーの一覧を画面から取得できるよう `IBotControlService.GetGuilds` を、コマンドの一覧を取得できるよう `ISlashCommandService.CommandNames` を追加した。
+  - チャンネル・ロールを 1 つ変えるたびに全サーバーへ登録し直さないよう、`CommandRegistrationService` は登録するコマンド（有効なコマンド）が変わったときだけ登録し直すようにした（仕様 7.2.1 に追記）。
+  - 画面の文言（`ToolsCommands_*`、`MainWindow_MenuToolsCommands`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 利用ガイドに、スラッシュコマンドの使い方（5.5）と権限の設定（5.6）、トラブルシューティング・制限事項を追記した。動作確認チェックリストに「9. スラッシュコマンドと権限」を追加し、実環境で全項目を確認した。
 
 ### フェーズ 7: システムプロンプトのプリセット
 

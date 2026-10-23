@@ -131,6 +131,20 @@ namespace DiscordLLMChatBotTests.ViewModels.Windows
         }
 
         [Fact]
+        public void MenuItems_ToolsAndCommandsItem_AfterLog()
+        {
+            RunOnSta(() =>
+            {
+                var vm = new MainWindowViewModel(CreateSetting());
+
+                var items = vm.MenuItems.OfType<NavigationViewItem>().ToList();
+                Assert.Equal(3, items.Count);
+                Assert.Equal(LocalizationManager.Instance["MainWindow_MenuToolsCommands"], items[2].Content?.ToString());
+                Assert.Equal(typeof(ToolsAndCommandsPage), items[2].TargetPageType);
+            });
+        }
+
+        [Fact]
         public void MenuItems_LogItem_TargetPage_IsLogPage()
         {
             RunOnSta(() =>

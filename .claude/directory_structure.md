@@ -34,6 +34,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
       MissingBotSettings.cs                 <- ボットの起動に必要で未設定の項目（トークン・モデル）
       PermissionContext.cs                  <- 権限の判定に使う、場所と使う人の情報（仕様 7.5.2）
+      SelectableItem.cs                     <- 「ツールとコマンド」画面のチェックボックスの項目・サーバーごとのまとまり・一覧の項目（仕様 7.5.3）
     Helpers/
       EnumToBooleanConverter.cs             <- テーマ切り替え用の列挙型コンバーター
       LocalizationManager.cs                <- 表示文言を解決するシングルトン（Strings.resx/.en.resx を CurrentCulture で参照）
@@ -63,12 +64,14 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BotControlViewModel.cs                <- ボット制御画面の VM（起動・停止、状態・エラー・不足している設定の表示。仕様 3.2）
       LogViewModel.cs                       <- ログ画面の VM（日付の選択、新しい順の一覧、今日のログの自動追加。仕様 4.4）
       SettingsViewModel.cs                  <- 設定 VM（テーマ・言語の切り替えと、ボット関連の設定。仕様 3.4・3.6）
+      ToolsAndCommandsViewModel.cs          <- 「ツールとコマンド」画面の VM（登録先のサーバーの選択、権限の設定。仕様 7.5.3）
     ViewModels/Windows/
       MainWindowViewModel.cs                <- ナビゲーション定義・ウィンドウ状態の保存
     Views/Pages/
       BotControlPage.xaml(.cs)              <- ボット制御画面（ホーム。アプリ起動時に最初に表示する）
       LogPage.xaml(.cs)                     <- ログ画面
       SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語、トークン・自動起動・Ollama・会話・ログの設定）
+      ToolsAndCommandsPage.xaml(.cs)        <- 「ツールとコマンド」画面（スラッシュコマンドの登録先、ツール・コマンドの権限）
     Views/Windows/
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト。閉じる前にボットを停止する（OnClosing）
     Usings.cs
@@ -101,7 +104,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       LocalizationManagerTests.cs / UiThreadTests.cs
     Models/
       AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs / ChatBotSettingsTests.cs
-      FeaturePermissionTests.cs / PermissionContextTests.cs
+      FeaturePermissionTests.cs / PermissionContextTests.cs / SelectableItemTests.cs
     Services/
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
@@ -112,8 +115,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     ViewModels/Pages/
       BotControlViewModelTests.cs / LogViewModelTests.cs / SettingsViewModelTests.cs
       SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト
+      ToolsAndCommandsViewModelTests.cs
     Views/Pages/
-      BotControlPageTests.cs / LogPageTests.cs / SettingsPageTests.cs  <- 各画面の XAML を STA スレッドで読み込むテスト
+      BotControlPageTests.cs / LogPageTests.cs / SettingsPageTests.cs / ToolsAndCommandsPageTests.cs  <- 各画面の XAML を STA スレッドで読み込むテスト
     ViewModels/Windows/
       MainWindowViewModelTests.cs
 ```

@@ -315,6 +315,18 @@ namespace DiscordLLMChatBotTests.Services
         // ── スラッシュコマンド（仕様 7.2） ─────────────────────────────────
 
         [Fact]
+        public void GetGuilds_ComesFromDiscordClient()
+        {
+            BotControlService service = CreateService();
+            _discord.Guilds.Add(new GuildInfo(1, "サーバー", Array.Empty<GuildChannelInfo>(), Array.Empty<GuildRoleInfo>()));
+            Assert.Empty(service.GetGuilds());
+
+            _discord.SetState(BotConnectionState.Running);
+
+            Assert.Equal("サーバー", Assert.Single(service.GetGuilds()).Name);
+        }
+
+        [Fact]
         public void SlashCommandReceived_EnqueuedToSlashCommandService()
         {
             CreateService();

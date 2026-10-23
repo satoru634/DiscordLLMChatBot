@@ -205,6 +205,37 @@ namespace DiscordLLMChatBotTests.Services
         }
 
         [Fact]
+        public async Task CommandChannelChanged_AfterSync_DoesNotRequestSync()
+        {
+            // 登録するコマンドが変わらない変更（チャンネル・ロール）では登録し直さない（仕様 7.2.1）
+            _discord.SetState(BotConnectionState.Running);
+            CommandRegistrationService service = CreateService();
+            await SyncAsync(service);
+            _discord.Calls.Clear();
+
+            _permissions.SetPermission(FeatureKind.Command, "reset", new FeaturePermission { IsEnabled = true, AllChannels = false });
+            await service.WhenIdleAsync();
+
+            Assert.Empty(_discord.Calls);
+        }
+
+        [Fact]
+        public async Task CommandEnabledChanged_AfterSync_RequestsSync()
+        {
+            // 定義の一覧（フェイク）が変わったことで、登録するコマンドが変わったとみなす
+            _discord.SetState(BotConnectionState.Running);
+            CommandRegistrationService service = CreateService();
+            await SyncAsync(service);
+            _discord.Calls.Clear();
+            _commands.Definitions.RemoveAt(0);
+
+            _permissions.SetPermission(FeatureKind.Command, "reset", new FeaturePermission { IsEnabled = false });
+            await service.WhenIdleAsync();
+
+            Assert.Equal(new[] { "Register:1", "Register:2" }, _discord.Calls);
+        }
+
+        [Fact]
         public async Task ToolPermissionChanged_DoesNotRequestSync()
         {
             _discord.SetState(BotConnectionState.Running);

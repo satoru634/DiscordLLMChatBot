@@ -53,6 +53,9 @@ namespace DiscordLLMChatBot.Services
         }
 
         /// <inheritdoc />
+        public IReadOnlyList<string> CommandNames => _handlers.Select(h => h.Name).ToArray();
+
+        /// <inheritdoc />
         public IReadOnlyList<SlashCommandDefinition> GetCommandDefinitions(CultureInfo culture)
         {
             ArgumentNullException.ThrowIfNull(culture);

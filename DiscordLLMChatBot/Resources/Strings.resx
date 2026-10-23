@@ -150,4 +150,30 @@
   <data name="Command_Failed" xml:space="preserve"><value>コマンドの実行に失敗しました。</value></data>
   <data name="BotLog_ModelChangedByCommand" xml:space="preserve"><value>コマンドで使用モデルを「{0}」に変更しました（変更した人: {1}）。</value></data>
   <data name="BotLog_CommandsRegistered" xml:space="preserve"><value>サーバー「{0}」にスラッシュコマンドを登録しました（{1} 個）。</value></data>
+  <data name="MainWindow_MenuToolsCommands" xml:space="preserve"><value>ツールとコマンド</value></data>
+  <data name="ToolsCommands_Title" xml:space="preserve"><value>ツールとコマンド</value></data>
+  <data name="ToolsCommands_Reload" xml:space="preserve"><value>再読み込み</value></data>
+  <data name="ToolsCommands_NotRunningTitle" xml:space="preserve"><value>ボットが稼働していません</value></data>
+  <data name="ToolsCommands_NotRunning" xml:space="preserve"><value>サーバー・チャンネル・ロールの一覧は、ボットの稼働中に表示されます。保存済みの項目は「不明」として表示します。</value></data>
+  <data name="ToolsCommands_GuildsSectionLabel" xml:space="preserve"><value>スラッシュコマンドの登録先</value></data>
+  <data name="ToolsCommands_GuildsDescription" xml:space="preserve"><value>チェックしたサーバーに、スラッシュコマンドを登録します。ボットの稼働中に変更すると、すぐに登録し直します。</value></data>
+  <data name="ToolsCommands_PermissionsSectionLabel" xml:space="preserve"><value>権限</value></data>
+  <data name="ToolsCommands_KindCommand" xml:space="preserve"><value>コマンド</value></data>
+  <data name="ToolsCommands_KindTool" xml:space="preserve"><value>ツール</value></data>
+  <data name="ToolsCommands_Enabled" xml:space="preserve"><value>有効</value></data>
+  <data name="ToolsCommands_Disabled" xml:space="preserve"><value>無効</value></data>
+  <data name="ToolsCommands_Customized" xml:space="preserve"><value>（既定から変更）</value></data>
+  <data name="ToolsCommands_SelectFeature" xml:space="preserve"><value>左の一覧から、権限を設定するツール・コマンドを選んでください。</value></data>
+  <data name="ToolsCommands_EnabledLabel" xml:space="preserve"><value>有効にする</value></data>
+  <data name="ToolsCommands_ResetPermission" xml:space="preserve"><value>既定に戻す</value></data>
+  <data name="ToolsCommands_ChannelsLabel" xml:space="preserve"><value>使えるチャンネル</value></data>
+  <data name="ToolsCommands_AllChannels" xml:space="preserve"><value>すべてのチャンネル</value></data>
+  <data name="ToolsCommands_SelectedChannels" xml:space="preserve"><value>選んだチャンネルだけ（スレッドは親チャンネルの設定に従います）</value></data>
+  <data name="ToolsCommands_RolesLabel" xml:space="preserve"><value>使えるロール</value></data>
+  <data name="ToolsCommands_RoleEveryone" xml:space="preserve"><value>すべての人</value></data>
+  <data name="ToolsCommands_RoleAdministrators" xml:space="preserve"><value>サーバーの管理者（Administrator 権限を持つ人）だけ</value></data>
+  <data name="ToolsCommands_RoleSelected" xml:space="preserve"><value>選んだロールのいずれかを持つ人だけ</value></data>
+  <data name="ToolsCommands_AllowInDm" xml:space="preserve"><value>DM で使えるようにする</value></data>
+  <data name="ToolsCommands_UnknownGroup" xml:space="preserve"><value>不明</value></data>
+  <data name="ToolsCommands_Unknown" xml:space="preserve"><value>不明（ID: {0}）</value></data>
 </root>

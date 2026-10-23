@@ -88,6 +88,9 @@ namespace DiscordLLMChatBot.Services
         private BotSettingData BotSetting => _config.Data.BotSetting;
 
         /// <inheritdoc />
+        public IReadOnlyList<GuildInfo> GetGuilds() => _discordClient.GetGuilds();
+
+        /// <inheritdoc />
         public MissingBotSettings GetMissingSettings()
         {
             MissingBotSettings missing = MissingBotSettings.None;

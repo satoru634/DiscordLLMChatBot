@@ -68,6 +68,12 @@ namespace DiscordLLMChatBot.ViewModels.Windows
                     Content = LocalizationManager.Instance["MainWindow_MenuLog"],
                     Icon = new SymbolIcon { Symbol = SymbolRegular.DocumentBulletList24 },
                     TargetPageType = typeof(Views.Pages.LogPage)
+                },
+                new NavigationViewItem()
+                {
+                    Content = LocalizationManager.Instance["MainWindow_MenuToolsCommands"],
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Toolbox24 },
+                    TargetPageType = typeof(Views.Pages.ToolsAndCommandsPage)
                 }
             };
 

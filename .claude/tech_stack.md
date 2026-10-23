@@ -111,7 +111,7 @@
 - すぐに終わらない処理（Ollama への問い合わせなど）の前には、ハンドラーが遅延応答（`DeferAsync`）を返す。`/model` は、遅延応答を実行した人だけに見える形で返し、変更したことは `FollowupAsync` で全員に知らせる。
 - `/model` の設定の変更は、コンストラクターで受け取る関数（既定は `UiThread.RunAsync`）で UI スレッドに戻して行う。設定画面（`SettingsViewModel`）はボット設定の `Model` の変更を購読していて、画面を開いたままでも表示が追従する。
 - `CommandRegistrationService.RequestSync` は、稼働中であれば、ボットが参加しているすべてのサーバーについて、選ばれたサーバーには有効なコマンド（`ISlashCommandService.GetCommandDefinitions`）を、選ばれていないサーバーには空の一覧を登録する（`IDiscordBotClient.RegisterGuildCommandsAsync`）。登録の実行中に要求された場合は、終わってから 1 回だけ登録し直す。サーバーごとの失敗はエラーログに記録して、ほかのサーバーを続ける。
-- 登録し直しのきっかけ: コマンドの権限の変更（`IPermissionService.PermissionChanged` を `CommandRegistrationService` 自身が購読）、稼働中になったとき・表示言語の切り替え（`UpdateCulture`）・登録先のサーバーの変更（`BotSettingData.CommandGuildIds`）（いずれも `BotControlService` が要求する）。
+- 登録し直しのきっかけ: コマンドの有効・無効の変更（`IPermissionService.PermissionChanged` を `CommandRegistrationService` 自身が購読し、登録するコマンドの名前が最後に登録したときから変わった場合だけ要求する。チャンネル・ロールの変更では登録し直さない）、稼働中になったとき・表示言語の切り替え（`UpdateCulture`）・登録先のサーバーの変更（`BotSettingData.CommandGuildIds`）（いずれも `BotControlService` が要求する）。
 
 ### 応答の流れの制御（`Services/ChatBotService`、仕様 2.4〜2.8）
 
@@ -159,9 +159,18 @@
 - 読み込み中に新しいログが届いた場合は、取りこぼしや重複を防ぐため、読み込み後にもう一度読み直す。また読み込みごとに通し番号を振り、日付を切り替えたときは最新の読み込みだけが一覧と読み込み中の表示を更新する。
 - ログの一覧は `ListBox`（仮想化あり）で表示する。WPF-UI の `NavigationViewContentPresenter` は、ページへの移動時に外側のスクロール（`IsDynamicScrollViewerEnabled`）をページの `ScrollViewer.CanContentScroll` と同じ値にする（Wpf.Ui 4.3.0 の IL で確認）。ログ画面は `CanContentScroll="False"` を明示して外側のスクロールを無効にし、`ListBox` 自身にスクロールさせて仮想化を効かせている。
 
+### 「ツールとコマンド」画面（`ViewModels/Pages/ToolsAndCommandsViewModel`、仕様 7.5.3）
+
+- サーバー・チャンネル・ロールの一覧は `IBotControlService.GetGuilds`（稼働中でなければ空）、コマンドの一覧は `ISlashCommandService.CommandNames`、権限は `IPermissionService` から取得する。画面を表示したとき・「再読み込み」・ボットの状態が稼働中・停止・エラーに変わったとき（`StateChanged` を UI スレッドに戻して）に作り直す。
+- チェックボックスの項目は `SelectableItem`（選択が変わるとコンストラクターで受け取った関数を呼ぶ）。保存済みで一覧にない ID は、「不明（ID: 数字）」の項目として選択済みで加え、外せば保存した設定からも消える。
+- 登録先のサーバーは、選択が変わるたびに `BotSettingData.CommandGuildIds` を新しいリストに差し替えて保存する（`BotControlService` が変更を受けて登録し直しを要求する）。
+- 権限は、編集欄の値（有効・チャンネル・ロール・DM）が変わるたびに `FeaturePermission` を組み立てて `SetPermission` する。読み込み中（`_isLoading`）は保存しない。チャンネル・ロールの ID は、編集欄に表示している選択済みの項目（「不明」を含む）から集める。
+- ラジオボタンは、`IsAllChannels` / `RoleScope` を元にした bool のプロパティにバインドし、true にされたときだけ反映する（外れたほうから届く false は無視する）。
+- 「DM で使えるか」はツールのときだけ表示する（フェーズ 6 の時点では一覧にツールはなく、フェーズ 8 で加える）。
+
 ### スレッドに関する注意
 
-- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
+- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel` / `ToolsAndCommandsViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
 - Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す。`ChatBotService.Enqueue` は内部で `Task.Run` に切り離すので、受信ハンドラーからそのまま呼んでよい。
 
 ### ViewModel の実装パターン
