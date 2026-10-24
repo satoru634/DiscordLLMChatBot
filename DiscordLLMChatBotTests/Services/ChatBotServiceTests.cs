@@ -22,10 +22,18 @@ namespace DiscordLLMChatBotTests.Services
 
         private int _settingsReadCount;
 
+        /// <summary>設定値の取得元に渡された発言（プリセットは発言の場所で決まるため。仕様 7.3.2）。</summary>
+        private readonly List<DiscordBotLib.Models.IIncomingMessage> _providedMessages = new();
+
         private ChatBotService CreateService()
         {
-            return new ChatBotService(_ollama, _history, _log, () =>
+            return new ChatBotService(_ollama, _history, _log, message =>
             {
+                lock (_providedMessages)
+                {
+                    _providedMessages.Add(message);
+                }
+
                 Interlocked.Increment(ref _settingsReadCount);
                 return _settings;
             });
@@ -41,6 +49,24 @@ namespace DiscordLLMChatBotTests.Services
             Task finished = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             Assert.Same(task, finished);
             await task;
+        }
+
+        // ── 発言ごとの設定値（仕様 7.3.2 のプリセット） ─────────────────────
+
+        [Fact]
+        public async Task SettingsProvider_ReceivesEachMessage()
+        {
+            ChatBotService service = CreateService();
+            FakeIncomingMessage first = new FakeIncomingMessage { ChannelId = 100 };
+            FakeIncomingMessage second = new FakeIncomingMessage { ChannelId = 200 };
+
+            service.Enqueue(first);
+            service.Enqueue(second);
+            await WaitAsync(service.WhenIdleAsync());
+
+            Assert.Equal(2, _providedMessages.Count);
+            Assert.Contains(first, _providedMessages);
+            Assert.Contains(second, _providedMessages);
         }
 
         // ── 生成中の履歴の消去（仕様 7.2.2 の /reset） ─────────────────────
@@ -478,7 +504,7 @@ namespace DiscordLLMChatBotTests.Services
         public async Task Enqueue_SettingsProviderThrows_LogsErrorAndContinuesWithNextMessage()
         {
             int reads = 0;
-            ChatBotService service = new ChatBotService(_ollama, _history, _log, () =>
+            ChatBotService service = new ChatBotService(_ollama, _history, _log, _ =>
                 Interlocked.Increment(ref reads) == 1 ? throw new InvalidOperationException("設定を読めません") : _settings);
             FakeIncomingMessage second = new FakeIncomingMessage { ChannelId = 100 };
 

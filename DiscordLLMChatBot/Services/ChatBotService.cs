@@ -17,7 +17,7 @@ namespace DiscordLLMChatBot.Services
         private readonly IOllamaClient _ollamaClient;
         private readonly IConversationHistoryStore _historyStore;
         private readonly IBotLogService _logService;
-        private readonly Func<ChatBotSettings> _settingsProvider;
+        private readonly Func<IIncomingMessage, ChatBotSettings> _settingsProvider;
 
         /// <summary><see cref="_tails"/> と <see cref="_cancellation"/> を保護するロック。</summary>
         private readonly object _lock = new object();
@@ -34,12 +34,12 @@ namespace DiscordLLMChatBot.Services
         /// <param name="ollamaClient">Ollama クライアント</param>
         /// <param name="historyStore">会話履歴</param>
         /// <param name="logService">ログ</param>
-        /// <param name="settingsProvider">現在の設定値を返す関数（発言の処理を始めるたびに呼ぶ）</param>
+        /// <param name="settingsProvider">発言に使う設定値を返す関数（発言の処理を始めるたびに呼ぶ。プリセットは発言の場所で決まる。仕様 7.3.2）</param>
         public ChatBotService(
             IOllamaClient ollamaClient,
             IConversationHistoryStore historyStore,
             IBotLogService logService,
-            Func<ChatBotSettings> settingsProvider)
+            Func<IIncomingMessage, ChatBotSettings> settingsProvider)
         {
             _ollamaClient = ollamaClient;
             _historyStore = historyStore;
@@ -139,7 +139,7 @@ namespace DiscordLLMChatBot.Services
                 return;
             }
 
-            ChatBotSettings settings = _settingsProvider();
+            ChatBotSettings settings = _settingsProvider(message);
             int historyMaxCount = Math.Clamp(settings.HistoryMaxCount, ConversationHistoryStore.MinMaxCount, ConversationHistoryStore.MaxMaxCount);
 
             await WriteLogSafelyAsync(BotLogKind.Received, message.Content, message.Location, author: message.AuthorDisplayName);

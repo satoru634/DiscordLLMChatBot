@@ -58,7 +58,8 @@ namespace DiscordLLMChatBotTests.Views.Pages
         {
             Setting<AppConfig> setting = new Setting<AppConfig>(Path.Combine(_tempDir, "setting.json"), onLoad: false);
             configure?.Invoke(setting.Data.BotSetting);
-            return new SettingsViewModel(setting, new FakeTokenProtector(), new FakeOllamaClient(), new FakeSnackbarService());
+            return new SettingsViewModel(setting, new FakeTokenProtector(), new FakeOllamaClient(), new FakeSnackbarService(),
+                new DiscordLLMChatBot.Services.PresetService(setting, new DiscordLLMChatBot.Services.ConversationHistoryStore(), () => System.Globalization.CultureInfo.GetCultureInfo("ja")));
         }
 
         /// <summary>論理ツリーから指定した型の要素をすべて集める。</summary>

@@ -34,6 +34,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
       MissingBotSettings.cs                 <- ボットの起動に必要で未設定の項目（トークン・モデル）
       PermissionContext.cs                  <- 権限の判定に使う、場所と使う人の情報（仕様 7.5.2）
+      PromptPreset.cs                       <- システムプロンプトのプリセット・チャンネルへの割り当て・プリセットの設定（PresetSettingData）・PresetTarget（仕様 7.3）
       SelectableItem.cs                     <- 「ツールとコマンド」画面のチェックボックスの項目・サーバーごとのまとまり・一覧の項目（仕様 7.5.3）
     Helpers/
       EnumToBooleanConverter.cs             <- テーマ切り替え用の列挙型コンバーター
@@ -49,6 +50,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       IBotLogService.cs / BotLogService.cs  <- ログの記録・読み込み・古いログの削除（JSON Lines、仕様 4 章）
       IConversationHistoryStore.cs / ConversationHistoryStore.cs  <- チャンネル単位の会話履歴（メモリ上、仕様 2.3）
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号（仕様 3.5）
+      IPresetService.cs / PresetService.cs  <- プリセットの管理・チャンネルへの割り当て・以前の設定からの移行（仕様 7.3）
       IPermissionService.cs / PermissionService.cs  <- ツールとコマンドの権限の読み書きと判定（仕様 7.5）
       ISlashCommandService.cs / SlashCommandService.cs  <- スラッシュコマンド・オートコンプリートの受け付け（権限の確認・振り分け。仕様 7.2）
       ICommandRegistrationService.cs / CommandRegistrationService.cs  <- 選んだサーバーへのコマンドの登録（仕様 7.2.1）
@@ -104,12 +106,12 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       LocalizationManagerTests.cs / UiThreadTests.cs
     Models/
       AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs / ChatBotSettingsTests.cs
-      FeaturePermissionTests.cs / PermissionContextTests.cs / SelectableItemTests.cs
+      FeaturePermissionTests.cs / PermissionContextTests.cs / SelectableItemTests.cs / PromptPresetTests.cs
     Services/
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
       BuiltInPermissionsTests.cs / PermissionEvaluatorTests.cs / PermissionServiceTests.cs
-      SlashCommandServiceTests.cs / CommandRegistrationServiceTests.cs
+      SlashCommandServiceTests.cs / CommandRegistrationServiceTests.cs / PresetServiceTests.cs
       Commands/
         ResetCommandHandlerTests.cs / ModelCommandHandlerTests.cs
     ViewModels/Pages/
