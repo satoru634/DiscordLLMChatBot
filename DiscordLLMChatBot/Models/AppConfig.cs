@@ -1,6 +1,7 @@
 ﻿using DiscordLLMChatBot.Base;
 using DiscordLLMChatBot.Services;
 using System.IO;
+using System.Text.Json.Serialization;
 using Wpf.Ui.Appearance;
 
 namespace DiscordLLMChatBot.Models
@@ -55,7 +56,7 @@ namespace DiscordLLMChatBot.Models
         /// <summary>Ollama の URL の既定値。</summary>
         public const string DefaultOllamaUrl = "http://localhost:11434";
 
-        /// <summary>システムプロンプトの既定値（日本語）。</summary>
+        /// <summary>システムプロンプトの既定値（日本語。英語は Strings.en.resx の BotSetting_DefaultSystemPrompt）。</summary>
         public const string DefaultSystemPrompt = "あなたは Discord サーバーで会話する親切なアシスタントです。簡潔に、分かりやすく答えてください。";
 
         /// <summary>
@@ -73,9 +74,13 @@ namespace DiscordLLMChatBot.Models
         [ObservableProperty]
         private string _model = string.Empty;
 
-        /// <summary>システムプロンプト（空も可。空の場合は Ollama に送らない）。</summary>
+        /// <summary>
+        /// 以前の設定項目「システムプロンプト」（仕様 3.4）。プリセット（仕様 7.3）へ移行するために読み込むだけで、移行後は null にして書き出さない。
+        /// システムプロンプトの読み書きは <see cref="IPresetService"/> を通して行う。
+        /// </summary>
         [ObservableProperty]
-        private string _systemPrompt = DefaultSystemPrompt;
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        private string? _systemPrompt;
 
         /// <summary>会話履歴の保持件数（1〜100）。</summary>
         [ObservableProperty]
@@ -124,6 +129,13 @@ namespace DiscordLLMChatBot.Models
         /// </summary>
         [ObservableProperty]
         private PermissionSettingData _permissionSetting = new PermissionSettingData();
+
+        /// <summary>
+        /// システムプロンプトのプリセット（仕様 7.3）。読み書きは <see cref="IPresetService"/> を通して行う。
+        /// プリセットがない場合（以前の設定ファイル・新規）は、<see cref="IPresetService"/> が既定のプリセットを作る。
+        /// </summary>
+        [ObservableProperty]
+        private PresetSettingData _presetSetting = new PresetSettingData();
 
         /// <summary>
         /// 初回起動時のデフォルト値を設定する。

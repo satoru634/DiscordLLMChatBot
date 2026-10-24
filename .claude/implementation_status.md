@@ -18,9 +18,9 @@
 
 ### テンプレートから引き継いだ実装済み機能
 
-- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
+- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -109,7 +109,12 @@
 
 ### フェーズ 7: システムプロンプトのプリセット
 
-- [ ] プリセットの管理（追加・編集・複製・削除、既定のプリセット、チャンネルごとの割り当て）と、既存の「システムプロンプト」設定からの移行を実装する（仕様 7.3）。
+- [x] プリセットの管理（追加・編集・複製・削除、既定のプリセット、チャンネルごとの割り当て）と、既存の「システムプロンプト」設定からの移行を実装する（仕様 7.3）。項目の制限・適用の順序（スレッドは親チャンネルの割り当てを引き継ぐ）・履歴を消去する条件・移行の手順を仕様 7.3.1〜7.3.3 に追記したうえで実装した。
+  - プリセットは `PromptPreset`、設定は `AppConfig.PresetSetting`（`PresetSettingData`）に保存する。管理と割り当ては `PresetService`（`IPresetService`）で行い、DI に登録した。
+  - 応答の処理は、発言の場所から決めたプリセットの本文をシステムプロンプトとして使う（`ChatBotService` の設定値の取得元を、発言を受け取る `Func<IIncomingMessage, ChatBotSettings>` に変えた）。
+  - 以前の設定項目 `BotSettingData.SystemPrompt` は、移行用に読み込むだけにした（移行後は null にして書き出さない）。
+  - プリセットの管理画面（タスク 7-3）ができるまでは、設定画面の「システムプロンプト（既定のプリセット）」で既定のプリセットの本文を編集する。
+  - 文言（`Preset_*`）を `Strings.resx` / `Strings.en.resx` に追加した。
 - [ ] 組み込みコマンド `/preset` を実装する（仕様 7.2.2）。
 - [ ] 設定画面にプリセットの管理を追加する。
 

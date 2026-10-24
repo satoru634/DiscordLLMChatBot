@@ -143,9 +143,11 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             Setting<AppConfig> config,
             ITokenProtector tokenProtector,
             IOllamaClient ollamaClient,
-            ISnackbarService snackbarService)
+            ISnackbarService snackbarService,
+            IPresetService presetService)
         {
             Config = config;
+            _presetService = presetService;
             _tokenProtector = tokenProtector;
             _ollamaClient = ollamaClient;
             _snackbarService = snackbarService;
@@ -153,6 +155,9 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         /// <summary>現在のボット設定。</summary>
         private BotSettingData BotSetting => Config.Data.BotSetting;
+
+        /// <summary>システムプロンプトのプリセット（「システムプロンプト」は既定のプリセットの本文を編集する。仕様 7.3.3）。</summary>
+        private readonly IPresetService _presetService;
 
         /// <summary>
         /// ページへナビゲートされたときに呼び出される。初回のみ設定値を読み込み、毎回モデル一覧を取得し直す（仕様 3.6）。
@@ -164,6 +169,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                 InitializeViewModel();
 
             SubscribeBotSetting();
+            LoadSystemPrompt();
             UpdateTokenStatus();
             if (RefreshModelsCommand.CanExecute(null))
             {
@@ -193,7 +199,6 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                 OllamaUrl = BotSetting.OllamaUrl;
                 IsOllamaUrlInvalid = !OllamaClient.TryCreateBaseAddress(OllamaUrl, out _);
                 UpdateModelList(Array.Empty<string>());
-                SystemPrompt = BotSetting.SystemPrompt;
                 HistoryMaxCount = BotSetting.HistoryMaxCount;
                 LogRetentionDays = BotSetting.LogRetentionDays;
                 AutoStart = BotSetting.AutoStart;
@@ -421,14 +426,30 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         // ── 会話・ログ ──────────────────────────────────────────────────
 
-        /// <summary>システムプロンプトが変更されたとき、保存する。</summary>
+        /// <summary>
+        /// 既定のプリセットの本文を読み込む（画面を表示するたび。/preset などで既定のプリセットが変わっていても追従する）。
+        /// </summary>
+        private void LoadSystemPrompt()
+        {
+            _isLoading = true;
+            try
+            {
+                SystemPrompt = _presetService.GetDefaultPreset().Prompt;
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+        }
+
+        /// <summary>システムプロンプトが変更されたとき、既定のプリセットの本文として保存する（仕様 7.3.3）。</summary>
         partial void OnSystemPromptChanged(string value)
         {
             if (_isLoading)
                 return;
 
-            BotSetting.SystemPrompt = value ?? string.Empty;
-            Config.Save();
+            PromptPreset preset = _presetService.GetDefaultPreset();
+            _presetService.Update(preset.Id, preset.Name, preset.Description, value ?? string.Empty);
         }
 
         /// <summary>

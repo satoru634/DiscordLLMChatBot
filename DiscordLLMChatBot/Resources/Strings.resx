@@ -103,7 +103,7 @@
   <data name="Settings_ModelRefresh" xml:space="preserve"><value>更新</value></data>
   <data name="Settings_ModelLoadFailed" xml:space="preserve"><value>モデル一覧を取得できませんでした</value></data>
   <data name="Settings_ConversationSectionLabel" xml:space="preserve"><value>会話</value></data>
-  <data name="Settings_SystemPromptLabel" xml:space="preserve"><value>システムプロンプト</value></data>
+  <data name="Settings_SystemPromptLabel" xml:space="preserve"><value>システムプロンプト（既定のプリセット）</value></data>
   <data name="Settings_SystemPromptReset" xml:space="preserve"><value>既定に戻す</value></data>
   <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>会話履歴の保持件数（1〜100）</value></data>
   <data name="Settings_LogSectionLabel" xml:space="preserve"><value>ログ</value></data>
@@ -176,4 +176,12 @@
   <data name="ToolsCommands_AllowInDm" xml:space="preserve"><value>DM で使えるようにする</value></data>
   <data name="ToolsCommands_UnknownGroup" xml:space="preserve"><value>不明</value></data>
   <data name="ToolsCommands_Unknown" xml:space="preserve"><value>不明（ID: {0}）</value></data>
+  <data name="Preset_DefaultName" xml:space="preserve"><value>標準</value></data>
+  <data name="Preset_CopyName" xml:space="preserve"><value>{0} のコピー</value></data>
+  <data name="Preset_ErrorNameEmpty" xml:space="preserve"><value>プリセットの名前を入力してください。</value></data>
+  <data name="Preset_ErrorNameTooLong" xml:space="preserve"><value>プリセットの名前は {0} 文字以内にしてください。</value></data>
+  <data name="Preset_ErrorNameDuplicate" xml:space="preserve"><value>「{0}」という名前のプリセットはすでにあります。</value></data>
+  <data name="Preset_ErrorDescriptionTooLong" xml:space="preserve"><value>プリセットの説明は {0} 文字以内にしてください。</value></data>
+  <data name="Preset_ErrorDeleteDefault" xml:space="preserve"><value>既定のプリセットは削除できません。</value></data>
+  <data name="Preset_ErrorNotFound" xml:space="preserve"><value>プリセットが見つかりません（ID: {0}）。</value></data>
 </root>

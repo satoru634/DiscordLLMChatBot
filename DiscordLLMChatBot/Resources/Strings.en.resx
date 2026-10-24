@@ -103,7 +103,7 @@
   <data name="Settings_ModelRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="Settings_ModelLoadFailed" xml:space="preserve"><value>Could not get the model list</value></data>
   <data name="Settings_ConversationSectionLabel" xml:space="preserve"><value>Conversation</value></data>
-  <data name="Settings_SystemPromptLabel" xml:space="preserve"><value>System prompt</value></data>
+  <data name="Settings_SystemPromptLabel" xml:space="preserve"><value>System prompt (default preset)</value></data>
   <data name="Settings_SystemPromptReset" xml:space="preserve"><value>Reset to default</value></data>
   <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>Conversation history size (1-100)</value></data>
   <data name="Settings_LogSectionLabel" xml:space="preserve"><value>Log</value></data>
@@ -176,4 +176,12 @@
   <data name="ToolsCommands_AllowInDm" xml:space="preserve"><value>Allow in DMs</value></data>
   <data name="ToolsCommands_UnknownGroup" xml:space="preserve"><value>Unknown</value></data>
   <data name="ToolsCommands_Unknown" xml:space="preserve"><value>Unknown (ID: {0})</value></data>
+  <data name="Preset_DefaultName" xml:space="preserve"><value>Standard</value></data>
+  <data name="Preset_CopyName" xml:space="preserve"><value>Copy of {0}</value></data>
+  <data name="Preset_ErrorNameEmpty" xml:space="preserve"><value>Enter a name for the preset.</value></data>
+  <data name="Preset_ErrorNameTooLong" xml:space="preserve"><value>The preset name must be {0} characters or fewer.</value></data>
+  <data name="Preset_ErrorNameDuplicate" xml:space="preserve"><value>A preset named "{0}" already exists.</value></data>
+  <data name="Preset_ErrorDescriptionTooLong" xml:space="preserve"><value>The preset description must be {0} characters or fewer.</value></data>
+  <data name="Preset_ErrorDeleteDefault" xml:space="preserve"><value>The default preset cannot be deleted.</value></data>
+  <data name="Preset_ErrorNotFound" xml:space="preserve"><value>The preset was not found (ID: {0}).</value></data>
 </root>

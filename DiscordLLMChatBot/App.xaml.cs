@@ -55,6 +55,12 @@ namespace DiscordLLMChatBot
                 // Discord ボットトークンの暗号化・復号（DPAPI。仕様 3.5）
                 services.AddSingleton<ITokenProtector, TokenProtector>();
 
+                // システムプロンプトのプリセットの管理と、チャンネルへの割り当て（仕様 7.3）
+                services.AddSingleton<IPresetService>(sp => new PresetService(
+                    setting,
+                    sp.GetRequiredService<IConversationHistoryStore>(),
+                    () => LocalizationManager.Instance.CurrentCulture));
+
                 // ツールとコマンドの権限の読み書きと判定（仕様 7.5）
                 services.AddSingleton<IPermissionService, PermissionService>();
 
@@ -69,7 +75,10 @@ namespace DiscordLLMChatBot
                     sp.GetRequiredService<IOllamaClient>(),
                     sp.GetRequiredService<IConversationHistoryStore>(),
                     sp.GetRequiredService<IBotLogService>(),
-                    () => ChatBotSettings.From(setting.Data.BotSetting, LocalizationManager.Instance.CurrentCulture)));
+                    message => ChatBotSettings.From(
+                        setting.Data.BotSetting,
+                        sp.GetRequiredService<IPresetService>().Resolve(PresetTarget.From(message)).Prompt,
+                        LocalizationManager.Instance.CurrentCulture)));
 
                 // 組み込みのスラッシュコマンド（仕様 7.2.2）。登録の順に並べる
                 services.AddSingleton<ISlashCommandHandler>(sp => new ResetCommandHandler(sp.GetRequiredService<IConversationHistoryStore>()));

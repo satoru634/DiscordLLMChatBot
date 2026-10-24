@@ -30,7 +30,8 @@ namespace DiscordLLMChatBotTests.Models
             Assert.Equal(string.Empty, data.EncryptedDiscordToken);
             Assert.Equal("http://localhost:11434", data.OllamaUrl);
             Assert.Equal(string.Empty, data.Model);
-            Assert.Equal("あなたは Discord サーバーで会話する親切なアシスタントです。簡潔に、分かりやすく答えてください。", data.SystemPrompt);
+            // 以前の設定項目のシステムプロンプトは、移行用に読み込むだけ（既定は null。仕様 7.3.3）
+            Assert.Null(data.SystemPrompt);
             Assert.Equal(20, data.HistoryMaxCount);
             Assert.Equal(30, data.LogRetentionDays);
             Assert.False(data.AutoStart);
@@ -152,6 +153,17 @@ namespace DiscordLLMChatBotTests.Models
         }
 
         [Fact]
+        public void Save_NullSystemPrompt_IsNotWritten()
+        {
+            string path = Path.Combine(_tempDir, "setting.json");
+            Setting<AppConfig> setting = new Setting<AppConfig>(path, onLoad: false);
+
+            setting.Save();
+
+            Assert.DoesNotContain("SystemPrompt", File.ReadAllText(path));
+        }
+
+        [Fact]
         public void Load_PartialBotSetting_FillsMissingWithDefaults()
         {
             string path = Path.Combine(_tempDir, "partial.json");
@@ -161,7 +173,7 @@ namespace DiscordLLMChatBotTests.Models
 
             Assert.Equal("qwen3:8b", bot.Model);
             Assert.Equal(BotSettingData.DefaultOllamaUrl, bot.OllamaUrl);
-            Assert.Equal(BotSettingData.DefaultSystemPrompt, bot.SystemPrompt);
+            Assert.Null(bot.SystemPrompt);
             Assert.Equal(20, bot.HistoryMaxCount);
         }
     }
