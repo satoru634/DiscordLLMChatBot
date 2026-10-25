@@ -104,11 +104,12 @@
 
 ### スラッシュコマンド（`Services/SlashCommandService`・`Services/CommandRegistrationService`・`Services/Commands/`、仕様 7.2）
 
-- コマンド 1 つは `ISlashCommandHandler`（名前・登録する定義・実行・オートコンプリートの候補）として実装し、`Services/Commands/` に置く（`ResetCommandHandler` / `ModelCommandHandler`）。DI に `ISlashCommandHandler` として登録した順が、登録の順になる。新しいコマンドを追加するときは、ハンドラーを作って DI に登録し、権限の既定値を `BuiltInPermissions` に加える。
+- コマンド 1 つは `ISlashCommandHandler`（名前・登録する定義・実行・オートコンプリートの候補）として実装し、`Services/Commands/` に置く（`ResetCommandHandler` / `PresetCommandHandler` / `ModelCommandHandler`）。DI に `ISlashCommandHandler` として登録した順が、登録の順になる。新しいコマンドを追加するときは、ハンドラーを作って DI に登録し、権限の既定値を `BuiltInPermissions` に加える。
 - `SlashCommandService` は、受け付けたコマンドをスレッドプールで、受信のログ（本文は `/model name:xxx` の形）→ 権限の確認（`IPermissionService`、`PermissionContext.From`）→ ハンドラーの実行、の順に処理する。権限がない・無効・不明なコマンドには「権限がありません」、ハンドラーの想定外の例外には「コマンドの実行に失敗しました。」を、実行した人だけに見えるメッセージで返す。ハンドラーは権限の確認・受信のログ・想定外のエラーの応答を扱わなくてよい。
 - オートコンプリートは、権限がある場合だけハンドラーに候補を問い合わせ、2 秒（`DefaultAutocompleteTimeout`）以内に用意できなければ候補なしで応答する。入力のたびに届くため、失敗してもログには記録しない。
 - `CancelAll` / `WhenIdleAsync` で、実行中のコマンドを中断して終わるのを待てる。`BotControlService.StopAsync` が、応答の処理とあわせて呼ぶ。
 - すぐに終わらない処理（Ollama への問い合わせなど）の前には、ハンドラーが遅延応答（`DeferAsync`）を返す。`/model` は、遅延応答を実行した人だけに見える形で返し、変更したことは `FollowupAsync` で全員に知らせる。
+- `/preset` は、プリセットの読み書きが手元で終わるため遅延応答を返さない。切り替えは `IPresetService.Assign` / `Unassign` で行い（会話履歴の消去もそこで行われる）、既定のプリセットを選んだ場合は割り当てを解除する（スレッドで親チャンネルに割り当てがある場合は、既定のプリセットを割り当てる）。
 - `/model` の設定の変更は、コンストラクターで受け取る関数（既定は `UiThread.RunAsync`）で UI スレッドに戻して行う。設定画面（`SettingsViewModel`）はボット設定の `Model` の変更を購読していて、画面を開いたままでも表示が追従する。
 - `CommandRegistrationService.RequestSync` は、稼働中であれば、ボットが参加しているすべてのサーバーについて、選ばれたサーバーには有効なコマンド（`ISlashCommandService.GetCommandDefinitions`）を、選ばれていないサーバーには空の一覧を登録する（`IDiscordBotClient.RegisterGuildCommandsAsync`）。登録の実行中に要求された場合は、終わってから 1 回だけ登録し直す。サーバーごとの失敗はエラーログに記録して、ほかのサーバーを続ける。
 - 登録し直しのきっかけ: コマンドの有効・無効の変更（`IPermissionService.PermissionChanged` を `CommandRegistrationService` 自身が購読し、登録するコマンドの名前が最後に登録したときから変わった場合だけ要求する。チャンネル・ロールの変更では登録し直さない）、稼働中になったとき・表示言語の切り替え（`UpdateCulture`）・登録先のサーバーの変更（`BotSettingData.CommandGuildIds`）（いずれも `BotControlService` が要求する）。
