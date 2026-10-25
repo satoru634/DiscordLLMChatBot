@@ -57,6 +57,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       Commands/
         ISlashCommandHandler.cs             <- スラッシュコマンド 1 つの定義と処理
         ResetCommandHandler.cs              <- /reset（会話履歴の消去。仕様 7.2.2）
+        PresetCommandHandler.cs             <- /preset（チャンネルのプリセットの表示・切り替え。仕様 7.2.2）
         ModelCommandHandler.cs              <- /model（使用モデルの表示・変更。仕様 7.2.2）
       PermissionEvaluator.cs                <- 権限の判定の手順（仕様 7.5.2）
       BuiltInPermissions.cs                 <- 組み込みのツール・コマンドの名前と権限の既定値（仕様 7.5.1）
@@ -113,7 +114,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BuiltInPermissionsTests.cs / PermissionEvaluatorTests.cs / PermissionServiceTests.cs
       SlashCommandServiceTests.cs / CommandRegistrationServiceTests.cs / PresetServiceTests.cs
       Commands/
-        ResetCommandHandlerTests.cs / ModelCommandHandlerTests.cs
+        ResetCommandHandlerTests.cs / PresetCommandHandlerTests.cs / ModelCommandHandlerTests.cs
     ViewModels/Pages/
       BotControlViewModelTests.cs / LogViewModelTests.cs / SettingsViewModelTests.cs
       SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト

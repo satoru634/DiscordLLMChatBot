@@ -184,4 +184,18 @@
   <data name="Preset_ErrorDescriptionTooLong" xml:space="preserve"><value>The preset description must be {0} characters or fewer.</value></data>
   <data name="Preset_ErrorDeleteDefault" xml:space="preserve"><value>The default preset cannot be deleted.</value></data>
   <data name="Preset_ErrorNotFound" xml:space="preserve"><value>The preset was not found (ID: {0}).</value></data>
+  <data name="Command_Preset_Description" xml:space="preserve"><value>Shows or switches the preset (system prompt) of this channel</value></data>
+  <data name="Command_Preset_NameDescription" xml:space="preserve"><value>Preset to switch to (omit to show the current preset and the list)</value></data>
+  <data name="Command_Preset_Current" xml:space="preserve"><value>Preset of this channel: {0} ({1})</value></data>
+  <data name="Command_Preset_SourceChannel" xml:space="preserve"><value>assigned to this channel</value></data>
+  <data name="Command_Preset_SourceParent" xml:space="preserve"><value>assigned to the parent channel</value></data>
+  <data name="Command_Preset_SourceDefault" xml:space="preserve"><value>default</value></data>
+  <data name="Command_Preset_Available" xml:space="preserve"><value>Available presets:</value></data>
+  <data name="Command_Preset_DefaultMark" xml:space="preserve"><value> (default)</value></data>
+  <data name="Command_Preset_CurrentMark" xml:space="preserve"><value> (in use)</value></data>
+  <data name="Command_Preset_NotFound" xml:space="preserve"><value>The preset "{0}" was not found.</value></data>
+  <data name="Command_Preset_AlreadyInUse" xml:space="preserve"><value>This channel is already using the preset "{0}".</value></data>
+  <data name="Command_Preset_Changed" xml:space="preserve"><value>Switched the preset of this channel to "{0}". The conversation history was cleared.</value></data>
+  <data name="Command_Preset_ChangedAnnouncement" xml:space="preserve"><value>The preset of this channel has been switched to "{0}" (changed by {1}). The conversation history was cleared.</value></data>
+  <data name="BotLog_PresetChangedByCommand" xml:space="preserve"><value>Switched the preset of a channel to "{0}" with a command (changed by {1}).</value></data>
 </root>

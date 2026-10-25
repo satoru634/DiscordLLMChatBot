@@ -82,6 +82,9 @@ namespace DiscordLLMChatBot
 
                 // 組み込みのスラッシュコマンド（仕様 7.2.2）。登録の順に並べる
                 services.AddSingleton<ISlashCommandHandler>(sp => new ResetCommandHandler(sp.GetRequiredService<IConversationHistoryStore>()));
+                services.AddSingleton<ISlashCommandHandler>(sp => new PresetCommandHandler(
+                    sp.GetRequiredService<IPresetService>(),
+                    sp.GetRequiredService<IBotLogService>()));
                 services.AddSingleton<ISlashCommandHandler>(sp => new ModelCommandHandler(
                     sp.GetRequiredService<IOllamaClient>(),
                     setting,

@@ -184,4 +184,18 @@
   <data name="Preset_ErrorDescriptionTooLong" xml:space="preserve"><value>プリセットの説明は {0} 文字以内にしてください。</value></data>
   <data name="Preset_ErrorDeleteDefault" xml:space="preserve"><value>既定のプリセットは削除できません。</value></data>
   <data name="Preset_ErrorNotFound" xml:space="preserve"><value>プリセットが見つかりません（ID: {0}）。</value></data>
+  <data name="Command_Preset_Description" xml:space="preserve"><value>このチャンネルのプリセット（システムプロンプト）を表示・切り替えます</value></data>
+  <data name="Command_Preset_NameDescription" xml:space="preserve"><value>切り替え先のプリセット名（省略すると、使用中のプリセットと一覧を表示します）</value></data>
+  <data name="Command_Preset_Current" xml:space="preserve"><value>このチャンネルのプリセット: {0}（{1}）</value></data>
+  <data name="Command_Preset_SourceChannel" xml:space="preserve"><value>このチャンネルに割り当て</value></data>
+  <data name="Command_Preset_SourceParent" xml:space="preserve"><value>親チャンネルの割り当て</value></data>
+  <data name="Command_Preset_SourceDefault" xml:space="preserve"><value>既定</value></data>
+  <data name="Command_Preset_Available" xml:space="preserve"><value>選べるプリセット:</value></data>
+  <data name="Command_Preset_DefaultMark" xml:space="preserve"><value>（既定）</value></data>
+  <data name="Command_Preset_CurrentMark" xml:space="preserve"><value>（使用中）</value></data>
+  <data name="Command_Preset_NotFound" xml:space="preserve"><value>プリセット「{0}」が見つかりません。</value></data>
+  <data name="Command_Preset_AlreadyInUse" xml:space="preserve"><value>このチャンネルでは、すでにプリセット「{0}」を使っています。</value></data>
+  <data name="Command_Preset_Changed" xml:space="preserve"><value>このチャンネルのプリセットを「{0}」に切り替えました。会話履歴は消去しました。</value></data>
+  <data name="Command_Preset_ChangedAnnouncement" xml:space="preserve"><value>このチャンネルのプリセットが「{0}」に切り替わりました（変更した人: {1}）。会話履歴は消去されました。</value></data>
+  <data name="BotLog_PresetChangedByCommand" xml:space="preserve"><value>コマンドでチャンネルのプリセットを「{0}」に切り替えました（変更した人: {1}）。</value></data>
 </root>
