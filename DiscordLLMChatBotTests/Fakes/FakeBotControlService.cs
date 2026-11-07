@@ -88,6 +88,11 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public IReadOnlyList<GuildInfo> GetGuilds() => State == BotConnectionState.Running ? Guilds.ToArray() : Array.Empty<GuildInfo>();
 
+        public event EventHandler? GuildsChanged;
+
+        /// <summary>サーバーの一覧の変化を発生させる。</summary>
+        public void RaiseGuildsChanged() => GuildsChanged?.Invoke(this, EventArgs.Empty);
+
         /// <summary>状態を変更し、StateChanged を発生させる。</summary>
         public void SetState(BotConnectionState newState, Exception? error = null)
         {

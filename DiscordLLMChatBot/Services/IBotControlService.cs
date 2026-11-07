@@ -66,5 +66,10 @@ namespace DiscordLLMChatBot.Services
         /// ボットが参加しているサーバー（チャンネル・ロールを含む）の一覧を返す。稼働中でない場合は空の一覧を返す（仕様 7.5.3）。
         /// </summary>
         IReadOnlyList<GuildInfo> GetGuilds();
+
+        /// <summary>
+        /// 稼働中に、<see cref="GetGuilds"/> が返すサーバーの一覧が変わったときに発生する（Discord.Net のスレッドから発生する。仕様 7.2.1）。
+        /// </summary>
+        event EventHandler? GuildsChanged;
     }
 }

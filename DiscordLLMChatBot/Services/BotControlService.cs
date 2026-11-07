@@ -35,6 +35,9 @@ namespace DiscordLLMChatBot.Services
         /// <inheritdoc />
         public event EventHandler<BotConnectionStateChangedEventArgs>? StateChanged;
 
+        /// <inheritdoc />
+        public event EventHandler? GuildsChanged;
+
         /// <summary>
         /// 依存するサービスと、現在の表示言語の取得元を指定して初期化する。
         /// </summary>
@@ -72,6 +75,7 @@ namespace DiscordLLMChatBot.Services
             _discordClient.MessageReceived += OnMessageReceived;
             _discordClient.SlashCommandReceived += OnSlashCommandReceived;
             _discordClient.AutocompleteReceived += OnAutocompleteReceived;
+            _discordClient.GuildsChanged += OnGuildsChanged;
             SubscribeBotSetting();
         }
 
@@ -303,6 +307,16 @@ namespace DiscordLLMChatBot.Services
         private void OnSlashCommandReceived(object? sender, SlashCommandEventArgs e)
         {
             _slashCommandService.Enqueue(e.Command);
+        }
+
+        /// <summary>
+        /// サーバーの一覧が変わったら（接続直後にサーバーの情報が届いた、サーバーに参加した・外れた、名前が変わった）、
+        /// スラッシュコマンドを登録し直し、購読者に伝える（仕様 7.2.1）。
+        /// </summary>
+        private void OnGuildsChanged(object? sender, EventArgs e)
+        {
+            _commandRegistration.RequestSync();
+            GuildsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>

@@ -121,6 +121,25 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         }
 
         [Fact]
+        public async Task GuildsChanged_ReloadsOnUiThread()
+        {
+            // 接続直後はサーバーの情報が遅れて届くため、届いた時点で一覧を作り直す
+            _botControl.SetState(BotConnectionState.Running);
+            List<GuildInfo> guilds = _botControl.Guilds.ToList();
+            _botControl.Guilds.Clear();
+            ToolsAndCommandsViewModel vm = CreateViewModel(dispatchImmediately: false);
+            await vm.OnNavigatedToAsync();
+            Assert.Empty(vm.CommandGuilds);
+
+            _botControl.Guilds.AddRange(guilds);
+            _botControl.RaiseGuildsChanged();
+            Action dispatched = Assert.Single(_dispatched);
+            dispatched();
+
+            Assert.Equal(2, vm.CommandGuilds.Count);
+        }
+
+        [Fact]
         public void StateChangedToConnecting_DoesNotReload()
         {
             CreateViewModel(dispatchImmediately: false);

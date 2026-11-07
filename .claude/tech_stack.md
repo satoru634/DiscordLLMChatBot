@@ -140,7 +140,7 @@
 - `GetMissingSettings` で、起動に必要な設定（トークン・モデル）のうち未設定のものを返す。保存されているトークンを復号できない場合も、トークンが未設定として扱う（仕様 3.5）。起動ボタンの有効・無効と、不足している設定の表示に使う。
 - `StartAsync` は、不足している設定の確認とトークンの復号（復号できなければシステムログに記録）→ 表示言語の反映 → Ollama の URL の検証と反映 → `IDiscordBotClient.StartAsync` の順に行う。ログインの失敗は、状態が `Error` になったときにエラーログに記録する（二重に記録しないよう、`StartAsync` 自体は記録せずに例外を投げる）。
 - `StopAsync` は、`IChatBotService.CancelAll` と `ISlashCommandService.CancelAll` → 両方の `WhenIdleAsync` → `IDiscordBotClient.StopAsync` の順に行う（応答の生成中の処理・実行中のコマンドを中断してから切断する）。
-- Discord の受信イベントのうち、発言は `IChatBotService.Enqueue` に、スラッシュコマンド・オートコンプリートは `ISlashCommandService` に渡す。稼働中になったとき（再接続を含む）・`UpdateCulture`・`BotSettingData.CommandGuildIds` の変更時に、`ICommandRegistrationService.RequestSync` を呼ぶ。
+- Discord の受信イベントのうち、発言は `IChatBotService.Enqueue` に、スラッシュコマンド・オートコンプリートは `ISlashCommandService` に渡す。稼働中になったとき（再接続を含む）・サーバーの一覧が変わったとき（`IDiscordBotClient.GuildsChanged`。接続直後にサーバーの情報が届いたときなど）・`UpdateCulture`・`BotSettingData.CommandGuildIds` の変更時に、`ICommandRegistrationService.RequestSync` を呼ぶ。`GuildsChanged` は `IBotControlService.GuildsChanged` として画面にも転送する。
 - `RunStartupAsync` は、保持期間を過ぎたログの削除（削除した件数をシステムログに記録）と、自動起動が有効な場合の起動を行う。必要な設定がなければ起動せず、その旨をシステムログに記録する。例外は外に出さない。
 - 状態の変化（接続・再接続・回復しない切断・停止）は、その時点の表示言語でシステムログ（回復しない切断はエラーログ）に記録する（仕様 4.1）。
 - Ollama の URL は、起動時に加えて、設定（`BotSettingData.OllamaUrl`）が変更されたときにも反映する（正しい URL の場合のみ）。設定ファイルの再読み込みで `BotSettingData` が差し替わった場合に備え、`StartAsync` / `RunStartupAsync` の入り口で購読し直す。
@@ -172,7 +172,7 @@
 
 ### 「ツールとコマンド」画面（`ViewModels/Pages/ToolsAndCommandsViewModel`、仕様 7.5.3）
 
-- サーバー・チャンネル・ロールの一覧は `IBotControlService.GetGuilds`（稼働中でなければ空）、コマンドの一覧は `ISlashCommandService.CommandNames`、権限は `IPermissionService` から取得する。画面を表示したとき・「再読み込み」・ボットの状態が稼働中・停止・エラーに変わったとき（`StateChanged` を UI スレッドに戻して）に作り直す。
+- サーバー・チャンネル・ロールの一覧は `IBotControlService.GetGuilds`（稼働中でなければ空）、コマンドの一覧は `ISlashCommandService.CommandNames`、権限は `IPermissionService` から取得する。画面を表示したとき・「再読み込み」・ボットの状態が稼働中・停止・エラーに変わったとき・サーバーの一覧が変わったとき（`StateChanged` / `GuildsChanged` を UI スレッドに戻して）に作り直す。
 - チェックボックスの項目は `SelectableItem`（選択が変わるとコンストラクターで受け取った関数を呼ぶ）。保存済みで一覧にない ID は、「不明（ID: 数字）」の項目として選択済みで加え、外せば保存した設定からも消える。
 - 登録先のサーバーは、選択が変わるたびに `BotSettingData.CommandGuildIds` を新しいリストに差し替えて保存する（`BotControlService` が変更を受けて登録し直しを要求する）。
 - 権限は、編集欄の値（有効・チャンネル・ロール・DM）が変わるたびに `FeaturePermission` を組み立てて `SetPermission` する。読み込み中（`_isLoading`）は保存しない。チャンネル・ロールの ID は、編集欄に表示している選択済みの項目（「不明」を含む）から集める。

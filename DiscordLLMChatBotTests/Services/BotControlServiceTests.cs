@@ -350,6 +350,19 @@ namespace DiscordLLMChatBotTests.Services
         }
 
         [Fact]
+        public void GuildsChanged_RequestsCommandSyncAndIsForwarded()
+        {
+            BotControlService service = CreateService();
+            int forwarded = 0;
+            service.GuildsChanged += (_, _) => forwarded++;
+
+            _discord.RaiseGuildsChanged();
+
+            Assert.Equal(1, _registration.SyncRequests);
+            Assert.Equal(1, forwarded);
+        }
+
+        [Fact]
         public void Running_RequestsCommandSync()
         {
             CreateService();
