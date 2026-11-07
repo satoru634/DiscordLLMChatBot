@@ -31,6 +31,8 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public event EventHandler<AutocompleteEventArgs>? AutocompleteReceived;
 
+        public event EventHandler? GuildsChanged;
+
         /// <summary>GetGuilds が返すサーバーの一覧。</summary>
         public List<GuildInfo> Guilds { get; } = new List<GuildInfo>();
 
@@ -109,6 +111,12 @@ namespace DiscordLLMChatBotTests.Fakes
         public void RaiseAutocomplete(IAutocompleteContext request)
         {
             AutocompleteReceived?.Invoke(this, new AutocompleteEventArgs(request));
+        }
+
+        /// <summary>サーバーの一覧の変化を発生させる。</summary>
+        public void RaiseGuildsChanged()
+        {
+            GuildsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>応答対象の発言の受信を発生させる。</summary>

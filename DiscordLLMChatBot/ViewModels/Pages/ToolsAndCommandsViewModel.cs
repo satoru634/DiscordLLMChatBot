@@ -142,6 +142,9 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                     _dispatch(Reload);
                 }
             };
+
+            // 接続直後にサーバーの情報が届いたときや、サーバーに参加した・外れたときも作り直す（仕様 7.5.3）
+            _botControl.GuildsChanged += (_, _) => _dispatch(Reload);
         }
 
         /// <summary>画面を表示するたびに、サーバーの一覧と権限を読み直す（仕様 7.5.3）。</summary>
