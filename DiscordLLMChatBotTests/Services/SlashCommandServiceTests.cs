@@ -258,6 +258,7 @@ namespace DiscordLLMChatBotTests.Services
 
             Assert.Equal(new[] { "a" }, request.RespondedChoices!.Select(c => c.Value));
             Assert.Empty(_log.Entries);
+            Assert.Equal(new[] { Japanese }, _model.AutocompleteCultures);
         }
 
         [Fact]

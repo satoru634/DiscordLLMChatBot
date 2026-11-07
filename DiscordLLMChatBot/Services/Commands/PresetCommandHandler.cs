@@ -44,7 +44,8 @@ namespace DiscordLLMChatBot.Services.Commands
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            string? name = context.Options.TryGetValue(NameOption, out object? value) ? (value as string)?.Trim() : null;
+            // 省略した場合と、「一覧を表示する」選択肢を選んだ場合は、一覧を表示する（仕様 7.2.2）
+            string? name = CommandChoices.GetName(context.Options, NameOption);
             PresetTarget target = PresetTarget.From(context);
 
             // プリセットの読み書きは手元で終わるため、遅延応答は返さない
@@ -86,7 +87,8 @@ namespace DiscordLLMChatBot.Services.Commands
         }
 
         /// <inheritdoc />
-        public Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(IAutocompleteContext context, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(
+            IAutocompleteContext context, CultureInfo culture, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(context);
             if (context.OptionName != NameOption)
@@ -95,12 +97,18 @@ namespace DiscordLLMChatBot.Services.Commands
             }
 
             string input = context.CurrentValue?.Trim() ?? string.Empty;
-            IReadOnlyList<AutocompleteChoice> choices = _presetService.GetPresets()
+            List<AutocompleteChoice> choices = new List<AutocompleteChoice>();
+            if (input.Length == 0)
+            {
+                // 空欄のときは、名前を省略して実行するための選択肢を先頭に置く（Enter で先頭の候補が選ばれるため。仕様 7.2.2）
+                choices.Add(new AutocompleteChoice(Strings.Get("Command_Preset_ShowListChoice", culture), CommandChoices.ShowListValue));
+            }
+
+            choices.AddRange(_presetService.GetPresets()
                 .Where(p => p.Name.Contains(input, StringComparison.OrdinalIgnoreCase))
-                .Take(MaxAutocompleteChoices)
-                .Select(p => new AutocompleteChoice(string.IsNullOrEmpty(p.Description) ? p.Name : $"{p.Name} - {p.Description}", p.Name))
-                .ToArray();
-            return Task.FromResult(choices);
+                .Take(MaxAutocompleteChoices - choices.Count)
+                .Select(p => new AutocompleteChoice(string.IsNullOrEmpty(p.Description) ? p.Name : $"{p.Name} - {p.Description}", p.Name)));
+            return Task.FromResult<IReadOnlyList<AutocompleteChoice>>(choices);
         }
 
         /// <summary>

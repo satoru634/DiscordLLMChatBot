@@ -25,7 +25,6 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         private readonly FakeTokenProtector _tokenProtector = new FakeTokenProtector();
         private readonly FakeOllamaClient _ollama = new FakeOllamaClient();
         private readonly FakeSnackbarService _snackbar = new FakeSnackbarService();
-        private readonly PresetService _presets;
         private readonly CultureInfo _originalCulture;
 
         public SettingsViewModelBotSettingsTests()
@@ -34,7 +33,6 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Directory.CreateDirectory(_tempDir);
             _settingPath = Path.Combine(_tempDir, "setting.json");
             _setting = new Setting<AppConfig>(_settingPath, onLoad: false);
-            _presets = new PresetService(_setting, new ConversationHistoryStore(), () => LocalizationManager.Instance.CurrentCulture);
             _originalCulture = LocalizationManager.Instance.CurrentCulture;
             LocalizationManager.Instance.CurrentCulture = new CultureInfo("ja");
         }
@@ -60,7 +58,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         /// <summary>ViewModel を作り、画面を表示したときの処理（モデル一覧の取得を含む）が終わるまで待つ。</summary>
         private async Task<SettingsViewModel> CreateAndNavigateAsync()
         {
-            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar, _presets);
+            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar);
             await vm.OnNavigatedToAsync();
             if (vm.RefreshModelsCommand.ExecutionTask is Task task)
             {
@@ -132,7 +130,6 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         {
             Bot.OllamaUrl = "http://192.168.0.10:11434";
             Bot.Model = "gemma3:12b";
-            Bot.SystemPrompt = "関西弁で答えて";
             Bot.HistoryMaxCount = 8;
             Bot.LogRetentionDays = 90;
             Bot.AutoStart = true;
@@ -142,7 +139,6 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Assert.Equal("http://192.168.0.10:11434", vm.OllamaUrl);
             Assert.False(vm.IsOllamaUrlInvalid);
             Assert.Equal("gemma3:12b", vm.SelectedModel);
-            Assert.Equal("関西弁で答えて", vm.SystemPrompt);
             Assert.Equal(8, vm.HistoryMaxCount);
             Assert.Equal(90, vm.LogRetentionDays);
             Assert.True(vm.AutoStart);
@@ -152,9 +148,6 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         public async Task OnNavigatedToAsync_DoesNotSaveWhileLoading()
         {
             Bot.Model = "gemma3:12b";
-            // 既定のプリセットを作る（移行による保存）のは画面の読み込みとは別のため、先に済ませておく
-            _presets.GetDefaultPreset();
-            File.Delete(_settingPath);
 
             await CreateAndNavigateAsync();
 
@@ -164,7 +157,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         [Fact]
         public void Range_ExposesSpecificationLimits()
         {
-            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar, _presets);
+            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar);
 
             Assert.Equal((1, 100), (vm.HistoryMaxCountMinimum, vm.HistoryMaxCountMaximum));
             Assert.Equal((1, 365), (vm.LogRetentionDaysMinimum, vm.LogRetentionDaysMaximum));
@@ -399,7 +392,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         {
             TaskCompletionSource<IReadOnlyList<OllamaModelInfo>> pending = new TaskCompletionSource<IReadOnlyList<OllamaModelInfo>>();
             _ollama.OnGetModels = _ => pending.Task;
-            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar, _presets);
+            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar);
 
             await vm.OnNavigatedToAsync();
 
@@ -411,72 +404,6 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
 
             Assert.False(vm.IsLoadingModels);
             Assert.True(vm.RefreshModelsCommand.CanExecute(null));
-        }
-
-        // ── システムプロンプト（既定のプリセットの本文。仕様 7.3.3） ─────────
-
-        /// <summary>設定ファイルに保存された、既定のプリセットの本文。</summary>
-        private string SavedDefaultPrompt
-        {
-            get
-            {
-                PresetSettingData data = new Setting<AppConfig>(_settingPath).Data.PresetSetting;
-                return data.Presets.Single(p => p.Id == data.DefaultPresetId).Prompt;
-            }
-        }
-
-        [Fact]
-        public async Task SystemPrompt_Changed_SavedToDefaultPreset()
-        {
-            SettingsViewModel vm = await CreateAndNavigateAsync();
-
-            vm.SystemPrompt = string.Empty;
-
-            Assert.Equal(string.Empty, SavedDefaultPrompt);
-            Assert.Equal(string.Empty, _presets.GetDefaultPreset().Prompt);
-        }
-
-        [Fact]
-        public async Task SystemPrompt_ShowsDefaultPresetPrompt_ReloadedOnNavigation()
-        {
-            PromptPreset other = _presets.Add("関西弁", null, "関西弁で答えて");
-            SettingsViewModel vm = await CreateAndNavigateAsync();
-            Assert.Equal(BotSettingData.DefaultSystemPrompt, vm.SystemPrompt);
-
-            _presets.SetDefault(other.Id);
-            await vm.OnNavigatedToAsync();
-
-            Assert.Equal("関西弁で答えて", vm.SystemPrompt);
-        }
-
-        [Fact]
-        public async Task SystemPrompt_Changed_KeepsPresetNameAndDescription()
-        {
-            PromptPreset preset = _presets.Add("関西弁", "説明", "関西弁で答えて");
-            _presets.SetDefault(preset.Id);
-            SettingsViewModel vm = await CreateAndNavigateAsync();
-
-            vm.SystemPrompt = "標準語で答えて";
-
-            PromptPreset saved = _presets.GetDefaultPreset();
-            Assert.Equal(("関西弁", "説明", "標準語で答えて"), (saved.Name, saved.Description, saved.Prompt));
-        }
-
-        [Fact]
-        public async Task ResetSystemPrompt_UsesCurrentLanguageDefault()
-        {
-            SettingsViewModel vm = await CreateAndNavigateAsync();
-            vm.SystemPrompt = "変更済み";
-
-            LocalizationManager.Instance.CurrentCulture = new CultureInfo("en");
-            vm.ResetSystemPromptCommand.Execute(null);
-
-            Assert.Equal("You are a friendly assistant chatting on a Discord server. Answer concisely and clearly.", SavedDefaultPrompt);
-
-            LocalizationManager.Instance.CurrentCulture = new CultureInfo("ja");
-            vm.ResetSystemPromptCommand.Execute(null);
-
-            Assert.Equal(BotSettingData.DefaultSystemPrompt, SavedDefaultPrompt);
         }
 
         // ── 数値の丸め ─────────────────────────────────────────────────────

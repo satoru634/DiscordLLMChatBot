@@ -55,7 +55,7 @@ namespace DiscordLLMChatBot.Services
         /// <exception cref="KeyNotFoundException">プリセットが見つからない場合</exception>
         void Delete(string id);
 
-        /// <summary>既定のプリセットを変える（会話履歴は消去しない）。</summary>
+        /// <summary>既定のプリセットを変える。自身に割り当てがあるチャンネル以外の会話履歴を消去する（仕様 7.3.2）。</summary>
         /// <exception cref="KeyNotFoundException">プリセットが見つからない場合</exception>
         void SetDefault(string id);
 

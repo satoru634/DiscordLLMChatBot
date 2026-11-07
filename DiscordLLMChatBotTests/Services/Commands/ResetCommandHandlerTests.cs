@@ -67,7 +67,7 @@ namespace DiscordLLMChatBotTests.Services.Commands
         public async Task Autocomplete_ReturnsEmpty()
         {
             IReadOnlyList<DiscordBotLib.Models.AutocompleteChoice> choices = await new ResetCommandHandler(_history)
-                .GetAutocompleteChoicesAsync(new FakeAutocompleteContext { CommandName = "reset" }, TestContext.Current.CancellationToken);
+                .GetAutocompleteChoicesAsync(new FakeAutocompleteContext { CommandName = "reset" }, Japanese, TestContext.Current.CancellationToken);
 
             Assert.Empty(choices);
         }

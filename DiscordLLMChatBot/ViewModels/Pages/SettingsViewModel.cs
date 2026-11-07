@@ -114,10 +114,6 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         // ── 会話・ログ ──────────────────────────────────────────────────
 
-        /// <summary>システムプロンプト。</summary>
-        [ObservableProperty]
-        private string _systemPrompt = string.Empty;
-
         /// <summary>会話履歴の保持件数（NumberBox の値が double のため double で持ち、保存時に整数へ丸める）。</summary>
         [ObservableProperty]
         private double _historyMaxCount = ConversationHistoryStore.DefaultMaxCount;
@@ -143,11 +139,9 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             Setting<AppConfig> config,
             ITokenProtector tokenProtector,
             IOllamaClient ollamaClient,
-            ISnackbarService snackbarService,
-            IPresetService presetService)
+            ISnackbarService snackbarService)
         {
             Config = config;
-            _presetService = presetService;
             _tokenProtector = tokenProtector;
             _ollamaClient = ollamaClient;
             _snackbarService = snackbarService;
@@ -155,9 +149,6 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         /// <summary>現在のボット設定。</summary>
         private BotSettingData BotSetting => Config.Data.BotSetting;
-
-        /// <summary>システムプロンプトのプリセット（「システムプロンプト」は既定のプリセットの本文を編集する。仕様 7.3.3）。</summary>
-        private readonly IPresetService _presetService;
 
         /// <summary>
         /// ページへナビゲートされたときに呼び出される。初回のみ設定値を読み込み、毎回モデル一覧を取得し直す（仕様 3.6）。
@@ -169,7 +160,6 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                 InitializeViewModel();
 
             SubscribeBotSetting();
-            LoadSystemPrompt();
             UpdateTokenStatus();
             if (RefreshModelsCommand.CanExecute(null))
             {
@@ -425,41 +415,6 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         }
 
         // ── 会話・ログ ──────────────────────────────────────────────────
-
-        /// <summary>
-        /// 既定のプリセットの本文を読み込む（画面を表示するたび。/preset などで既定のプリセットが変わっていても追従する）。
-        /// </summary>
-        private void LoadSystemPrompt()
-        {
-            _isLoading = true;
-            try
-            {
-                SystemPrompt = _presetService.GetDefaultPreset().Prompt;
-            }
-            finally
-            {
-                _isLoading = false;
-            }
-        }
-
-        /// <summary>システムプロンプトが変更されたとき、既定のプリセットの本文として保存する（仕様 7.3.3）。</summary>
-        partial void OnSystemPromptChanged(string value)
-        {
-            if (_isLoading)
-                return;
-
-            PromptPreset preset = _presetService.GetDefaultPreset();
-            _presetService.Update(preset.Id, preset.Name, preset.Description, value ?? string.Empty);
-        }
-
-        /// <summary>
-        /// システムプロンプトを、現在の表示言語の既定値に戻す（仕様 3.4）。
-        /// </summary>
-        [RelayCommand]
-        private void ResetSystemPrompt()
-        {
-            SystemPrompt = LocalizationManager.Instance["BotSetting_DefaultSystemPrompt"];
-        }
 
         /// <summary>会話履歴の保持件数が変更されたとき、範囲内の整数に丸めて保存する。</summary>
         partial void OnHistoryMaxCountChanged(double value)

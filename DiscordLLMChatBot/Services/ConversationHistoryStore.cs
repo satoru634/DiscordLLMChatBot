@@ -114,6 +114,20 @@ namespace DiscordLLMChatBot.Services
             }
         }
 
+        /// <inheritdoc />
+        public void ClearAllExcept(IReadOnlyCollection<ulong> keepChannelIds)
+        {
+            ArgumentNullException.ThrowIfNull(keepChannelIds);
+            lock (_lock)
+            {
+                foreach (ulong channelId in _histories.Keys.Where(id => !keepChannelIds.Contains(id)).ToArray())
+                {
+                    _histories.Remove(channelId);
+                    _clearedAt[channelId] = ++_clearCounter;
+                }
+            }
+        }
+
         /// <summary>
         /// 履歴の版を返す（ロックの中で呼ぶこと）。チャンネルの消去・全体の消去のうち、新しいほうの通し番号。
         /// </summary>

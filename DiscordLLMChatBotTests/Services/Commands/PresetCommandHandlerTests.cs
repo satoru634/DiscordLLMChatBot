@@ -94,6 +94,29 @@ namespace DiscordLLMChatBotTests.Services.Commands
         }
 
         [Fact]
+        public async Task ShowListChoice_ShowsListLikeNoName()
+        {
+            AddHistory(Channel);
+            FakeSlashCommandContext context = Command(CommandChoices.ShowListValue);
+
+            await ExecuteAsync(context);
+
+            Assert.StartsWith("Respond:ephemeral:このチャンネルのプリセット: 標準（既定）\n選べるプリセット:", Assert.Single(context.Calls));
+            Assert.Empty(_presets.GetAssignments());
+            Assert.Equal(2, _history.GetHistory(Channel, 20).Count);
+        }
+
+        [Fact]
+        public async Task Autocomplete_EmptyInput_English_ShowListChoiceFirst()
+        {
+            IReadOnlyList<AutocompleteChoice> choices = await CreateHandler().GetAutocompleteChoicesAsync(
+                new FakeAutocompleteContext { OptionName = "name" }, English, TestContext.Current.CancellationToken);
+
+            Assert.Equal("(Show the current preset and the list)", choices[0].Name);
+            Assert.Equal(CommandChoices.ShowListValue, choices[0].Value);
+        }
+
+        [Fact]
         public async Task NoName_AssignedToChannel()
         {
             _presets.Assign(PresetTarget.Channel(Channel), _kansai.Id, "");
@@ -246,7 +269,7 @@ namespace DiscordLLMChatBotTests.Services.Commands
 
             IReadOnlyList<AutocompleteChoice> choices = await CreateHandler().GetAutocompleteChoicesAsync(
                 new FakeAutocompleteContext { CommandName = "preset", OptionName = "name", CurrentValue = "POL" },
-                TestContext.Current.CancellationToken);
+                Japanese, TestContext.Current.CancellationToken);
 
             Assert.Equal(new[] { "Polite", "polite2 - 丁寧" }, choices.Select(c => c.Name));
             Assert.Equal(new[] { "Polite", "polite2" }, choices.Select(c => c.Value));
@@ -261,17 +284,20 @@ namespace DiscordLLMChatBotTests.Services.Commands
             }
 
             IReadOnlyList<AutocompleteChoice> choices = await CreateHandler().GetAutocompleteChoicesAsync(
-                new FakeAutocompleteContext { OptionName = "name" }, TestContext.Current.CancellationToken);
+                new FakeAutocompleteContext { OptionName = "name" }, Japanese, TestContext.Current.CancellationToken);
 
+            // 先頭は「一覧を表示する」選択肢、残りの 24 件がプリセット（合わせて 25 件まで）
             Assert.Equal(25, choices.Count);
-            Assert.Equal(new[] { "標準", "関西弁 - 関西弁で話します", "p00" }, choices.Take(3).Select(c => c.Name));
+            Assert.Equal(new AutocompleteChoice("（使用中のプリセットと一覧を表示）", CommandChoices.ShowListValue), choices[0]);
+            Assert.Equal(new[] { "標準", "関西弁 - 関西弁で話します", "p00" }, choices.Skip(1).Take(3).Select(c => c.Name));
+            Assert.Equal("p21", choices[^1].Name);
         }
 
         [Fact]
         public async Task Autocomplete_OtherOption_Empty()
         {
             Assert.Empty(await CreateHandler().GetAutocompleteChoicesAsync(
-                new FakeAutocompleteContext { OptionName = "other" }, TestContext.Current.CancellationToken));
+                new FakeAutocompleteContext { OptionName = "other" }, Japanese, TestContext.Current.CancellationToken));
         }
 
         [Fact]

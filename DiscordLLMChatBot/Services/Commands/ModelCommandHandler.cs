@@ -58,7 +58,8 @@ namespace DiscordLLMChatBot.Services.Commands
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            string? name = context.Options.TryGetValue(NameOption, out object? value) ? (value as string)?.Trim() : null;
+            // 省略した場合と、「一覧を表示する」選択肢を選んだ場合は、一覧を表示する（仕様 7.2.2）
+            string? name = CommandChoices.GetName(context.Options, NameOption);
 
             // モデル一覧の取得に時間がかかることがあるため、先に遅延応答を返す（仕様 7.2.4）。
             // 変更の結果は実行した人だけに返し、変更したことは別に全員へ知らせる
@@ -99,7 +100,8 @@ namespace DiscordLLMChatBot.Services.Commands
         }
 
         /// <inheritdoc />
-        public async Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(IAutocompleteContext context, CancellationToken cancellationToken)
+        public async Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(
+            IAutocompleteContext context, CultureInfo culture, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(context);
             if (context.OptionName != NameOption)
@@ -107,16 +109,23 @@ namespace DiscordLLMChatBot.Services.Commands
                 return Array.Empty<AutocompleteChoice>();
             }
 
-            IReadOnlyList<OllamaModelInfo> models = await _ollamaClient.GetModelsAsync(cancellationToken);
             string input = context.CurrentValue?.Trim() ?? string.Empty;
-            return models
+            List<AutocompleteChoice> choices = new List<AutocompleteChoice>();
+            if (input.Length == 0)
+            {
+                // 空欄のときは、名前を省略して実行するための選択肢を先頭に置く（Enter で先頭の候補が選ばれるため。仕様 7.2.2）
+                choices.Add(new AutocompleteChoice(Strings.Get("Command_Model_ShowListChoice", culture), CommandChoices.ShowListValue));
+            }
+
+            IReadOnlyList<OllamaModelInfo> models = await _ollamaClient.GetModelsAsync(cancellationToken);
+            choices.AddRange(models
                 .Select(m => m.Name)
                 .Where(n => n.Contains(input, StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
-                .Take(MaxAutocompleteChoices)
-                .Select(n => new AutocompleteChoice(n, n))
-                .ToArray();
+                .Take(MaxAutocompleteChoices - choices.Count)
+                .Select(n => new AutocompleteChoice(n, n)));
+            return choices;
         }
 
         /// <summary>

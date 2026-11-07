@@ -110,6 +110,27 @@ namespace DiscordLLMChatBotTests.Services.Commands
         }
 
         [Fact]
+        public async Task ShowListChoice_ShowsListLikeNoName()
+        {
+            FakeSlashCommandContext context = Command(CommandChoices.ShowListValue);
+
+            await ExecuteAsync(context);
+
+            Assert.StartsWith("Respond:ephemeral:使用中のモデル: gemma3:12b\n選べるモデル:", context.Calls[1]);
+            Assert.Equal("gemma3:12b", _config.Data.BotSetting.Model);
+        }
+
+        [Fact]
+        public async Task Autocomplete_EmptyInput_English_ShowListChoiceFirst()
+        {
+            IReadOnlyList<AutocompleteChoice> choices = await CreateHandler().GetAutocompleteChoicesAsync(
+                new FakeAutocompleteContext { OptionName = "name", CurrentValue = "  " }, English, TestContext.Current.CancellationToken);
+
+            Assert.Equal("(Show the current model and the list)", choices[0].Name);
+            Assert.Equal(new[] { "gemma3:12b", "llama3.2:3b", "qwen3:8b" }, choices.Skip(1).Select(c => c.Name));
+        }
+
+        [Fact]
         public async Task NoName_EmptyString_ShowsList()
         {
             FakeSlashCommandContext context = Command("  ");
@@ -263,7 +284,7 @@ namespace DiscordLLMChatBotTests.Services.Commands
 
             IReadOnlyList<AutocompleteChoice> choices = await CreateHandler().GetAutocompleteChoicesAsync(
                 new FakeAutocompleteContext { CommandName = "model", OptionName = "name", CurrentValue = "GEMMA" },
-                TestContext.Current.CancellationToken);
+                Japanese, TestContext.Current.CancellationToken);
 
             Assert.Equal(new[] { "Gemma3:4b", "gemma3:12b" }, choices.Select(c => c.Name));
             Assert.Equal(choices.Select(c => c.Name), choices.Select(c => c.Value));
@@ -275,17 +296,20 @@ namespace DiscordLLMChatBotTests.Services.Commands
             SetModels(Enumerable.Range(0, 30).Select(i => $"model{i:00}").ToArray());
 
             IReadOnlyList<AutocompleteChoice> choices = await CreateHandler().GetAutocompleteChoicesAsync(
-                new FakeAutocompleteContext { OptionName = "name", CurrentValue = "" }, TestContext.Current.CancellationToken);
+                new FakeAutocompleteContext { OptionName = "name", CurrentValue = "" }, Japanese, TestContext.Current.CancellationToken);
 
+            // 先頭は「一覧を表示する」選択肢、残りの 24 件がモデル（合わせて 25 件まで）
             Assert.Equal(25, choices.Count);
-            Assert.Equal("model00", choices[0].Name);
+            Assert.Equal(new AutocompleteChoice("（使用中のモデルと一覧を表示）", CommandChoices.ShowListValue), choices[0]);
+            Assert.Equal("model00", choices[1].Name);
+            Assert.Equal("model23", choices[^1].Name);
         }
 
         [Fact]
         public async Task Autocomplete_OtherOption_Empty()
         {
             IReadOnlyList<AutocompleteChoice> choices = await CreateHandler().GetAutocompleteChoicesAsync(
-                new FakeAutocompleteContext { OptionName = "other" }, TestContext.Current.CancellationToken);
+                new FakeAutocompleteContext { OptionName = "other" }, Japanese, TestContext.Current.CancellationToken);
 
             Assert.Empty(choices);
         }

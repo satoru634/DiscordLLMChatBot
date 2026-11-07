@@ -61,7 +61,7 @@
 - アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ファイルのあるフォルダー直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。設定ファイル・ログの保存先は `Common/AppPaths` に集約していて、いずれも `AppContext.BaseDirectory` 基準のため、起動時の作業フォルダーには左右されない（相対パスや `Path.GetFullPath` で保存先を決めないこと）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。`Save` はロックで 1 つずつ書き込むため、UI スレッド以外から呼んでも書き込みが重ならない。
 - `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）、システムプロンプトのプリセット `PresetSetting`（`PresetSettingData`、仕様 7.3）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、以前の設定項目のシステムプロンプト（`SystemPrompt`。プリセットへの移行用に読み込むだけで、移行後は null にして書き出さない）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）、スラッシュコマンドの登録先のサーバーの ID（`CommandGuildIds`。変更時は新しいリストに差し替えて変更を通知する）。
 - 既定値はフィールドの初期値で設定しているため、以前の設定ファイルに項目がない場合も既定値で読み込まれる。値の範囲チェックは設定画面で行い、`BotSettingData` 自体は値を保持するだけにしている。
-- WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `INavigationService` をシングルトン登録し、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
+- WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `IContentDialogService` / `INavigationService` をシングルトン登録し（`IContentDialogService` の表示先は `MainWindow` の `RootContentDialog`）、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
 - ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPresetService` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatBotService` / `ISlashCommandHandler`（組み込みコマンドごと） / `ISlashCommandService` / `ICommandRegistrationService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, IPresetService.Resolve(PresetTarget.From(発言)).Prompt, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数を渡す。
 - 起動時は `ApplicationHostService.StartAsync` が、表示言語の適用 → 言語切り替えの購読（`IBotControlService.UpdateCulture` を呼ぶ）→ メインウィンドウの表示 → `IBotControlService.RunStartupAsync`（古いログの削除・自動起動）の順に行う。
@@ -106,6 +106,7 @@
 
 - コマンド 1 つは `ISlashCommandHandler`（名前・登録する定義・実行・オートコンプリートの候補）として実装し、`Services/Commands/` に置く（`ResetCommandHandler` / `PresetCommandHandler` / `ModelCommandHandler`）。DI に `ISlashCommandHandler` として登録した順が、登録の順になる。新しいコマンドを追加するときは、ハンドラーを作って DI に登録し、権限の既定値を `BuiltInPermissions` に加える。
 - `SlashCommandService` は、受け付けたコマンドをスレッドプールで、受信のログ（本文は `/model name:xxx` の形）→ 権限の確認（`IPermissionService`、`PermissionContext.From`）→ ハンドラーの実行、の順に処理する。権限がない・無効・不明なコマンドには「権限がありません」、ハンドラーの想定外の例外には「コマンドの実行に失敗しました。」を、実行した人だけに見えるメッセージで返す。ハンドラーは権限の確認・受信のログ・想定外のエラーの応答を扱わなくてよい。
+- `/preset`・`/model` の `name` が空欄のときは、候補の先頭に「一覧を表示する」選択肢（値は `CommandChoices.ShowListValue`。プリセット名・モデル名と重ならない 51 文字以上の文字列）を置き、`CommandChoices.GetName` でこの値を「省略」として扱う。Discord はコマンドを選ぶと候補を開き、Enter で先頭の候補を選ぶため、省略して実行するにはこの選択肢が必要（実環境で確認）。オートコンプリートのハンドラーには、候補の表示名の言語（GUI の表示言語）を渡す。
 - オートコンプリートは、権限がある場合だけハンドラーに候補を問い合わせ、2 秒（`DefaultAutocompleteTimeout`）以内に用意できなければ候補なしで応答する。入力のたびに届くため、失敗してもログには記録しない。
 - `CancelAll` / `WhenIdleAsync` で、実行中のコマンドを中断して終わるのを待てる。`BotControlService.StopAsync` が、応答の処理とあわせて呼ぶ。
 - すぐに終わらない処理（Ollama への問い合わせなど）の前には、ハンドラーが遅延応答（`DeferAsync`）を返す。`/model` は、遅延応答を実行した人だけに見える形で返し、変更したことは `FollowupAsync` で全員に知らせる。
@@ -120,9 +121,9 @@
 - `IPresetService` を DI にシングルトン登録している。設定の読み書きと保存は 1 つのロックで保護し、返す値は複製する（変えても設定は変わらない）。変更はその場で保存し、`PresetsChanged` を発生させる。
 - 呼び出しのたびに、足りない項目の補完・以前の設定からの移行（プリセットがなければ、`BotSettingData.SystemPrompt` か表示言語の既定の文から、既定のプリセット「標準」/「Standard」を作る）・既定のプリセットの補正を行い、補ったときは保存する（仕様 7.3.3）。
 - 使うプリセット（`Resolve(PresetTarget)`）は、DM なら既定 → チャンネル（スレッド）の割り当て → 親チャンネルの割り当て → 既定、の順に決める。割り当て先のプリセットがない割り当ては無視する（仕様 7.3.2）。
-- 割り当て・解除・削除で、そのチャンネルで使うプリセットが変わった場合は、そのチャンネルの会話履歴を消去する（`IConversationHistoryStore.Clear`）。既定の変更・本文の編集では消去しない。
+- 割り当て・解除・削除で、そのチャンネルで使うプリセットが変わった場合は、そのチャンネルの会話履歴を消去する（`IConversationHistoryStore.Clear`）。既定を変えた場合は、自身に有効な割り当てがあるチャンネル以外の会話履歴を消去する（`IConversationHistoryStore.ClearAllExcept`。前のプリセットでの会話が残っていると、モデルがその口調を引き継ぐため）。本文の編集では消去しない。
 - 名前・説明の検証（`ValidateName` / `ValidateDescription`）は、問題があれば理由を GUI の表示言語で返す。`Add` / `Update` は同じ検証に通らなければ `ArgumentException` を投げる。名前の重なりは大文字・小文字を区別しない。
-- 設定画面の「システムプロンプト」は、既定のプリセットの本文を読み書きする（プリセットの管理画面ができるまでの暫定。画面を表示するたびに読み直す）。
+- 本文の編集は「プリセット」画面で行う（設定画面の「システムプロンプト」は廃止した）。
 
 ### 応答の流れの制御（`Services/ChatBotService`、仕様 2.4〜2.8）
 
@@ -179,9 +180,16 @@
 - ラジオボタンは、`IsAllChannels` / `RoleScope` を元にした bool のプロパティにバインドし、true にされたときだけ反映する（外れたほうから届く false は無視する）。
 - 「DM で使えるか」はツールのときだけ表示する（フェーズ 6 の時点では一覧にツールはなく、フェーズ 8 で加える）。
 
+### 「プリセット」画面（`ViewModels/Pages/PresetsViewModel`、仕様 7.3.4）
+
+- 一覧（`PresetListItem`）・割り当て（`PresetAssignmentItem`）・編集欄（`EditName` / `EditDescription` / `EditPrompt`）を持つ。画面を表示するたびに作り直し、選んでいたプリセットがなければ既定のプリセットを選ぶ。
+- 編集欄は変更のたびに `IPresetService.Update` で保存する。名前・説明が `ValidateName` / `ValidateDescription` を通らない間は、エラー（`NameError` / `DescriptionError`）を表示し、その項目は保存済みの値を渡す（本文は常に保存する）。読み込み中（`_isLoading`）は保存しない。
+- 削除は、コンストラクターで受け取る確認の関数（タイトル・本文 → 「削除」なら true）で確かめてから行う。DI では `IContentDialogService.ShowSimpleDialogAsync` を使う関数を渡し、テストでは記録して結果を返す関数を渡す。
+- `IPresetService.PresetsChanged` は、この画面からの変更中（`_isApplying`）は無視し、それ以外（`/preset` での割り当てなど、ほかのスレッドから）は UI スレッドに戻して反映する。プリセットの増減があれば一覧を作り直し、なければ表示（名前・既定・割り当ての数・割り当ての一覧）だけを更新して、編集中の入力欄は変えない。
+
 ### スレッドに関する注意
 
-- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel` / `ToolsAndCommandsViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
+- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel` / `PresetsViewModel` / `ToolsAndCommandsViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
 - Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す。`ChatBotService.Enqueue` は内部で `Task.Run` に切り離すので、受信ハンドラーからそのまま呼んでよい。
 
 ### ViewModel の実装パターン

@@ -49,5 +49,11 @@ namespace DiscordLLMChatBot.Services
         /// すべてのチャンネルの会話履歴を消去する。
         /// </summary>
         void ClearAll();
+
+        /// <summary>
+        /// 指定したチャンネル以外の、すべてのチャンネルの会話履歴を消去する（既定のプリセットを変えたとき。仕様 7.3.2）。
+        /// </summary>
+        /// <param name="keepChannelIds">履歴を残すチャンネルの ID</param>
+        void ClearAllExcept(IReadOnlyCollection<ulong> keepChannelIds);
     }
 }

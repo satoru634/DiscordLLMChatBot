@@ -30,8 +30,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             => new Setting<AppConfig>(Path.Combine(_tempDir, "setting.json"), onLoad: false);
 
         private static SettingsViewModel CreateViewModel(Setting<AppConfig> setting)
-            => new SettingsViewModel(setting, new FakeTokenProtector(), new FakeOllamaClient(), new FakeSnackbarService(),
-                new DiscordLLMChatBot.Services.PresetService(setting, new DiscordLLMChatBot.Services.ConversationHistoryStore(), () => CultureInfo.GetCultureInfo("ja")));
+            => new SettingsViewModel(setting, new FakeTokenProtector(), new FakeOllamaClient(), new FakeSnackbarService());
 
         // ── コンストラクター ───────────────────────────────────────────────────
 

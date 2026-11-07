@@ -32,6 +32,7 @@ namespace DiscordLLMChatBot.Views.Windows
             INavigationViewPageProvider navigationViewPageProvider,
             INavigationService navigationService,
             ISnackbarService snackbarService,
+            IContentDialogService contentDialogService,
             IBotControlService botControl
         )
         {
@@ -49,6 +50,9 @@ namespace DiscordLLMChatBot.Views.Windows
 
             // スナックバー通知サービスにスナックバープレゼンターを設定する
             snackbarService.SetSnackbarPresenter(SnackbarPresenter);
+
+            // ダイアログの表示先を設定する（プリセットの削除の確認など）
+            contentDialogService.SetDialogHost(RootContentDialog);
         }
 
         #region INavigationWindow methods

@@ -35,7 +35,8 @@ namespace DiscordLLMChatBot.Services.Commands
         }
 
         /// <inheritdoc />
-        public Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(IAutocompleteContext context, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(
+            IAutocompleteContext context, CultureInfo culture, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<AutocompleteChoice>>(Array.Empty<AutocompleteChoice>());
     }
 }

@@ -103,8 +103,6 @@
   <data name="Settings_ModelRefresh" xml:space="preserve"><value>更新</value></data>
   <data name="Settings_ModelLoadFailed" xml:space="preserve"><value>モデル一覧を取得できませんでした</value></data>
   <data name="Settings_ConversationSectionLabel" xml:space="preserve"><value>会話</value></data>
-  <data name="Settings_SystemPromptLabel" xml:space="preserve"><value>システムプロンプト（既定のプリセット）</value></data>
-  <data name="Settings_SystemPromptReset" xml:space="preserve"><value>既定に戻す</value></data>
   <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>会話履歴の保持件数（1〜100）</value></data>
   <data name="Settings_LogSectionLabel" xml:space="preserve"><value>ログ</value></data>
   <data name="Settings_LogRetentionDaysLabel" xml:space="preserve"><value>ログの保持日数（1〜365）</value></data>
@@ -198,4 +196,30 @@
   <data name="Command_Preset_Changed" xml:space="preserve"><value>このチャンネルのプリセットを「{0}」に切り替えました。会話履歴は消去しました。</value></data>
   <data name="Command_Preset_ChangedAnnouncement" xml:space="preserve"><value>このチャンネルのプリセットが「{0}」に切り替わりました（変更した人: {1}）。会話履歴は消去されました。</value></data>
   <data name="BotLog_PresetChangedByCommand" xml:space="preserve"><value>コマンドでチャンネルのプリセットを「{0}」に切り替えました（変更した人: {1}）。</value></data>
+  <data name="MainWindow_MenuPresets" xml:space="preserve"><value>プリセット</value></data>
+  <data name="Preset_NewName" xml:space="preserve"><value>新しいプリセット</value></data>
+  <data name="Presets_Title" xml:space="preserve"><value>プリセット</value></data>
+  <data name="Presets_Description" xml:space="preserve"><value>システムプロンプト（ボットの役割・口調などの指示）を、プリセットとして名前を付けて管理します。既定のプリセットはすべてのチャンネルと DM で使われます。チャンネルごとのプリセットは、Discord の /preset で切り替えます。</value></data>
+  <data name="Presets_Add" xml:space="preserve"><value>追加</value></data>
+  <data name="Presets_Duplicate" xml:space="preserve"><value>複製</value></data>
+  <data name="Presets_SetDefault" xml:space="preserve"><value>既定にする</value></data>
+  <data name="Presets_Delete" xml:space="preserve"><value>削除</value></data>
+  <data name="Presets_DefaultBadge" xml:space="preserve"><value>既定</value></data>
+  <data name="Presets_AssignmentCount" xml:space="preserve"><value>{0} チャンネルで使用中</value></data>
+  <data name="Presets_NameLabel" xml:space="preserve"><value>名前</value></data>
+  <data name="Presets_DescriptionLabel" xml:space="preserve"><value>説明</value></data>
+  <data name="Presets_PromptLabel" xml:space="preserve"><value>システムプロンプト</value></data>
+  <data name="Presets_InsertDefaultPrompt" xml:space="preserve"><value>既定の文を入れる</value></data>
+  <data name="Presets_PromptHint" xml:space="preserve"><value>空にすると、システムプロンプトを送りません。変更は、次に処理を始める発言から反映されます。</value></data>
+  <data name="Presets_AssignmentsSectionLabel" xml:space="preserve"><value>チャンネルへの割り当て</value></data>
+  <data name="Presets_NoAssignments" xml:space="preserve"><value>チャンネルに割り当てているプリセットはありません（すべてのチャンネルで既定のプリセットを使っています）。</value></data>
+  <data name="Presets_Unassign" xml:space="preserve"><value>解除</value></data>
+  <data name="Presets_UnknownLocation" xml:space="preserve"><value>（場所不明: ID {0}）</value></data>
+  <data name="Presets_DeleteConfirmTitle" xml:space="preserve"><value>プリセットの削除</value></data>
+  <data name="Presets_DeleteConfirmMessage" xml:space="preserve"><value>プリセット「{0}」を削除しますか？</value></data>
+  <data name="Presets_DeleteConfirmAssigned" xml:space="preserve"><value>このプリセットを使っている {0} 個のチャンネルは既定のプリセットに戻り、会話履歴が消去されます。</value></data>
+  <data name="Presets_DeleteConfirmButton" xml:space="preserve"><value>削除</value></data>
+  <data name="Presets_Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="Command_Preset_ShowListChoice" xml:space="preserve"><value>（使用中のプリセットと一覧を表示）</value></data>
+  <data name="Command_Model_ShowListChoice" xml:space="preserve"><value>（使用中のモデルと一覧を表示）</value></data>
 </root>

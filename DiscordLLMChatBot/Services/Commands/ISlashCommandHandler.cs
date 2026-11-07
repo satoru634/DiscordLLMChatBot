@@ -30,7 +30,9 @@ namespace DiscordLLMChatBot.Services.Commands
         /// オートコンプリートの候補を返す。候補がない引数の場合は空の一覧を返す。
         /// </summary>
         /// <param name="context">オートコンプリートの問い合わせ</param>
+        /// <param name="culture">候補の表示名の言語（GUI の表示言語）</param>
         /// <param name="cancellationToken">応答の期限（Discord の 3 秒の期限より短い）・ボットの停止で取り消される</param>
-        Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(IAutocompleteContext context, CancellationToken cancellationToken);
+        Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(
+            IAutocompleteContext context, CultureInfo culture, CancellationToken cancellationToken);
     }
 }
