@@ -1,0 +1,240 @@
+<Page
+    x:Class="DiscordLLMChatBot.Views.Pages.PresetsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:DiscordLLMChatBot.Helpers"
+    xmlns:local="clr-namespace:DiscordLLMChatBot.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:DiscordLLMChatBot.Models"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="PresetsPage"
+    d:DataContext="{d:DesignInstance local:PresetsPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="900"
+    d:DesignWidth="1000"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- カードの見た目（設定画面と同じ） -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <!-- 見出し -->
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <!-- 入力欄の下のエラー -->
+        <Style x:Key="ErrorText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16,8,16,16">
+
+            <!-- タイトルと説明 -->
+            <TextBlock
+                Margin="0,0,0,4"
+                FontSize="20"
+                FontWeight="SemiBold"
+                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_Title]}" />
+            <TextBlock
+                Margin="0,0,0,12"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_Description]}"
+                TextWrapping="Wrap" />
+
+            <!-- 一覧の操作 -->
+            <WrapPanel Margin="0,0,0,8">
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding ViewModel.AddCommand}"
+                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_Add]}"
+                    Icon="{ui:SymbolIcon Add24}" />
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding ViewModel.DuplicateCommand}"
+                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_Duplicate]}"
+                    Icon="{ui:SymbolIcon Copy24}" />
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding ViewModel.SetDefaultCommand}"
+                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_SetDefault]}"
+                    Icon="{ui:SymbolIcon Star24}" />
+                <ui:Button
+                    Command="{Binding ViewModel.DeleteCommand}"
+                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_Delete]}"
+                    Icon="{ui:SymbolIcon Delete24}" />
+            </WrapPanel>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- プリセットの一覧 -->
+                <Border
+                    Grid.Column="0"
+                    Margin="0,0,8,4"
+                    Padding="4"
+                    VerticalAlignment="Top"
+                    Style="{StaticResource Card}">
+                    <ListBox ItemsSource="{Binding ViewModel.Presets}" SelectedItem="{Binding ViewModel.SelectedPreset, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:PresetListItem}">
+                                <StackPanel Margin="0,2,0,2">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <Border
+                                            Margin="8,0,0,0"
+                                            Padding="6,0,6,0"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                            CornerRadius="4"
+                                            Visibility="{Binding IsDefault, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_DefaultBadge]}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding Description}"
+                                        TextTrimming="CharacterEllipsis"
+                                        Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding AssignmentText}"
+                                        Visibility="{Binding HasAssignments, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+
+                <!-- 編集欄 -->
+                <Border
+                    Grid.Column="1"
+                    VerticalAlignment="Top"
+                    Style="{StaticResource Card}"
+                    Visibility="{Binding ViewModel.HasSelectedPreset, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock
+                            Margin="0,0,0,4"
+                            FontWeight="Medium"
+                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_NameLabel]}" />
+                        <ui:TextBox MaxLength="{Binding ViewModel.MaxNameLength, Mode=OneTime}" Text="{Binding ViewModel.EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock
+                            Style="{StaticResource ErrorText}"
+                            Text="{Binding ViewModel.NameError}"
+                            Visibility="{Binding ViewModel.HasNameError, Converter={StaticResource BoolToVisibility}}" />
+
+                        <TextBlock
+                            Margin="0,12,0,4"
+                            FontWeight="Medium"
+                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_DescriptionLabel]}" />
+                        <ui:TextBox MaxLength="{Binding ViewModel.MaxDescriptionLength, Mode=OneTime}" Text="{Binding ViewModel.EditDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock
+                            Style="{StaticResource ErrorText}"
+                            Text="{Binding ViewModel.DescriptionError}"
+                            Visibility="{Binding ViewModel.HasDescriptionError, Converter={StaticResource BoolToVisibility}}" />
+
+                        <Grid Margin="0,12,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontWeight="Medium"
+                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_PromptLabel]}" />
+                            <ui:Button
+                                Grid.Column="1"
+                                Command="{Binding ViewModel.InsertDefaultPromptCommand}"
+                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_InsertDefaultPrompt]}" />
+                        </Grid>
+                        <ui:TextBox
+                            MinHeight="160"
+                            AcceptsReturn="True"
+                            Text="{Binding ViewModel.EditPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            TextWrapping="Wrap"
+                            VerticalScrollBarVisibility="Auto" />
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_PromptHint]}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- チャンネルへの割り当て -->
+            <TextBlock
+                Margin="0,12,0,4"
+                Style="{StaticResource SectionLabel}"
+                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_AssignmentsSectionLabel]}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_NoAssignments]}"
+                        TextWrapping="Wrap"
+                        Visibility="{Binding ViewModel.HasNoAssignments, Converter={StaticResource BoolToVisibility}}" />
+                    <ItemsControl ItemsSource="{Binding ViewModel.Assignments}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:PresetAssignmentItem}">
+                                <Grid Margin="0,2,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Grid.Column="0"
+                                        VerticalAlignment="Center"
+                                        Text="{Binding Location}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Margin="8,0,8,0"
+                                        VerticalAlignment="Center"
+                                        Text="{Binding PresetName}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <ui:Button
+                                        Grid.Column="2"
+                                        Command="{Binding DataContext.ViewModel.UnassignCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_Unassign]}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -103,8 +103,6 @@
   <data name="Settings_ModelRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="Settings_ModelLoadFailed" xml:space="preserve"><value>Could not get the model list</value></data>
   <data name="Settings_ConversationSectionLabel" xml:space="preserve"><value>Conversation</value></data>
-  <data name="Settings_SystemPromptLabel" xml:space="preserve"><value>System prompt (default preset)</value></data>
-  <data name="Settings_SystemPromptReset" xml:space="preserve"><value>Reset to default</value></data>
   <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>Conversation history size (1-100)</value></data>
   <data name="Settings_LogSectionLabel" xml:space="preserve"><value>Log</value></data>
   <data name="Settings_LogRetentionDaysLabel" xml:space="preserve"><value>Log retention days (1-365)</value></data>
@@ -198,4 +196,30 @@
   <data name="Command_Preset_Changed" xml:space="preserve"><value>Switched the preset of this channel to "{0}". The conversation history was cleared.</value></data>
   <data name="Command_Preset_ChangedAnnouncement" xml:space="preserve"><value>The preset of this channel has been switched to "{0}" (changed by {1}). The conversation history was cleared.</value></data>
   <data name="BotLog_PresetChangedByCommand" xml:space="preserve"><value>Switched the preset of a channel to "{0}" with a command (changed by {1}).</value></data>
+  <data name="MainWindow_MenuPresets" xml:space="preserve"><value>Presets</value></data>
+  <data name="Preset_NewName" xml:space="preserve"><value>New preset</value></data>
+  <data name="Presets_Title" xml:space="preserve"><value>Presets</value></data>
+  <data name="Presets_Description" xml:space="preserve"><value>Manage system prompts (instructions for the bot's role and tone) as named presets. The default preset is used in all channels and DMs. Switch the preset of a channel with /preset on Discord.</value></data>
+  <data name="Presets_Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Presets_Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Presets_SetDefault" xml:space="preserve"><value>Set as default</value></data>
+  <data name="Presets_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Presets_DefaultBadge" xml:space="preserve"><value>Default</value></data>
+  <data name="Presets_AssignmentCount" xml:space="preserve"><value>Used in {0} channel(s)</value></data>
+  <data name="Presets_NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Presets_DescriptionLabel" xml:space="preserve"><value>Description</value></data>
+  <data name="Presets_PromptLabel" xml:space="preserve"><value>System prompt</value></data>
+  <data name="Presets_InsertDefaultPrompt" xml:space="preserve"><value>Insert default text</value></data>
+  <data name="Presets_PromptHint" xml:space="preserve"><value>If empty, no system prompt is sent. Changes apply to messages processed afterward.</value></data>
+  <data name="Presets_AssignmentsSectionLabel" xml:space="preserve"><value>Channel assignments</value></data>
+  <data name="Presets_NoAssignments" xml:space="preserve"><value>No presets are assigned to channels (all channels use the default preset).</value></data>
+  <data name="Presets_Unassign" xml:space="preserve"><value>Unassign</value></data>
+  <data name="Presets_UnknownLocation" xml:space="preserve"><value>(unknown location: ID {0})</value></data>
+  <data name="Presets_DeleteConfirmTitle" xml:space="preserve"><value>Delete preset</value></data>
+  <data name="Presets_DeleteConfirmMessage" xml:space="preserve"><value>Delete the preset "{0}"?</value></data>
+  <data name="Presets_DeleteConfirmAssigned" xml:space="preserve"><value>The {0} channel(s) using this preset will return to the default preset, and their conversation history will be cleared.</value></data>
+  <data name="Presets_DeleteConfirmButton" xml:space="preserve"><value>Delete</value></data>
+  <data name="Presets_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Command_Preset_ShowListChoice" xml:space="preserve"><value>(Show the current preset and the list)</value></data>
+  <data name="Command_Model_ShowListChoice" xml:space="preserve"><value>(Show the current model and the list)</value></data>
 </root>

@@ -330,54 +330,6 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <ui:SymbolIcon
-                        Grid.Column="0"
-                        Grid.Row="0"
-                        Margin="0,0,8,0"
-                        VerticalAlignment="Center"
-                        Symbol="TextDescription24" />
-                    <TextBlock
-                        Grid.Column="1"
-                        Grid.Row="0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_SystemPromptLabel]}" />
-                    <ui:Button
-                        Grid.Column="2"
-                        Grid.Row="0"
-                        Height="36"
-                        Command="{Binding ViewModel.ResetSystemPromptCommand}"
-                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_SystemPromptReset]}" />
-                    <ui:TextBox
-                        Grid.Column="0"
-                        Grid.Row="1"
-                        Grid.ColumnSpan="3"
-                        Margin="0,8,0,0"
-                        MinHeight="100"
-                        AcceptsReturn="True"
-                        Text="{Binding ViewModel.SystemPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        TextWrapping="Wrap"
-                        VerticalScrollBarVisibility="Auto" />
-                </Grid>
-            </Border>
-            <Border
-                Margin="0,0,0,4"
-                Padding="12"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="4">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
                     <ui:SymbolIcon
                         Grid.Column="0"
                         Margin="0,0,8,0"

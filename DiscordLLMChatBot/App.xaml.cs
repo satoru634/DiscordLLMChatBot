@@ -15,6 +15,7 @@ using System.Reflection;
 using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.DependencyInjection;
+using Wpf.Ui.Extensions;
 using DiscordLLMChatBot.Common;
 using OllamaLib.Services;
 
@@ -126,6 +127,9 @@ namespace DiscordLLMChatBot
                 // スナックバー通知サービス
                 services.AddSingleton<ISnackbarService, SnackbarService>();
 
+                // ダイアログ（プリセットの削除の確認など）
+                services.AddSingleton<IContentDialogService, ContentDialogService>();
+
                 // ナビゲーションサービス（ウィンドウを持たない画面遷移制御）
                 services.AddSingleton<INavigationService, NavigationService>();
 
@@ -142,6 +146,21 @@ namespace DiscordLLMChatBot
                 services.AddSingleton<LogViewModel>(sp => new LogViewModel(
                     sp.GetRequiredService<IBotLogService>(),
                     sp.GetRequiredService<ISnackbarService>()));
+                services.AddSingleton<PresetsPage>();
+                services.AddSingleton<PresetsViewModel>(sp => new PresetsViewModel(
+                    sp.GetRequiredService<IPresetService>(),
+                    async (title, message) =>
+                    {
+                        Wpf.Ui.Controls.ContentDialogResult result = await sp.GetRequiredService<IContentDialogService>().ShowSimpleDialogAsync(
+                            new SimpleContentDialogCreateOptions
+                            {
+                                Title = title,
+                                Content = message,
+                                PrimaryButtonText = LocalizationManager.Instance["Presets_DeleteConfirmButton"],
+                                CloseButtonText = LocalizationManager.Instance["Presets_Cancel"],
+                            });
+                        return result == Wpf.Ui.Controls.ContentDialogResult.Primary;
+                    }));
                 services.AddSingleton<ToolsAndCommandsPage>();
                 services.AddSingleton<ToolsAndCommandsViewModel>(sp => new ToolsAndCommandsViewModel(
                     sp.GetRequiredService<IBotControlService>(),

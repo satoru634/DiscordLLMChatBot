@@ -192,7 +192,7 @@ namespace DiscordLLMChatBot.Services
                 timeout.CancelAfter(_autocompleteTimeout);
                 try
                 {
-                    choices = await handler.GetAutocompleteChoicesAsync(request, timeout.Token);
+                    choices = await handler.GetAutocompleteChoicesAsync(request, _cultureProvider(), timeout.Token);
                 }
                 catch (Exception)
                 {

@@ -130,6 +130,48 @@ namespace DiscordLLMChatBotTests.Services
             Assert.Empty(_store.GetHistory(Channel2, 20));
         }
 
+        // ── 指定したチャンネル以外の消去（既定のプリセットの変更。仕様 7.3.2） ──
+
+        [Fact]
+        public void ClearAllExcept_KeepsOnlySpecifiedChannels()
+        {
+            const ulong Channel3 = 3003;
+            AddExchanges(Channel1, 1);
+            AddExchanges(Channel2, 1);
+            AddExchanges(Channel3, 1);
+
+            _store.ClearAllExcept(new[] { Channel2 });
+
+            Assert.Empty(_store.GetHistory(Channel1, 20));
+            Assert.Equal(2, _store.GetHistory(Channel2, 20).Count);
+            Assert.Empty(_store.GetHistory(Channel3, 20));
+        }
+
+        [Fact]
+        public void ClearAllExcept_ChangesVersionOfClearedChannelsOnly()
+        {
+            AddExchanges(Channel1, 1);
+            AddExchanges(Channel2, 1);
+            long version1 = _store.GetVersion(Channel1);
+            long version2 = _store.GetVersion(Channel2);
+
+            _store.ClearAllExcept(new[] { Channel2 });
+
+            Assert.NotEqual(version1, _store.GetVersion(Channel1));
+            Assert.Equal(version2, _store.GetVersion(Channel2));
+        }
+
+        [Fact]
+        public void ClearAllExcept_EmptyKeep_ClearsEverything()
+        {
+            AddExchanges(Channel1, 1);
+
+            _store.ClearAllExcept(Array.Empty<ulong>());
+
+            Assert.Empty(_store.GetHistory(Channel1, 20));
+            Assert.Throws<ArgumentNullException>(() => _store.ClearAllExcept(null!));
+        }
+
         // ── 履歴の版（生成中の消去の検出） ─────────────────────────────────
 
         [Fact]

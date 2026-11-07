@@ -204,6 +204,14 @@ namespace DiscordLLMChatBot.Services
                 }
 
                 data.DefaultPresetId = preset.Id;
+
+                // 既定のプリセットに従うチャンネル・スレッド・DM は使うプリセットが変わるため、履歴を消去する（仕様 7.3.2）。
+                // 自身に割り当てがあるチャンネルだけは残す（親チャンネルの割り当てを引き継ぐスレッドは、履歴からは見分けられないため消去する）
+                ulong[] assigned = data.ChannelPresets
+                    .Where(a => a.Value != null && FindByIdCore(data, a.Value.PresetId) != null)
+                    .Select(a => a.Key)
+                    .ToArray();
+                _historyStore.ClearAllExcept(assigned);
                 _config.Save();
             }
 

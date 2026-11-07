@@ -382,19 +382,53 @@ namespace DiscordLLMChatBotTests.Services
         }
 
         [Fact]
-        public void SetDefault_ChangesDefaultWithoutClearingHistory()
+        public void SetDefault_ChangesDefaultAndClearsHistoryOfChannelsFollowingDefault()
         {
+            // 以前のプリセットの会話が残っていると、モデルがその口調を引き継ぐため、既定に従うチャンネル・DM の履歴を消去する（仕様 7.3.2）
+            const ulong DirectMessage = 300;
             PresetService service = CreateService();
             PromptPreset kansai = service.Add("関西弁", null, "関西弁で");
+            PromptPreset polite = service.Add("丁寧", null, "丁寧に");
+            service.Assign(PresetTarget.Channel(OtherChannel), polite.Id, "サーバー#b");
             AddHistory(Channel);
+            AddHistory(OtherChannel);
+            AddHistory(DirectMessage);
+            AddHistory(Thread);
 
             service.SetDefault(kansai.Id);
 
             Assert.Equal(kansai.Id, service.GetDefaultPreset().Id);
             Assert.Equal(kansai.Id, service.Resolve(PresetTarget.Channel(Channel)).Id);
-            Assert.Equal(2, _history.GetHistory(Channel, 20).Count);
+            Assert.Empty(_history.GetHistory(Channel, 20));
+            Assert.Empty(_history.GetHistory(DirectMessage, 20));
+            Assert.Empty(_history.GetHistory(Thread, 20));
+            Assert.Equal(2, _history.GetHistory(OtherChannel, 20).Count);
             Assert.Equal(kansai.Id, Saved.Data.PresetSetting.DefaultPresetId);
             Assert.Throws<KeyNotFoundException>(() => service.SetDefault("missing"));
+        }
+
+        [Fact]
+        public void SetDefault_SameAsCurrent_DoesNotClearHistory()
+        {
+            PresetService service = CreateService();
+            AddHistory(Channel);
+
+            service.SetDefault(service.GetDefaultPreset().Id);
+
+            Assert.Equal(2, _history.GetHistory(Channel, 20).Count);
+        }
+
+        [Fact]
+        public void SetDefault_DanglingAssignment_HistoryCleared()
+        {
+            PresetService service = CreateService();
+            PromptPreset kansai = service.Add("関西弁", null, null);
+            _config.Data.PresetSetting.ChannelPresets[Channel] = new ChannelPresetAssignment { PresetId = "missing" };
+            AddHistory(Channel);
+
+            service.SetDefault(kansai.Id);
+
+            Assert.Empty(_history.GetHistory(Channel, 20));
         }
 
         // ── 適用（仕様 7.3.2） ─────────────────────────────────────────────

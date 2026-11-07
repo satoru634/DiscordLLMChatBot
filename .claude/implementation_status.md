@@ -18,9 +18,9 @@
 
 ### テンプレートから引き継いだ実装済み機能
 
-- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
+- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `Presets_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -118,7 +118,15 @@
 - [x] 組み込みコマンド `/preset` を実装する（仕様 7.2.2）。表示の内容・切り替えの応答・既定のプリセットを選んだ場合の扱い（割り当てを解除して既定に従う）・オートコンプリートを仕様 7.2.2 に追記したうえで、`Services/Commands/PresetCommandHandler` として実装し、DI に登録した（`/reset` の次に登録する）。
   - 文言（`Command_Preset_*`、`BotLog_PresetChangedByCommand`）を `Strings.resx` / `Strings.en.resx` に追加した。
   - プリセットを追加する画面がタスク 7-3 でできるまでは「標準」しかないため、実環境での確認は 7-3 の後に行う。
-- [ ] 設定画面にプリセットの管理を追加する。
+- [x] 「プリセット」画面を新設し、プリセットの管理と割り当ての確認・解除を行えるようにする（仕様 7.3.4）。一覧と複数行の編集欄が必要なため、設定画面ではなく専用の画面にし、設定画面の「システムプロンプト」は廃止する。画面の詳細を仕様 7.3.4 に追記したうえで実装した。
+  - `PresetsPage` / `PresetsViewModel` として新設し、ナビゲーションメニューの「ログ」と「ツールとコマンド」の間に置いた。一覧・割り当ての項目は `Models/PresetListItem.cs`（`PresetListItem` / `PresetAssignmentItem`）。
+  - 削除の確認に、WPF-UI の `IContentDialogService`（`ContentDialogService`）を DI に登録し、`MainWindow` の `RootContentDialog` を表示先にした。ViewModel は確認の関数を受け取るだけにしている（テストでは差し替える）。
+  - 設定画面から「システムプロンプト」と「既定に戻す」を取り除き（`SettingsViewModel` は `IPresetService` を使わなくなった）、文言（`Settings_SystemPrompt*`）も削除した。
+  - 画面の文言（`Presets_*`、`Preset_NewName`、`MainWindow_MenuPresets`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 利用ガイドにプリセットの使い方（5.7）を追記し、動作確認チェックリストの「10. プリセット」に画面の確認項目を加えた。7-1・7-2 の分も含め、10 章の全項目を実環境で確認した。
+  - 実環境での確認で、期待どおりでなかった点を修正した（仕様 7.2.2・7.3.2 に追記）。
+    - Discord はコマンドを選ぶと `name` の候補を開き、Enter で先頭の候補を選ぶため、`/preset` を名前なしで実行できなかった。`name` が空欄のときは、候補の先頭に「（使用中のプリセットと一覧を表示）」（`/model` は「（使用中のモデルと一覧を表示）」）を置き、それを選んだ場合は名前を省略した場合と同じに扱うようにした（値は `Services/Commands/CommandChoices.ShowListValue`）。合わせて、オートコンプリートの候補を作る処理（`ISlashCommandHandler.GetAutocompleteChoicesAsync`）に表示言語を渡すようにした。
+    - 「既定にする」の後も、チャンネル・DM が前のプリセットの口調で応答した。システムプロンプトは切り替わっていたが、前のプリセットでの会話が履歴に残っていて、モデルがその口調を引き継いでいた。既定のプリセットを変えたときは、自身に割り当てがあるチャンネル以外の会話履歴を消去するようにした（`IConversationHistoryStore.ClearAllExcept`）。
 
 ### フェーズ 8: LLM が使えるツール
 

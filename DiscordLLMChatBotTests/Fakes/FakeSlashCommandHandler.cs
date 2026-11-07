@@ -36,7 +36,17 @@ namespace DiscordLLMChatBotTests.Fakes
             return OnExecute(context, culture, cancellationToken);
         }
 
-        public Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(IAutocompleteContext context, CancellationToken cancellationToken)
-            => OnAutocomplete(context, cancellationToken);
+        /// <summary>オートコンプリートに渡された言語の記録。</summary>
+        public List<CultureInfo> AutocompleteCultures { get; } = new List<CultureInfo>();
+
+        public Task<IReadOnlyList<AutocompleteChoice>> GetAutocompleteChoicesAsync(
+            IAutocompleteContext context, CultureInfo culture, CancellationToken cancellationToken)
+        {
+            lock (AutocompleteCultures)
+            {
+                AutocompleteCultures.Add(culture);
+            }
+            return OnAutocomplete(context, cancellationToken);
+        }
     }
 }
