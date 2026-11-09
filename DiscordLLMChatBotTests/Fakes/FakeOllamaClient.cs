@@ -26,14 +26,41 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public CultureInfo Culture { get; set; } = CultureInfo.GetCultureInfo("ja");
 
+        /// <summary>ChatAsync で渡されたツールの記録（ChatCalls と同じ順。ツールを渡さなかった呼び出しは null）。</summary>
+        public List<IReadOnlyList<ToolDefinition>?> ChatToolCalls { get; } = new();
+
         public Task<ChatResult> ChatAsync(string model, IReadOnlyList<ChatMessage> messages, CancellationToken cancellationToken = default)
+        {
+            return ChatAsync(model, messages, null, cancellationToken);
+        }
+
+        public Task<ChatResult> ChatAsync(
+            string model, IReadOnlyList<ChatMessage> messages, IReadOnlyList<ToolDefinition>? tools, CancellationToken cancellationToken = default)
         {
             lock (_lock)
             {
                 ChatCalls.Add((model, messages.ToArray()));
+                ChatToolCalls.Add(tools?.ToArray());
             }
 
             return OnChat(model, messages, cancellationToken);
+        }
+
+        /// <summary>GetModelCapabilitiesAsync の処理（既定では、ツールに対応していないモデルとして返す）。</summary>
+        public Func<string, CancellationToken, Task<OllamaModelCapabilities>> OnGetModelCapabilities { get; set; } =
+            (model, _) => Task.FromResult(new OllamaModelCapabilities(model, new[] { "completion" }));
+
+        /// <summary>GetModelCapabilitiesAsync で問い合わせたモデル名の記録。</summary>
+        public List<string> GetModelCapabilitiesCalls { get; } = new();
+
+        public Task<OllamaModelCapabilities> GetModelCapabilitiesAsync(string model, CancellationToken cancellationToken = default)
+        {
+            lock (_lock)
+            {
+                GetModelCapabilitiesCalls.Add(model);
+            }
+
+            return OnGetModelCapabilities(model, cancellationToken);
         }
 
         /// <summary>GetModelsAsync の処理（既定では空の一覧を返す）。</summary>
