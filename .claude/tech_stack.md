@@ -22,9 +22,9 @@
 ## OllamaLib（submodule、別リポジトリ）
 
 - .NET 8（`net8.0`）
-- `HttpClient` + System.Text.Json（外部パッケージなし）。動作確認した Ollama のバージョンは 0.35.1
+- `HttpClient` + System.Text.Json（外部パッケージなし）。動作確認した Ollama のバージョンは 0.35.1・0.40.12
 - 公開 API・エラーの分類・URL の扱いなどの詳細は `OllamaLib/.claude/tech_stack.md` を参照する。
-- アプリ側は `IOllamaClient`（`ChatAsync` / `GetModelsAsync`、`BaseAddress` / `Timeout` / `Culture`）を通して利用する。Discord に返すエラーメッセージは `OllamaException.Kind`（`OllamaErrorKind`）で選ぶ（仕様 2.8）。
+- アプリ側は `IOllamaClient`（`ChatAsync`（ツール付きのオーバーロードあり） / `GetModelsAsync` / `GetModelCapabilitiesAsync`、`BaseAddress` / `Timeout` / `Culture`）を通して利用する。ツールに対応していないモデルにツールを渡すと HTTP 400 になるため、ツールを渡す前に `GetModelCapabilitiesAsync` の `SupportsTools` で確認する（仕様 7.4.2）。ツールの実行結果は `ChatMessage.ToolResult(ToolCall, string)` で作る（呼び出しの ID を引き継ぐ）。Discord に返すエラーメッセージは `OllamaException.Kind`（`OllamaErrorKind`）で選ぶ（仕様 2.8）。
 - 設定画面で入力された Ollama の URL は `OllamaClient.TryCreateBaseAddress` で検証する。
 
 ## MCP ホストライブラリ（submodule、別リポジトリ、未作成・フェーズ 9 で追加予定）

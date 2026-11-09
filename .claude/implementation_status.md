@@ -130,7 +130,11 @@
 
 ### フェーズ 8: LLM が使えるツール
 
-- [ ] `OllamaLib` に、ツール付きの問い合わせ（`tools` / `tool_calls`）とモデルの機能（`capabilities`）の取得を追加する（仕様 7.4・7.8）。
+- [x] `OllamaLib` に、ツール付きの問い合わせ（`tools` / `tool_calls`）とモデルの機能（`capabilities`）の取得を追加する（仕様 7.4・7.8）。Ollama 0.40.12 で確認した挙動（ツールに対応していないモデルに `tools` を渡すと HTTP 400）と、機能を確認できない場合の扱いを仕様 7.4.2 に追記したうえで実装した。
+  - `IOllamaClient` に、ツール付きの `ChatAsync` のオーバーロードと `GetModelCapabilitiesAsync` を追加した。ツールの定義・呼び出しは `ToolDefinition` / `ToolCall`、ツールの実行結果は `ChatRole.Tool` のメッセージ（`ChatMessage.ToolResult`）で扱う。詳細は `OllamaLib/.claude/tech_stack.md` を参照。
+  - アプリからはまだ使っていない（ツールを使った応答の流れはタスク 8-2 で組み込む）。テスト用の `FakeOllamaClient` だけ、新しいメソッドに対応させた。
+  - 実際の Ollama 0.40.12 で、モデルの機能の取得と、ツールに対応していないモデルへのツール付きの問い合わせ（HTTP 400）を確認した。ツールに対応したモデル（`gemma4:12b`）で、`tool_calls` の受け取り（同じツールを 1 回の応答で複数回呼ぶ場合を含む）、実行結果の送り返しと最終的な本文の受け取りも確認した。
+  - Ollama は `tool_calls` に呼び出しの ID（`id`）を付けて返すため、`ToolCall.Id` として受け取り、実行結果（`ChatMessage.ToolResult(ToolCall, string)`）に `tool_call_id` として付けて送り返す。同じツールを複数回呼ばれても、どの呼び出しの結果かを示せる。
 - [ ] ツールを使った応答の流れ（呼び出しの繰り返し、回数の上限、タイムアウト、結果の切り詰め、使用したツールの表示）を実装する（仕様 7.4.1）。
 - [ ] 組み込みツール `get_current_time` と、組み込みコマンド `/tools` を実装する（仕様 7.2.2・7.4.3）。
 - [ ] ログに種別「ツール」を追加し、ログ画面で見分けられるようにする（仕様 7.7）。

@@ -88,4 +88,5 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 
 - `POST /api/chat` — 会話履歴（`messages`: `system` / `user` / `assistant`）を送信して応答を取得する。本アプリでは `stream: false` で使い、`think` パラメーターは送らない（仕様 2.6）
 - `GET /api/tags` — ローカルにあるモデル一覧を取得する（設定画面でのモデル選択に利用）
+- `POST /api/show` — モデルの機能（`capabilities`。ツールに対応しているか）を取得する（仕様 7.4.2）。ツール付きの問い合わせは `POST /api/chat` に `tools` を付けて行う（仕様 7.4.1）
 - `GET /api/version` — 接続確認（将来の拡張で利用予定）
