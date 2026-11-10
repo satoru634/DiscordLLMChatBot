@@ -3,6 +3,7 @@ using DiscordLLMChatBot.Helpers;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Services;
 using DiscordLLMChatBot.Services.Commands;
+using DiscordLLMChatBot.Services.Tools;
 using DiscordLLMChatBot.ViewModels.Pages;
 using DiscordLLMChatBot.ViewModels.Windows;
 using DiscordLLMChatBot.Views.Pages;
@@ -70,6 +71,13 @@ namespace DiscordLLMChatBot
                 services.AddSingleton<IDiscordBotClient>(_ => new DiscordBotClient());
                 services.AddSingleton<IOllamaClient>(_ => new OllamaClient());
 
+                // LLM が使えるツール（仕様 7.4）。組み込みのツールは IChatTool として登録する（タスク 8-3 で get_current_time を追加する）。
+                // モデルがツールに対応しているかどうかは、URL とモデルごとに一定時間覚えておく（仕様 7.4.1・7.4.2）
+                services.AddSingleton<IToolService>(sp => new ToolService(
+                    sp.GetServices<IChatTool>(),
+                    sp.GetRequiredService<IPermissionService>()));
+                services.AddSingleton<IModelCapabilityCache>(sp => new ModelCapabilityCache(sp.GetRequiredService<IOllamaClient>()));
+
                 // 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）。
                 // 設定値は発言の処理を始めるたびに、現在の設定ファイルの内容と表示言語から組み立てる
                 services.AddSingleton<IChatBotService>(sp => new ChatBotService(
@@ -79,7 +87,9 @@ namespace DiscordLLMChatBot
                     message => ChatBotSettings.From(
                         setting.Data.BotSetting,
                         sp.GetRequiredService<IPresetService>().Resolve(PresetTarget.From(message)).Prompt,
-                        LocalizationManager.Instance.CurrentCulture)));
+                        LocalizationManager.Instance.CurrentCulture),
+                    sp.GetRequiredService<IToolService>(),
+                    sp.GetRequiredService<IModelCapabilityCache>()));
 
                 // 組み込みのスラッシュコマンド（仕様 7.2.2）。登録の順に並べる
                 services.AddSingleton<ISlashCommandHandler>(sp => new ResetCommandHandler(sp.GetRequiredService<IConversationHistoryStore>()));

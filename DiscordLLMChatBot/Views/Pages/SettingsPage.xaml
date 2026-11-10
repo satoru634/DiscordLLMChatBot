@@ -351,6 +351,75 @@
                 </Grid>
             </Border>
 
+            <!-- ツール（仕様 7.4.1） -->
+            <TextBlock
+                Margin="0,12,0,4"
+                FontSize="14"
+                FontWeight="Medium"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_ToolSectionLabel]}" />
+            <Border
+                Margin="0,0,0,4"
+                Padding="12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon
+                        Grid.Column="0"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Symbol="Wrench24" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        FontSize="14"
+                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_ToolCallLimitLabel]}" />
+                    <ui:NumberBox
+                        Grid.Column="2"
+                        Width="160"
+                        MaxDecimalPlaces="0"
+                        Maximum="{Binding ViewModel.ToolCallLimitMaximum, Mode=OneTime}"
+                        Minimum="{Binding ViewModel.ToolCallLimitMinimum, Mode=OneTime}"
+                        SmallChange="1"
+                        Value="{Binding ViewModel.ToolCallLimit, Mode=TwoWay}" />
+                </Grid>
+            </Border>
+            <Border
+                Margin="0,0,0,4"
+                Padding="12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon
+                        Grid.Column="0"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Symbol="TextBulletListSquare24" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        FontSize="14"
+                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_ShowUsedToolsLabel]}" />
+                    <ui:ToggleSwitch
+                        Grid.Column="2"
+                        IsChecked="{Binding ViewModel.ShowUsedTools, Mode=TwoWay}" />
+                </Grid>
+            </Border>
+
             <!-- ログ（仕様 3.4） -->
             <TextBlock
                 Margin="0,12,0,4"

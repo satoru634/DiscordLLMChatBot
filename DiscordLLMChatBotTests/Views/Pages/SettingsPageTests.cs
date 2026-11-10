@@ -102,9 +102,11 @@ namespace DiscordLLMChatBotTests.Views.Pages
 
                 List<NumberBox> numberBoxes = FindAll<NumberBox>(page);
 
-                Assert.Equal(2, numberBoxes.Count);
+                // 会話履歴の保持件数・ツールを呼べる回数（仕様 7.4.1）・ログの保持日数の順
+                Assert.Equal(3, numberBoxes.Count);
                 Assert.Equal((1d, 100d), (numberBoxes[0].Minimum, numberBoxes[0].Maximum));
-                Assert.Equal((1d, 365d), (numberBoxes[1].Minimum, numberBoxes[1].Maximum));
+                Assert.Equal((1d, 20d), (numberBoxes[1].Minimum, numberBoxes[1].Maximum));
+                Assert.Equal((1d, 365d), (numberBoxes[2].Minimum, numberBoxes[2].Maximum));
             });
         }
 

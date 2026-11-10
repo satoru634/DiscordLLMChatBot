@@ -59,11 +59,11 @@
 
 - .NET Generic Host（`Host.CreateDefaultBuilder()`）で DI コンテナを構築し、`IHostedService` 実装の `ApplicationHostService` がメインウィンドウの表示を担当する。
 - アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ファイルのあるフォルダー直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。設定ファイル・ログの保存先は `Common/AppPaths` に集約していて、いずれも `AppContext.BaseDirectory` 基準のため、起動時の作業フォルダーには左右されない（相対パスや `Path.GetFullPath` で保存先を決めないこと）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。`Save` はロックで 1 つずつ書き込むため、UI スレッド以外から呼んでも書き込みが重ならない。
-- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）、システムプロンプトのプリセット `PresetSetting`（`PresetSettingData`、仕様 7.3）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、以前の設定項目のシステムプロンプト（`SystemPrompt`。プリセットへの移行用に読み込むだけで、移行後は null にして書き出さない）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）、スラッシュコマンドの登録先のサーバーの ID（`CommandGuildIds`。変更時は新しいリストに差し替えて変更を通知する）。
+- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）、システムプロンプトのプリセット `PresetSetting`（`PresetSettingData`、仕様 7.3）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、以前の設定項目のシステムプロンプト（`SystemPrompt`。プリセットへの移行用に読み込むだけで、移行後は null にして書き出さない）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）、1 回の応答でツールを呼べる回数（`ToolCallLimit`）、使用したツールを応答に表示するか（`ShowUsedTools`）、スラッシュコマンドの登録先のサーバーの ID（`CommandGuildIds`。変更時は新しいリストに差し替えて変更を通知する）。
 - 既定値はフィールドの初期値で設定しているため、以前の設定ファイルに項目がない場合も既定値で読み込まれる。値の範囲チェックは設定画面で行い、`BotSettingData` 自体は値を保持するだけにしている。
 - WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `IContentDialogService` / `INavigationService` をシングルトン登録し（`IContentDialogService` の表示先は `MainWindow` の `RootContentDialog`）、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
-- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPresetService` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatBotService` / `ISlashCommandHandler`（組み込みコマンドごと） / `ISlashCommandService` / `ICommandRegistrationService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, IPresetService.Resolve(PresetTarget.From(発言)).Prompt, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数を渡す。
+- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPresetService` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatTool`（ツールごと） / `IToolService` / `IModelCapabilityCache` / `IChatBotService` / `ISlashCommandHandler`（組み込みコマンドごと） / `ISlashCommandService` / `ICommandRegistrationService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, IPresetService.Resolve(PresetTarget.From(発言)).Prompt, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数と、`IToolService`・`IModelCapabilityCache` を渡す。
 - 起動時は `ApplicationHostService.StartAsync` が、表示言語の適用 → 言語切り替えの購読（`IBotControlService.UpdateCulture` を呼ぶ）→ メインウィンドウの表示 → `IBotControlService.RunStartupAsync`（古いログの削除・自動起動）の順に行う。
 - 終了時のボットの停止は `MainWindow.OnClosing` で行う。ボットが動いていれば閉じるのをいったん取りやめ、`StopAsync` の完了を待ってから閉じ直す。`App.OnExit` は `async void` で非同期処理の完了を待たないため、そこでは確実に停止できない（`ApplicationHostService.StopAsync` でも念のため停止を呼ぶ）。
 
@@ -134,6 +134,18 @@
 - エラー時は、例外のメッセージと `BotLogService.FormatException` の結果をエラーログに記録し、`GetErrorReply` で決めたメッセージ（`OllamaErrorKind` が `ConnectionFailed` / `Timeout` ならそれぞれ専用の文言、それ以外は「応答の生成に失敗しました。」）を GUI の表示言語で返信する。返信にも失敗した場合はログに記録するだけにする（仕様 2.8）。
 - `CancelAll` は、処理中・処理待ちの発言をすべて中断する（返信も履歴への追加もしない。仕様 3.2）。`WhenIdleAsync` で、中断した処理が終わるのを待てる。ボットの停止時は `CancelAll` → `WhenIdleAsync` → Discord からの切断、の順に呼ぶ想定。
 - ログの書き込みに失敗しても、応答の処理は止めない（例外を握りつぶす）。
+
+### ツールを使った応答の流れ（`Services/ChatBotService`・`Services/ToolService`・`Services/ModelCapabilityCache`、仕様 7.4）
+
+- ツール 1 つは `Services/Tools/IChatTool`（名前・`GetDefinition(culture)`・`ExecuteAsync(引数, culture, token)`）。DI に `IChatTool` として登録すると、`ToolService` が登録した順に扱う（名前が重なるものは先に登録したものだけ）。新しい組み込みツールを追加するときは、`IChatTool` を実装して DI に登録し、権限の既定値を `BuiltInPermissions` に加える。
+- `IToolService.GetAvailableTools(PermissionContext)` は、権限（`IPermissionService.IsAllowed`）を満たすツールだけを返す。`ChatBotService` は発言ごとに `PermissionContext.From(発言)` で問い合わせる。
+- `IModelCapabilityCache.SupportsToolsAsync` は、`IOllamaClient.GetModelCapabilitiesAsync` の結果を、Ollama の URL とモデル名ごとに 5 分間（`ModelCapabilityCache.CacheDuration`）覚える。確認に失敗した場合は false を返し、覚えない（次の発言で確認し直す）。停止による中断だけは例外のまま投げる。
+- `ChatBotService` は、使えるツールがあるときだけモデルの機能を確認し、対応していればツール付きの `ChatAsync` を呼ぶ。ツールの呼び出しがある間は、呼び出し（`ChatMessage.FromToolCallResult`）と結果（`ChatMessage.ToolResult(ToolCall, string)`）を問い合わせに加えて繰り返す。
+  - 実行できるのは、その発言で LLM に渡したツールだけ（名前は大文字・小文字を区別する）。渡していないツールの呼び出しには「使えない」旨を返す。
+  - 呼び出し 1 つを 1 回と数え、上限（`ChatBotSettings.ToolCallLimit`、1〜20 に丸める）を超える呼び出しには「上限に達した」旨を返す。上限に達したら、経過を付けたまま、ツールを渡さない `ChatAsync` で最後の問い合わせを行う。その応答の本文が空ならエラーにする。
+  - ツールは `Task.Run` で実行し、`WaitAsync` でも待つため、中断に応じないツールでもタイムアウト（`ToolTimeout`、30 秒）で打ち切れる。失敗・タイムアウトは、その旨を結果として LLM に返す。結果は `TruncateToolResult` で最大の長さ（`ToolResultMaxLength`、8000 文字）に切り詰める（サロゲートペアの途中では切らない）。
+  - 使用したツール（実行したもの。失敗・タイムアウトを含む）は、重複を除いて最初に使った順に、`FormatUsedTools` で返信の末尾に付ける（`ShowUsedTools` が false なら付けない）。会話履歴・応答ログには、最後の応答の本文だけを入れる。
+  - LLM に返す結果の文言（`ChatBot_ToolResult*`）は、発言の設定値の言語（GUI の表示言語）にする。
 
 ### ボットの起動・停止と状態管理（`Services/BotControlService`、仕様 3.2・3.3）
 

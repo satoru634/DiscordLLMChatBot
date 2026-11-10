@@ -94,6 +94,14 @@ namespace DiscordLLMChatBot.Models
         [ObservableProperty]
         private bool _autoStart;
 
+        /// <summary>1 回の応答でツールを呼べる回数（1〜20。仕様 7.4.1）。</summary>
+        [ObservableProperty]
+        private int _toolCallLimit = ChatBotSettings.DefaultToolCallLimit;
+
+        /// <summary>使用したツールの名前を応答の末尾に表示するかどうか（仕様 7.4.1）。</summary>
+        [ObservableProperty]
+        private bool _showUsedTools = true;
+
         /// <summary>
         /// スラッシュコマンドを登録するサーバーの ID（仕様 7.2.1。既定は空 = どのサーバーにも登録しない）。
         /// 変更するときは、変更を通知するため、新しいリストに差し替える（要素を直接追加・削除しない）。
