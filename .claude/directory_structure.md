@@ -63,7 +63,11 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
         ModelCommandHandler.cs              <- /model（使用モデルの表示・変更。仕様 7.2.2）
       PermissionEvaluator.cs                <- 権限の判定の手順（仕様 7.5.2）
       BuiltInPermissions.cs                 <- 組み込みのツール・コマンドの名前と権限の既定値（仕様 7.5.1）
-      IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）
+      IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）。ツールを使った応答の流れ（仕様 7.4.1）
+      IToolService.cs / ToolService.cs      <- LLM が使えるツールの一覧と、権限による絞り込み（仕様 7.4・7.5）
+      IModelCapabilityCache.cs / ModelCapabilityCache.cs  <- モデルがツールに対応しているかどうかの確認と、結果の一時的な記憶（仕様 7.4.2）
+      Tools/
+        IChatTool.cs                        <- LLM が使えるツール 1 つの定義と実行（仕様 7.4）
       IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
     ViewModels/Pages/
       BotControlViewModel.cs                <- ボット制御画面の VM（起動・停止、状態・エラー・不足している設定の表示。仕様 3.2）
@@ -97,6 +101,8 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       FakeBotControlService.cs              <- 状態・不足している設定を自由に変えられるボット制御サービス
       FakeBotLogService.cs                  <- メモリ上に記録するログサービス
       FakeChatBotService.cs                 <- 受け付けた発言・中断の呼び出しを記録する応答制御サービス
+      FakeChatTool.cs                       <- 実行の呼び出しを記録し、指定した結果を返すツール
+      FakeToolService.cs                    <- 指定したツールをそのまま返すツールの一覧（FakeModelCapabilityCache: ツールへの対応を自由に返すモデルの機能の確認）
       FakeCommandRegistrationService.cs     <- 登録し直しの要求回数を数えるコマンドの登録
       FakeDiscordBotClient.cs               <- 起動・停止・コマンドの登録を記録し、状態の変化や受信（発言・スラッシュコマンド・オートコンプリート）を発生させられる Discord クライアント
       FakeIncomingMessage.cs                <- 送信内容・入力中表示を記録する受信メッセージ
@@ -114,6 +120,8 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       FeaturePermissionTests.cs / PermissionContextTests.cs / SelectableItemTests.cs / PromptPresetTests.cs
     Services/
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
+      ChatBotServiceToolTests.cs            <- ツールを使った応答の流れ（仕様 7.4.1）のテスト
+      ToolServiceTests.cs / ModelCapabilityCacheTests.cs
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
       BuiltInPermissionsTests.cs / PermissionEvaluatorTests.cs / PermissionServiceTests.cs
       SlashCommandServiceTests.cs / CommandRegistrationServiceTests.cs / PresetServiceTests.cs

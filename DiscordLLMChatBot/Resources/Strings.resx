@@ -73,6 +73,13 @@
   <data name="ChatBot_ErrorConnectionFailed" xml:space="preserve"><value>Ollama に接続できませんでした。</value></data>
   <data name="ChatBot_ErrorTimeout" xml:space="preserve"><value>応答の生成がタイムアウトしました。</value></data>
   <data name="ChatBot_ErrorGenerationFailed" xml:space="preserve"><value>応答の生成に失敗しました。</value></data>
+  <data name="ChatBot_UsedTools" xml:space="preserve"><value>-# 使用したツール: {0}</value></data>
+  <data name="ChatBot_ToolResultLimitReached" xml:space="preserve"><value>1 回の応答でツールを呼べる回数の上限に達したため、このツールは実行しませんでした。</value></data>
+  <data name="ChatBot_ToolResultUnavailable" xml:space="preserve"><value>ツール「{0}」は使えません。</value></data>
+  <data name="ChatBot_ToolResultFailed" xml:space="preserve"><value>ツールの実行に失敗しました: {0}</value></data>
+  <data name="ChatBot_ToolResultTimeout" xml:space="preserve"><value>ツールの実行がタイムアウトしました（{0} 秒）。</value></data>
+  <data name="ChatBot_ToolResultTruncated" xml:space="preserve"><value>（結果が長すぎるため、{0} 文字で切り詰めました）</value></data>
+  <data name="ChatBot_ErrorEmptyResponseAfterTools" xml:space="preserve"><value>ツールを使った応答の本文が空でした。</value></data>
   <data name="BotLog_Starting" xml:space="preserve"><value>ボットを起動しています。</value></data>
   <data name="BotLog_Connected" xml:space="preserve"><value>Discord に接続しました（{0}）。</value></data>
   <data name="BotLog_Reconnecting" xml:space="preserve"><value>Discord との接続が切れました。再接続しています。</value></data>
@@ -106,6 +113,9 @@
   <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>会話履歴の保持件数（1〜100）</value></data>
   <data name="Settings_LogSectionLabel" xml:space="preserve"><value>ログ</value></data>
   <data name="Settings_LogRetentionDaysLabel" xml:space="preserve"><value>ログの保持日数（1〜365）</value></data>
+  <data name="Settings_ToolSectionLabel" xml:space="preserve"><value>ツール</value></data>
+  <data name="Settings_ToolCallLimitLabel" xml:space="preserve"><value>1 回の応答でツールを呼べる回数（1〜20）</value></data>
+  <data name="Settings_ShowUsedToolsLabel" xml:space="preserve"><value>使用したツールを応答に表示する</value></data>
   <data name="BotSetting_DefaultSystemPrompt" xml:space="preserve"><value>あなたは Discord サーバーで会話する親切なアシスタントです。簡潔に、分かりやすく答えてください。</value></data>
   <data name="BotControl_Title" xml:space="preserve"><value>ボット</value></data>
   <data name="BotControl_StatusLabel" xml:space="preserve"><value>状態</value></data>

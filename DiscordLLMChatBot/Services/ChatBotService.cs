@@ -2,6 +2,7 @@ using System.Globalization;
 using DiscordBotLib.Models;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Resources;
+using DiscordLLMChatBot.Services.Tools;
 using OllamaLib;
 using OllamaLib.Models;
 using OllamaLib.Services;
@@ -18,6 +19,8 @@ namespace DiscordLLMChatBot.Services
         private readonly IConversationHistoryStore _historyStore;
         private readonly IBotLogService _logService;
         private readonly Func<IIncomingMessage, ChatBotSettings> _settingsProvider;
+        private readonly IToolService? _toolService;
+        private readonly IModelCapabilityCache? _capabilityCache;
 
         /// <summary><see cref="_tails"/> と <see cref="_cancellation"/> を保護するロック。</summary>
         private readonly object _lock = new object();
@@ -35,16 +38,22 @@ namespace DiscordLLMChatBot.Services
         /// <param name="historyStore">会話履歴</param>
         /// <param name="logService">ログ</param>
         /// <param name="settingsProvider">発言に使う設定値を返す関数（発言の処理を始めるたびに呼ぶ。プリセットは発言の場所で決まる。仕様 7.3.2）</param>
+        /// <param name="toolService">LLM が使えるツール（省略時はツールを使わない。仕様 7.4）</param>
+        /// <param name="capabilityCache">モデルがツールに対応しているかどうかの確認（省略時はツールを使わない。仕様 7.4.2）</param>
         public ChatBotService(
             IOllamaClient ollamaClient,
             IConversationHistoryStore historyStore,
             IBotLogService logService,
-            Func<IIncomingMessage, ChatBotSettings> settingsProvider)
+            Func<IIncomingMessage, ChatBotSettings> settingsProvider,
+            IToolService? toolService = null,
+            IModelCapabilityCache? capabilityCache = null)
         {
             _ollamaClient = ollamaClient;
             _historyStore = historyStore;
             _logService = logService;
             _settingsProvider = settingsProvider;
+            _toolService = toolService;
+            _capabilityCache = capabilityCache;
         }
 
         /// <summary>
@@ -65,6 +74,42 @@ namespace DiscordLLMChatBot.Services
 
             return Strings.ResourceManager.GetString(key, culture) ?? key;
         }
+
+        /// <summary>
+        /// 応答の末尾に付ける、使用したツールの表示を作る（仕様 7.4.1）。
+        /// </summary>
+        /// <param name="toolNames">使用したツールの名前（最初に使った順、重複なし）</param>
+        /// <param name="culture">言語</param>
+        public static string FormatUsedTools(IEnumerable<string> toolNames, CultureInfo culture)
+        {
+            return string.Format(culture, GetString("ChatBot_UsedTools", culture), string.Join(", ", toolNames));
+        }
+
+        /// <summary>
+        /// LLM に渡すツールの結果を、最大の長さに切り詰める（仕様 7.4.1）。切り詰めた場合は、その旨を付ける。
+        /// </summary>
+        /// <param name="result">ツールの結果</param>
+        /// <param name="maxLength">最大の長さ（文字数）</param>
+        /// <param name="culture">切り詰めた旨の言語</param>
+        public static string TruncateToolResult(string result, int maxLength, CultureInfo culture)
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            if (result.Length <= maxLength)
+            {
+                return result;
+            }
+
+            // サロゲートペアの途中で切らない
+            int length = Math.Max(0, maxLength);
+            if (length > 0 && char.IsHighSurrogate(result[length - 1]))
+            {
+                length--;
+            }
+
+            return result[..length] + "\n" + string.Format(culture, GetString("ChatBot_ToolResultTruncated", culture), maxLength);
+        }
+
+        private static string GetString(string key, CultureInfo culture) => Strings.ResourceManager.GetString(key, culture) ?? key;
 
         /// <inheritdoc />
         public void Enqueue(IIncomingMessage message)
@@ -160,13 +205,19 @@ namespace DiscordLLMChatBot.Services
                 request.AddRange(_historyStore.GetHistory(message.ChannelId, historyMaxCount));
                 request.Add(userMessage);
 
+                // ツールの実行中も含めて、入力中の表示を続ける（仕様 7.4.1）
                 ChatResult result;
+                IReadOnlyList<string> usedTools;
                 using (message.EnterTypingState())
                 {
-                    result = await _ollamaClient.ChatAsync(settings.Model, request, cancellationToken);
+                    (result, usedTools) = await GenerateAsync(message, settings, request, cancellationToken);
                 }
 
-                await message.SendResponseAsync(result.Content, cancellationToken);
+                // 使用したツールの表示は、返信にだけ付ける（会話履歴とログには含めない。仕様 7.4.1）
+                string reply = usedTools.Count > 0 && settings.ShowUsedTools
+                    ? result.Content + "\n" + FormatUsedTools(usedTools, settings.Culture)
+                    : result.Content;
+                await message.SendResponseAsync(reply, cancellationToken);
 
                 // 返信まで成功したときだけ履歴に追加する（仕様 2.3）。生成中に履歴が消去されていれば追加しない
                 _historyStore.AddExchange(
@@ -181,6 +232,133 @@ namespace DiscordLLMChatBot.Services
             {
                 await WriteLogSafelyAsync(BotLogKind.Error, ex.Message, message.Location, errorDetail: BotLogService.FormatException(ex));
                 await SendErrorReplyAsync(message, ex, settings.Culture, cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// 応答を生成する。使えるツールがあり、モデルがツールに対応していれば、ツールを使った応答の流れ（仕様 7.4.1）で生成する。
+        /// </summary>
+        /// <param name="message">発言</param>
+        /// <param name="settings">発言に使う設定値</param>
+        /// <param name="request">問い合わせるメッセージ（ツールの呼び出しと結果を、この後ろに追加していく）</param>
+        /// <param name="cancellationToken">ボットの停止による中断</param>
+        /// <returns>最後の応答と、使用したツールの名前（最初に使った順、重複なし）</returns>
+        private async Task<(ChatResult Result, IReadOnlyList<string> UsedTools)> GenerateAsync(
+            IIncomingMessage message, ChatBotSettings settings, List<ChatMessage> request, CancellationToken cancellationToken)
+        {
+            IReadOnlyList<IChatTool> tools = await GetToolsAsync(message, settings, cancellationToken);
+            if (tools.Count == 0)
+            {
+                return (await _ollamaClient.ChatAsync(settings.Model, request, cancellationToken), Array.Empty<string>());
+            }
+
+            // 実行できるのは、この発言で LLM に渡したツールだけ（権限のないツールを実行させない。仕様 7.5）
+            Dictionary<string, IChatTool> toolsByName = tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+            ToolDefinition[] definitions = tools.Select(t => t.GetDefinition(settings.Culture) with { Name = t.Name }).ToArray();
+            int limit = Math.Clamp(settings.ToolCallLimit, ChatBotSettings.MinToolCallLimit, ChatBotSettings.MaxToolCallLimit);
+            int callCount = 0;
+            List<string> usedTools = new List<string>();
+
+            while (true)
+            {
+                ChatResult result = await _ollamaClient.ChatAsync(settings.Model, request, definitions, cancellationToken);
+                if (!result.HasToolCalls)
+                {
+                    return (result, usedTools);
+                }
+
+                // ツールの呼び出しと一緒に返った本文は送らず、経過として問い合わせに加える
+                request.Add(ChatMessage.FromToolCallResult(result));
+                foreach (ToolCall call in result.ToolCalls)
+                {
+                    string content;
+                    if (callCount >= limit)
+                    {
+                        content = GetString("ChatBot_ToolResultLimitReached", settings.Culture);
+                    }
+                    else
+                    {
+                        callCount++;
+                        if (toolsByName.TryGetValue(call.Name, out IChatTool? tool))
+                        {
+                            if (!usedTools.Contains(call.Name))
+                            {
+                                usedTools.Add(call.Name);
+                            }
+
+                            content = await ExecuteToolAsync(tool, call, settings, cancellationToken);
+                        }
+                        else
+                        {
+                            content = string.Format(settings.Culture, GetString("ChatBot_ToolResultUnavailable", settings.Culture), call.Name);
+                        }
+                    }
+
+                    request.Add(ChatMessage.ToolResult(call, content));
+                }
+
+                if (callCount >= limit)
+                {
+                    // 上限に達したら、ツールを渡さずに最後の問い合わせを行う（仕様 7.4.1）
+                    ChatResult final = await _ollamaClient.ChatAsync(settings.Model, request, cancellationToken);
+                    if (string.IsNullOrWhiteSpace(final.Content))
+                    {
+                        // ツールを渡していないのにツールの呼び出しだけが返った場合など。空の応答はエラーとして扱う（仕様 2.5）
+                        throw new InvalidOperationException(GetString("ChatBot_ErrorEmptyResponseAfterTools", settings.Culture));
+                    }
+
+                    return (final, usedTools);
+                }
+            }
+        }
+
+        /// <summary>
+        /// この発言で LLM に渡すツールを返す。使えるツールがない場合・モデルがツールに対応していない場合は空を返す（仕様 7.4.1・7.4.2）。
+        /// </summary>
+        private async Task<IReadOnlyList<IChatTool>> GetToolsAsync(IIncomingMessage message, ChatBotSettings settings, CancellationToken cancellationToken)
+        {
+            if (_toolService is null || _capabilityCache is null)
+            {
+                return Array.Empty<IChatTool>();
+            }
+
+            // 使えるツールがなければ、モデルの機能も確認しない
+            IReadOnlyList<IChatTool> tools = _toolService.GetAvailableTools(PermissionContext.From(message));
+            if (tools.Count == 0 || !await _capabilityCache.SupportsToolsAsync(settings.Model, cancellationToken))
+            {
+                return Array.Empty<IChatTool>();
+            }
+
+            return tools;
+        }
+
+        /// <summary>
+        /// ツールを 1 回実行し、LLM に返す結果を返す。失敗・タイムアウトした場合は、その旨を結果として返す（仕様 7.4.1）。
+        /// ボットの停止による中断だけは <see cref="OperationCanceledException"/> のまま投げる。
+        /// </summary>
+        private static async Task<string> ExecuteToolAsync(IChatTool tool, ToolCall call, ChatBotSettings settings, CancellationToken cancellationToken)
+        {
+            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(settings.ToolTimeout);
+            try
+            {
+                // 中断に応じないツールでも待ち続けないよう、待つ側でもタイムアウトさせる。
+                // 同期的に処理するツールで応答の処理をふさがないよう、スレッドプールで実行する
+                string result = await Task.Run(() => tool.ExecuteAsync(call.Arguments, settings.Culture, timeout.Token), timeout.Token)
+                    .WaitAsync(timeout.Token);
+                return TruncateToolResult(result ?? string.Empty, settings.ToolResultMaxLength, settings.Culture);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                return string.Format(settings.Culture, GetString("ChatBot_ToolResultTimeout", settings.Culture), settings.ToolTimeout.TotalSeconds);
+            }
+            catch (Exception ex)
+            {
+                return string.Format(settings.Culture, GetString("ChatBot_ToolResultFailed", settings.Culture), ex.Message);
             }
         }
 

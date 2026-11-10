@@ -133,6 +133,8 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Bot.HistoryMaxCount = 8;
             Bot.LogRetentionDays = 90;
             Bot.AutoStart = true;
+            Bot.ToolCallLimit = 12;
+            Bot.ShowUsedTools = false;
 
             SettingsViewModel vm = await CreateAndNavigateAsync();
 
@@ -142,6 +144,8 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Assert.Equal(8, vm.HistoryMaxCount);
             Assert.Equal(90, vm.LogRetentionDays);
             Assert.True(vm.AutoStart);
+            Assert.Equal(12, vm.ToolCallLimit);
+            Assert.False(vm.ShowUsedTools);
         }
 
         [Fact]
@@ -161,6 +165,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
 
             Assert.Equal((1, 100), (vm.HistoryMaxCountMinimum, vm.HistoryMaxCountMaximum));
             Assert.Equal((1, 365), (vm.LogRetentionDaysMinimum, vm.LogRetentionDaysMaximum));
+            Assert.Equal((1, 20), (vm.ToolCallLimitMinimum, vm.ToolCallLimitMaximum));
         }
 
         // ── Discord ボットトークン ────────────────────────────────────────
@@ -255,6 +260,33 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             vm.AutoStart = true;
 
             Assert.True(Saved.AutoStart);
+        }
+
+        // ── ツール ─────────────────────────────────────────────────────────
+
+        [Fact]
+        public async Task ShowUsedTools_Changed_Saved()
+        {
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            vm.ShowUsedTools = false;
+
+            Assert.False(Saved.ShowUsedTools);
+        }
+
+        [Theory]
+        [InlineData(10, 10)]
+        [InlineData(0, 1)]
+        [InlineData(25, 20)]
+        [InlineData(2.5, 3)]
+        public async Task ToolCallLimit_ClampedAndSaved(double input, int expected)
+        {
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            vm.ToolCallLimit = input;
+
+            Assert.Equal(expected, Saved.ToolCallLimit);
+            Assert.Equal(expected, vm.ToolCallLimit);
         }
 
         // ── Ollama の URL ───────────────────────────────────────────────────

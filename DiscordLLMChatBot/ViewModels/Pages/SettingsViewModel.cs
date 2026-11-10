@@ -122,6 +122,22 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         [ObservableProperty]
         private double _logRetentionDays = BotLogService.DefaultRetentionDays;
 
+        // ── ツール ──────────────────────────────────────────────────────
+
+        /// <summary>1 回の応答でツールを呼べる回数（保存時に整数へ丸める。仕様 7.4.1）。</summary>
+        [ObservableProperty]
+        private double _toolCallLimit = ChatBotSettings.DefaultToolCallLimit;
+
+        /// <summary>使用したツールを応答に表示するかどうか（仕様 7.4.1）。</summary>
+        [ObservableProperty]
+        private bool _showUsedTools = true;
+
+        /// <summary>ツールを呼べる回数の最小値（画面の入力範囲用）。</summary>
+        public int ToolCallLimitMinimum => ChatBotSettings.MinToolCallLimit;
+
+        /// <summary>ツールを呼べる回数の最大値（画面の入力範囲用）。</summary>
+        public int ToolCallLimitMaximum => ChatBotSettings.MaxToolCallLimit;
+
         /// <summary>会話履歴の保持件数の最小値（画面の入力範囲用）。</summary>
         public int HistoryMaxCountMinimum => ConversationHistoryStore.MinMaxCount;
 
@@ -192,6 +208,8 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                 HistoryMaxCount = BotSetting.HistoryMaxCount;
                 LogRetentionDays = BotSetting.LogRetentionDays;
                 AutoStart = BotSetting.AutoStart;
+                ToolCallLimit = BotSetting.ToolCallLimit;
+                ShowUsedTools = BotSetting.ShowUsedTools;
             }
             finally
             {
@@ -444,6 +462,33 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             {
                 LogRetentionDays = clamped;
             }
+        }
+
+        // ── ツール ──────────────────────────────────────────────────────
+
+        /// <summary>ツールを呼べる回数が変更されたとき、範囲内の整数に丸めて保存する。</summary>
+        partial void OnToolCallLimitChanged(double value)
+        {
+            if (_isLoading)
+                return;
+
+            int clamped = ClampToInt(value, ChatBotSettings.MinToolCallLimit, ChatBotSettings.MaxToolCallLimit);
+            BotSetting.ToolCallLimit = clamped;
+            Config.Save();
+            if (clamped != value)
+            {
+                ToolCallLimit = clamped;
+            }
+        }
+
+        /// <summary>使用したツールの表示の設定が変更されたとき、保存する。</summary>
+        partial void OnShowUsedToolsChanged(bool value)
+        {
+            if (_isLoading)
+                return;
+
+            BotSetting.ShowUsedTools = value;
+            Config.Save();
         }
 
         /// <summary>

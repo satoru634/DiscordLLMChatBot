@@ -20,7 +20,7 @@
 
 - **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `Presets_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` / `ToolService` / `ModelCapabilityCache` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -135,8 +135,15 @@
   - アプリからはまだ使っていない（ツールを使った応答の流れはタスク 8-2 で組み込む）。テスト用の `FakeOllamaClient` だけ、新しいメソッドに対応させた。
   - 実際の Ollama 0.40.12 で、モデルの機能の取得と、ツールに対応していないモデルへのツール付きの問い合わせ（HTTP 400）を確認した。ツールに対応したモデル（`gemma4:12b`）で、`tool_calls` の受け取り（同じツールを 1 回の応答で複数回呼ぶ場合を含む）、実行結果の送り返しと最終的な本文の受け取りも確認した。
   - Ollama は `tool_calls` に呼び出しの ID（`id`）を付けて返すため、`ToolCall.Id` として受け取り、実行結果（`ChatMessage.ToolResult(ToolCall, string)`）に `tool_call_id` として付けて送り返す。同じツールを複数回呼ばれても、どの呼び出しの結果かを示せる。
-- [ ] ツールを使った応答の流れ（呼び出しの繰り返し、回数の上限、タイムアウト、結果の切り詰め、使用したツールの表示）を実装する（仕様 7.4.1）。
+- [x] ツールを使った応答の流れ（呼び出しの繰り返し、回数の上限、タイムアウト、結果の切り詰め、使用したツールの表示）を実装する（仕様 7.4.1）。ツールを渡す条件・回数の数え方・上限を超えた呼び出しと渡していないツールの扱い・結果の文言・使用したツールの表示の形を仕様 7.4.1 に、設定項目（ツールを呼べる回数・使用したツールの表示）を仕様 3.4 に追記したうえで実装した。
+  - ツール 1 つは `Services/Tools/IChatTool`（名前・定義・実行）として実装し、DI に登録する。権限での絞り込みは `ToolService`（`IToolService`）、モデルがツールに対応しているかどうかの確認（5 分間覚える）は `ModelCapabilityCache`（`IModelCapabilityCache`）で行い、どちらも DI に登録した。
+  - 応答の流れは `ChatBotService` に組み込んだ。設定値（`ChatBotSettings`）に、ツールを呼べる回数・使用したツールの表示・タイムアウト（30 秒）・結果の最大の長さ（8000 文字）を加えた。タイムアウトと最大の長さは固定値（設定項目にしない）。
+  - 設定画面に「ツール」の項目（ツールを呼べる回数、使用したツールを応答に表示する）を加え、`BotSettingData.ToolCallLimit` / `ShowUsedTools` に保存する。
+  - 文言（`ChatBot_UsedTools`・`ChatBot_ToolResult*`・`ChatBot_ErrorEmptyResponseAfterTools`・`Settings_Tool*`・`Settings_ShowUsedToolsLabel`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - まだ DI に登録したツールはない（組み込みツール `get_current_time` はタスク 8-3 で追加する）。そのため、アプリの応答は今のところ従来と変わらない。
+  - 実際の Ollama 0.40.12（`gemma4:12b`）で、テスト用のツールを渡した `ChatBotService` を動かし、ツールの実行と結果を使った応答、同じツールの複数回の呼び出し、ツールの失敗、回数の上限（上限を超えた呼び出しは実行せず、最後はツールを渡さずに応答）、ツールが不要な発言、使用したツールの表示を確認した。
 - [ ] 組み込みツール `get_current_time` と、組み込みコマンド `/tools` を実装する（仕様 7.2.2・7.4.3）。
+  - あわせて、「ツールとコマンド」画面の一覧にツールを加える（`IToolService.ToolNames`。「DM で使えるか」の設定が表示されるようになる）。
 - [ ] ログに種別「ツール」を追加し、ログ画面で見分けられるようにする（仕様 7.7）。
 
 ### フェーズ 9: MCP プラグイン

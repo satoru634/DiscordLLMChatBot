@@ -36,6 +36,9 @@ namespace DiscordLLMChatBotTests.Models
             Assert.Equal(30, data.LogRetentionDays);
             Assert.False(data.AutoStart);
             Assert.Empty(data.CommandGuildIds);
+            // ツールを呼べる回数（既定 5）・使用したツールの表示（既定 有効）。仕様 3.4・7.4.1
+            Assert.Equal(5, data.ToolCallLimit);
+            Assert.True(data.ShowUsedTools);
         }
 
         [Fact]
@@ -58,6 +61,8 @@ namespace DiscordLLMChatBotTests.Models
             { nameof(BotSettingData.HistoryMaxCount), d => d.HistoryMaxCount = 10 },
             { nameof(BotSettingData.LogRetentionDays), d => d.LogRetentionDays = 7 },
             { nameof(BotSettingData.AutoStart), d => d.AutoStart = true },
+            { nameof(BotSettingData.ToolCallLimit), d => d.ToolCallLimit = 10 },
+            { nameof(BotSettingData.ShowUsedTools), d => d.ShowUsedTools = false },
             { nameof(BotSettingData.CommandGuildIds), d => d.CommandGuildIds = new List<ulong> { 1 } },
         };
 
@@ -102,6 +107,8 @@ namespace DiscordLLMChatBotTests.Models
             bot.LogRetentionDays = 90;
             bot.AutoStart = true;
             bot.CommandGuildIds = new List<ulong> { 1234567890123456789, 18446744073709551615 };
+            bot.ToolCallLimit = 12;
+            bot.ShowUsedTools = false;
 
             setting.Save();
             Setting<AppConfig> loaded = new Setting<AppConfig>(path);
@@ -115,6 +122,8 @@ namespace DiscordLLMChatBotTests.Models
             Assert.Equal(90, result.LogRetentionDays);
             Assert.True(result.AutoStart);
             Assert.Equal(new ulong[] { 1234567890123456789, 18446744073709551615 }, result.CommandGuildIds);
+            Assert.Equal(12, result.ToolCallLimit);
+            Assert.False(result.ShowUsedTools);
         }
 
         [Fact]
@@ -175,6 +184,8 @@ namespace DiscordLLMChatBotTests.Models
             Assert.Equal(BotSettingData.DefaultOllamaUrl, bot.OllamaUrl);
             Assert.Null(bot.SystemPrompt);
             Assert.Equal(20, bot.HistoryMaxCount);
+            Assert.Equal(5, bot.ToolCallLimit);
+            Assert.True(bot.ShowUsedTools);
         }
     }
 }

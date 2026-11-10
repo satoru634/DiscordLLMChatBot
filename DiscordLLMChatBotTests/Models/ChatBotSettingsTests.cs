@@ -17,6 +17,30 @@ namespace DiscordLLMChatBotTests.Models
         }
 
         [Fact]
+        public void From_CopiesToolSettings()
+        {
+            BotSettingData bot = new BotSettingData { ToolCallLimit = 12, ShowUsedTools = false };
+
+            ChatBotSettings settings = ChatBotSettings.From(bot, string.Empty, CultureInfo.GetCultureInfo("ja"));
+
+            Assert.Equal(12, settings.ToolCallLimit);
+            Assert.False(settings.ShowUsedTools);
+            // タイムアウトと結果の最大の長さは固定値（仕様 7.4.1）
+            Assert.Equal(TimeSpan.FromSeconds(30), settings.ToolTimeout);
+            Assert.Equal(8000, settings.ToolResultMaxLength);
+        }
+
+        [Fact]
+        public void Defaults_MatchSpecification()
+        {
+            ChatBotSettings settings = new ChatBotSettings("m", string.Empty, 20, CultureInfo.GetCultureInfo("ja"));
+
+            Assert.Equal(5, settings.ToolCallLimit);
+            Assert.True(settings.ShowUsedTools);
+            Assert.Equal((1, 20), (ChatBotSettings.MinToolCallLimit, ChatBotSettings.MaxToolCallLimit));
+        }
+
+        [Fact]
         public void From_IgnoresLegacySystemPrompt()
         {
             // 以前の設定項目のシステムプロンプトではなく、渡したプリセットの本文を使う（仕様 7.3.2）
