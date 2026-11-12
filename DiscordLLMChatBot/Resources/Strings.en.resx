@@ -108,6 +108,8 @@
   <data name="Settings_OllamaUrlInvalid" xml:space="preserve"><value>Please enter an http or https URL (e.g. http://localhost:11434).</value></data>
   <data name="Settings_ModelLabel" xml:space="preserve"><value>Model</value></data>
   <data name="Settings_ModelRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Settings_ModelToolsSupported" xml:space="preserve"><value>Tools</value></data>
+  <data name="Settings_ModelToolsUnsupported" xml:space="preserve"><value>This model does not support tools (or support could not be confirmed), so it responds without using tools.</value></data>
   <data name="Settings_ModelLoadFailed" xml:space="preserve"><value>Could not get the model list</value></data>
   <data name="Settings_ConversationSectionLabel" xml:space="preserve"><value>Conversation</value></data>
   <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>Conversation history size (1-100)</value></data>
@@ -232,4 +234,11 @@
   <data name="Presets_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Command_Preset_ShowListChoice" xml:space="preserve"><value>(Show the current preset and the list)</value></data>
   <data name="Command_Model_ShowListChoice" xml:space="preserve"><value>(Show the current model and the list)</value></data>
+  <data name="Command_Tools_Description" xml:space="preserve"><value>Shows the tools you can use in this channel</value></data>
+  <data name="Command_Tools_Available" xml:space="preserve"><value>Tools you can use in this channel:</value></data>
+  <data name="Command_Tools_None" xml:space="preserve"><value>There are no tools you can use in this channel.</value></data>
+  <data name="Command_Tools_ModelUnsupported" xml:space="preserve"><value>The current model "{0}" does not support tools, so tools are not used right now.</value></data>
+  <data name="Tool_CurrentTime_Description" xml:space="preserve"><value>Returns the current date and time (the local time of the PC running the bot) and the time zone. Use it when you need today's date, the day of the week, or the current time.</value></data>
+  <data name="Tool_CurrentTime_DateTime" xml:space="preserve"><value>Current date and time: {0} ({1})</value></data>
+  <data name="Tool_CurrentTime_TimeZone" xml:space="preserve"><value>Time zone: {0} ({1})</value></data>
 </root>

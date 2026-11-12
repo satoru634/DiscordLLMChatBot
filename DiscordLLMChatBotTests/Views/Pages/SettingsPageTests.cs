@@ -123,7 +123,9 @@ namespace DiscordLLMChatBotTests.Views.Pages
 
                 // 3 つのコンボボックス（テーマ・言語・モデル）のうち、モデルのものに設定済みのモデルが入っている
                 ComboBox modelCombo = Assert.Single(FindAll<ComboBox>(page), c => ReferenceEquals(c.ItemsSource, vm.ModelList));
-                Assert.Contains("gemma3:12b", modelCombo.Items.Cast<string>());
+                Assert.Contains("gemma3:12b", modelCombo.Items.Cast<ModelListItem>().Select(m => m.Name));
+                Assert.Equal("Name", modelCombo.SelectedValuePath);
+                Assert.Equal("gemma3:12b", modelCombo.SelectedValue);
             });
         }
 

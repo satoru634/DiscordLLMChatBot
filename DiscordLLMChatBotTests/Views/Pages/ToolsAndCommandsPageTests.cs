@@ -86,7 +86,7 @@ namespace DiscordLLMChatBotTests.Views.Pages
         private ToolsAndCommandsPage CreatePage()
         {
             ToolsAndCommandsViewModel vm = new ToolsAndCommandsViewModel(
-                _botControl, _commands, new PermissionService(_config), _config, action => action());
+                _botControl, _commands, new FakeToolService(), new PermissionService(_config), _config, action => action());
             vm.OnNavigatedToAsync();
             return new ToolsAndCommandsPage(vm);
         }

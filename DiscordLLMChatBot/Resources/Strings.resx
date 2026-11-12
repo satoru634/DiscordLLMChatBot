@@ -108,6 +108,8 @@
   <data name="Settings_OllamaUrlInvalid" xml:space="preserve"><value>http または https の URL を入力してください（例: http://localhost:11434）。</value></data>
   <data name="Settings_ModelLabel" xml:space="preserve"><value>使用モデル</value></data>
   <data name="Settings_ModelRefresh" xml:space="preserve"><value>更新</value></data>
+  <data name="Settings_ModelToolsSupported" xml:space="preserve"><value>ツール対応</value></data>
+  <data name="Settings_ModelToolsUnsupported" xml:space="preserve"><value>このモデルはツールに対応していない（または確認できない）ため、ツールを使わずに応答します。</value></data>
   <data name="Settings_ModelLoadFailed" xml:space="preserve"><value>モデル一覧を取得できませんでした</value></data>
   <data name="Settings_ConversationSectionLabel" xml:space="preserve"><value>会話</value></data>
   <data name="Settings_HistoryMaxCountLabel" xml:space="preserve"><value>会話履歴の保持件数（1〜100）</value></data>
@@ -232,4 +234,11 @@
   <data name="Presets_Cancel" xml:space="preserve"><value>キャンセル</value></data>
   <data name="Command_Preset_ShowListChoice" xml:space="preserve"><value>（使用中のプリセットと一覧を表示）</value></data>
   <data name="Command_Model_ShowListChoice" xml:space="preserve"><value>（使用中のモデルと一覧を表示）</value></data>
+  <data name="Command_Tools_Description" xml:space="preserve"><value>このチャンネルで使えるツールの一覧を表示します</value></data>
+  <data name="Command_Tools_Available" xml:space="preserve"><value>このチャンネルであなたが使えるツール:</value></data>
+  <data name="Command_Tools_None" xml:space="preserve"><value>このチャンネルであなたが使えるツールはありません。</value></data>
+  <data name="Command_Tools_ModelUnsupported" xml:space="preserve"><value>使用中のモデル「{0}」はツールに対応していないため、いまはツールを使いません。</value></data>
+  <data name="Tool_CurrentTime_Description" xml:space="preserve"><value>現在の日時（ボットを動かしている PC のローカル時刻）とタイムゾーンを返します。今日の日付・曜日や、現在の時刻が必要なときに使います。</value></data>
+  <data name="Tool_CurrentTime_DateTime" xml:space="preserve"><value>現在の日時: {0}（{1}）</value></data>
+  <data name="Tool_CurrentTime_TimeZone" xml:space="preserve"><value>タイムゾーン: {0}（{1}）</value></data>
 </root>

@@ -30,6 +30,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         private readonly PermissionService _permissions;
         private readonly FakeBotControlService _botControl = new FakeBotControlService();
         private readonly FakeSlashCommandService _commands = new FakeSlashCommandService();
+        private readonly FakeToolService _tools = new FakeToolService();
         private readonly List<Action> _dispatched = new List<Action>();
         private readonly CultureInfo _originalCulture;
 
@@ -61,7 +62,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         private BotSettingData Bot => _config.Data.BotSetting;
 
         private ToolsAndCommandsViewModel CreateViewModel(bool dispatchImmediately = true)
-            => new ToolsAndCommandsViewModel(_botControl, _commands, _permissions, _config,
+            => new ToolsAndCommandsViewModel(_botControl, _commands, _tools, _permissions, _config,
                 dispatchImmediately ? action => action() : _dispatched.Add);
 
         private async Task<ToolsAndCommandsViewModel> CreateAndNavigateAsync()
@@ -223,6 +224,53 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Assert.True(vm.Features[1].IsEnabled);
             Assert.False(vm.Features[1].IsCustomized);
             Assert.True(vm.HasNoSelectedFeature);
+        }
+
+        [Fact]
+        public async Task Features_ToolsListedAfterCommands()
+        {
+            _tools.Tools.Add(new FakeChatTool("get_current_time"));
+            _tools.Tools.Add(new FakeChatTool("plugin_tool"));
+
+            ToolsAndCommandsViewModel vm = await CreateAndNavigateAsync();
+
+            Assert.Equal(new[] { "/reset", "/model", "get_current_time", "plugin_tool" }, vm.Features.Select(f => f.DisplayName));
+            Assert.Equal(new[] { true, true, false, false }, vm.Features.Select(f => f.IsCommand));
+            // 組み込みのツールは既定で有効、それ以外は既定で無効（仕様 7.5.1）
+            Assert.True(vm.Features[2].IsEnabled);
+            Assert.False(vm.Features[3].IsEnabled);
+        }
+
+        [Fact]
+        public async Task Select_Tool_LoadsDefaultPermissionWithDirectMessage()
+        {
+            _tools.Tools.Add(new FakeChatTool("get_current_time"));
+
+            ToolsAndCommandsViewModel vm = Select(await CreateAndNavigateAsync(), "get_current_time");
+
+            Assert.True(vm.IsSelectedTool);
+            Assert.True(vm.IsEnabled);
+            Assert.True(vm.IsAllChannels);
+            Assert.True(vm.IsRoleEveryone);
+            Assert.True(vm.AllowInDirectMessage);
+            Assert.False(vm.CanResetPermission);
+        }
+
+        [Fact]
+        public async Task Tool_ChangeDirectMessage_SavesToolPermission()
+        {
+            _tools.Tools.Add(new FakeChatTool("get_current_time"));
+            ToolsAndCommandsViewModel vm = Select(await CreateAndNavigateAsync(), "get_current_time");
+
+            vm.AllowInDirectMessage = false;
+
+            // コマンドではなく、ツールの権限として保存する
+            Assert.False(_permissions.GetPermission(FeatureKind.Tool, "get_current_time").AllowInDirectMessage);
+            Assert.True(_permissions.HasCustomPermission(FeatureKind.Tool, "get_current_time"));
+            Assert.False(_permissions.HasCustomPermission(FeatureKind.Command, "get_current_time"));
+            Assert.False(new Setting<AppConfig>(_settingPath).Data.PermissionSetting.Tools["get_current_time"].AllowInDirectMessage);
+            Assert.True(vm.CanResetPermission);
+            Assert.True(vm.Features.Single(f => f.Name == "get_current_time").IsCustomized);
         }
 
         [Fact]
