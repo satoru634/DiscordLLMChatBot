@@ -20,7 +20,7 @@
 
 - **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `Presets_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` / `ToolService` / `ModelCapabilityCache` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` / `ToolService` / `ModelCapabilityCache` / `CurrentTimeTool` / `ToolsCommandHandler` / `ModelListItem` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -89,7 +89,7 @@
 ### フェーズ 6: スラッシュコマンドと権限の基盤
 
 - [x] `DiscordBotLib` に、スラッシュコマンドの登録（ギルドコマンド）・受信・遅延応答・オートコンプリートと、ボットが参加しているサーバー・チャンネル・ロールの一覧の取得を追加する（仕様 7.2・7.8）。受信メッセージにも、発言者のロール・管理者かどうか・スレッドの親チャンネルを追加した（仕様 7.5 の判定用）。
-  - 実環境で、コマンドの登録・削除（`bot` のスコープで招待したボットでも登録できた）、オートコンプリート、受信、遅延応答から結果への差し替え、追加のメッセージ、サーバー・チャンネル・ロールの一覧を確認した。スレッドの親チャンネルと、コマンドを実行した人のロールの取得は、タスク 6-4 の後の動作確認で確認した。メッセージの発言者のロール（`IIncomingMessage.AuthorRoleIds`）は、ツールの権限の判定で使うフェーズ 8 で確認する。
+  - 実環境で、コマンドの登録・削除（`bot` のスコープで招待したボットでも登録できた）、オートコンプリート、受信、遅延応答から結果への差し替え、追加のメッセージ、サーバー・チャンネル・ロールの一覧を確認した。スレッドの親チャンネルと、コマンドを実行した人のロールの取得は、タスク 6-4 の後の動作確認で確認した。メッセージの発言者のロール（`IIncomingMessage.AuthorRoleIds`）は、タスク 8-3 の後の動作確認（ツールの使えるロールの確認）で確認した。
 - [x] ツールとコマンドの権限（有効・無効、チャンネル、ロール、DM）の設定と判定を実装する（仕様 7.5）。保存の形式・既定値・判定の手順を仕様 7.5.1・7.5.2 に追記したうえで実装した。
   - 権限は `AppConfig.PermissionSetting`（`PermissionSettingData`）に、ツールとコマンドを別々に名前ごとに保存する。読み書きと判定は `PermissionService`（`IPermissionService`）で行い、DI に登録した。判定そのものは `PermissionEvaluator`、組み込みのツール・コマンドの名前と既定値は `BuiltInPermissions` にまとめた。
   - まだアプリの処理からは使っていない（コマンドの処理は次のタスク、ツールはフェーズ 8、設定画面はタスク 6-4 で組み込む）。
@@ -142,8 +142,13 @@
   - 文言（`ChatBot_UsedTools`・`ChatBot_ToolResult*`・`ChatBot_ErrorEmptyResponseAfterTools`・`Settings_Tool*`・`Settings_ShowUsedToolsLabel`）を `Strings.resx` / `Strings.en.resx` に追加した。
   - まだ DI に登録したツールはない（組み込みツール `get_current_time` はタスク 8-3 で追加する）。そのため、アプリの応答は今のところ従来と変わらない。
   - 実際の Ollama 0.40.12（`gemma4:12b`）で、テスト用のツールを渡した `ChatBotService` を動かし、ツールの実行と結果を使った応答、同じツールの複数回の呼び出し、ツールの失敗、回数の上限（上限を超えた呼び出しは実行せず、最後はツールを渡さずに応答）、ツールが不要な発言、使用したツールの表示を確認した。
-- [ ] 組み込みツール `get_current_time` と、組み込みコマンド `/tools` を実装する（仕様 7.2.2・7.4.3）。
-  - あわせて、「ツールとコマンド」画面の一覧にツールを加える（`IToolService.ToolNames`。「DM で使えるか」の設定が表示されるようになる）。
+- [x] 組み込みツール `get_current_time` と、組み込みコマンド `/tools` を実装する（仕様 7.2.2・7.4.3）。あわせて、設定画面のモデルの選択肢にツールへの対応を表示した（仕様 7.4.2）。`/tools` の応答、`get_current_time` の説明と結果の形、モデルの選択肢での表示の詳細を仕様 7.2.2・7.4.2・7.4.3・3.6 に追記したうえで実装した。
+  - `get_current_time` は `Services/Tools/CurrentTimeTool`（`TimeProvider` から現在時刻とタイムゾーンを取得）、`/tools` は `Services/Commands/ToolsCommandHandler` として実装し、DI に登録した（`/tools` は `/model` の次）。`/tools` は、発言のときと同じ `IToolService.GetAvailableTools` で絞り込み、使用中のモデルがツールに対応していなければその旨を添える。
+  - 「ツールとコマンド」画面の一覧に、コマンドに続けてツールを加えた（`IToolService.ToolNames`）。ツールを選ぶと「DM で使えるか」が表示される。
+  - 設定画面のモデルの選択肢を `Models/ModelListItem`（モデル名とツールへの対応）にし、一覧の取得後に `IModelCapabilityCache` で各モデルを確認して「ツール対応」を表示する。選んでいるモデルが対応していない場合は、選択欄の下に案内を表示する。
+  - 文言（`Tool_CurrentTime_*`・`Command_Tools_*`・`Settings_ModelTools*`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 利用ガイドに、ツールを使った応答（5.8）と `/tools`・ツールの権限・モデルの表示・トラブルシューティング・制限事項を追記した。動作確認チェックリストに「12. ツール」を追加し、実環境で全項目を確認した（メッセージの発言者のロールの取得の確認を兼ねる）。
+  - 実際の Ollama 0.40.12（`gemma4:12b`）で、実際の `CurrentTimeTool`・`PermissionService` を使った `ChatBotService` を動かし、日付・曜日（日本語・英語）・時刻（DM）の質問でツールを使って正しく答えること、ツールが不要な発言では使わないこと、無効にした場合・DM で使えないようにした場合はツールを渡さないことを確認した。`/tools` の一覧と、ツールに対応していない（確認できない）モデルの場合の案内、サーバーにあるモデルごとのツールへの対応の確認も確かめた。
 - [ ] ログに種別「ツール」を追加し、ログ画面で見分けられるようにする（仕様 7.7）。
 
 ### フェーズ 9: MCP プラグイン

@@ -23,6 +23,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         private readonly ITokenProtector _tokenProtector;
         private readonly IOllamaClient _ollamaClient;
         private readonly ISnackbarService _snackbarService;
+        private readonly IModelCapabilityCache? _capabilityCache;
 
         /// <summary>アプリケーション設定。</summary>
         public Setting<AppConfig> Config { get; }
@@ -100,12 +101,23 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         [ObservableProperty]
         private bool _isOllamaUrlInvalid;
 
-        /// <summary>使用モデルの選択肢（名前順。設定済みのモデルが Ollama にない場合も含める。仕様 3.6）。</summary>
-        public ObservableCollection<string> ModelList { get; } = new ObservableCollection<string>();
+        /// <summary>
+        /// 使用モデルの選択肢（名前順。設定済みのモデルが Ollama にない場合も含める。仕様 3.6）。
+        /// それぞれ、ツールに対応しているかどうかを持つ（仕様 7.4.2）。
+        /// </summary>
+        public ObservableCollection<ModelListItem> ModelList { get; } = new ObservableCollection<ModelListItem>();
 
-        /// <summary>選択中の使用モデル。</summary>
+        /// <summary>選択中の使用モデル（モデル名）。</summary>
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsSelectedModelToolUnsupported))]
         private string? _selectedModel;
+
+        /// <summary>
+        /// 選んでいるモデルがツールに対応していない（または確認できなかった）かどうか（選択欄の下の案内に使う。仕様 7.4.2）。
+        /// 確認中・確認していないモデルでは false。
+        /// </summary>
+        public bool IsSelectedModelToolUnsupported
+            => ModelList.FirstOrDefault(m => m.Name == SelectedModel)?.SupportsTools == false;
 
         /// <summary>モデル一覧を取得中かどうか（取得中は「更新」ボタンを押せない）。</summary>
         [ObservableProperty]
@@ -151,16 +163,25 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         public int LogRetentionDaysMaximum => BotLogService.MaxRetentionDays;
 
         /// <summary>DI コンテナから設定と依存サービスを受け取って初期化する。</summary>
+        /// <param name="config">設定</param>
+        /// <param name="tokenProtector">トークンの暗号化</param>
+        /// <param name="ollamaClient">Ollama クライアント（モデル一覧の取得）</param>
+        /// <param name="snackbarService">スナックバー</param>
+        /// <param name="capabilityCache">
+        /// モデルがツールに対応しているかどうかの確認（仕様 7.4.2）。null の場合は確認せず、表示もしない
+        /// </param>
         public SettingsViewModel(
             Setting<AppConfig> config,
             ITokenProtector tokenProtector,
             IOllamaClient ollamaClient,
-            ISnackbarService snackbarService)
+            ISnackbarService snackbarService,
+            IModelCapabilityCache? capabilityCache = null)
         {
             Config = config;
             _tokenProtector = tokenProtector;
             _ollamaClient = ollamaClient;
             _snackbarService = snackbarService;
+            _capabilityCache = capabilityCache;
         }
 
         /// <summary>現在のボット設定。</summary>
@@ -331,6 +352,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         /// <summary>
         /// Ollama からモデル一覧を取得し直す（仕様 3.6）。失敗した場合はスナックバーで通知し、一覧は前回の内容のままにする。
+        /// 一覧を表示したあと、各モデルがツールに対応しているかどうかを確認する（仕様 7.4.2）。確認が終わるまで「更新」は押せない。
         /// </summary>
         [RelayCommand(CanExecute = nameof(CanRefreshModels))]
         private async Task RefreshModelsAsync()
@@ -345,7 +367,9 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                 }
 
                 IReadOnlyList<OllamaModelInfo> models = await _ollamaClient.GetModelsAsync();
-                UpdateModelList(models.Select(m => m.Name));
+                string[] names = models.Select(m => m.Name).ToArray();
+                UpdateModelList(names);
+                await CheckToolSupportAsync(names);
             }
             catch (Exception ex)
             {
@@ -363,24 +387,52 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         }
 
         /// <summary>
+        /// Ollama の一覧にあるモデルについて、ツールに対応しているかどうかを確認して選択肢に反映する（仕様 7.4.2）。
+        /// 確認の結果は <see cref="IModelCapabilityCache"/> が一定時間覚えているため、応答の流れと共有される。
+        /// </summary>
+        private async Task CheckToolSupportAsync(IReadOnlyCollection<string> names)
+        {
+            if (_capabilityCache == null)
+                return;
+
+            IModelCapabilityCache cache = _capabilityCache;
+            (string Name, bool Supports)[] results = await Task.WhenAll(names.Distinct(StringComparer.Ordinal).Select(async name =>
+                (name, await cache.SupportsToolsAsync(name, CancellationToken.None))));
+
+            foreach ((string name, bool supports) in results)
+            {
+                // 確認中に一覧が作り直されていても、同じ名前の選択肢があれば反映する
+                ModelListItem? item = ModelList.FirstOrDefault(m => m.Name == name);
+                if (item != null)
+                    item.SupportsTools = supports;
+            }
+
+            OnPropertyChanged(nameof(IsSelectedModelToolUnsupported));
+        }
+
+        /// <summary>
         /// モデルの選択肢を作り直し、設定済みのモデルを選択状態にする。
         /// 設定済みのモデルが一覧にない場合も、消さずに選択肢に加える（仕様 3.6）。
+        /// 作り直す前に確認済みだった、ツールに対応しているかどうかは引き継ぐ。
         /// </summary>
         private void UpdateModelList(IEnumerable<string> names)
         {
             string configured = BotSetting.Model;
+            Dictionary<string, bool?> known = ModelList
+                .GroupBy(m => m.Name, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First().SupportsTools, StringComparer.Ordinal);
             _isUpdatingModelList = true;
             try
             {
                 ModelList.Clear();
                 foreach (string name in names)
                 {
-                    ModelList.Add(name);
+                    ModelList.Add(new ModelListItem(name, known.GetValueOrDefault(name)));
                 }
 
-                if (!string.IsNullOrWhiteSpace(configured) && !ModelList.Contains(configured))
+                if (!string.IsNullOrWhiteSpace(configured) && ModelList.All(m => m.Name != configured))
                 {
-                    ModelList.Add(configured);
+                    ModelList.Add(new ModelListItem(configured, known.GetValueOrDefault(configured)));
                 }
 
                 SelectedModel = string.IsNullOrWhiteSpace(configured) ? null : configured;
@@ -389,6 +441,8 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             {
                 _isUpdatingModelList = false;
             }
+
+            OnPropertyChanged(nameof(IsSelectedModelToolUnsupported));
         }
 
         /// <summary>
@@ -418,7 +472,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             UiThread.Run(() =>
             {
                 if (!_isUpdatingModelList && SelectedModel != BotSetting.Model)
-                    UpdateModelList(ModelList.ToArray());
+                    UpdateModelList(ModelList.Select(m => m.Name).ToArray());
             });
         }
 

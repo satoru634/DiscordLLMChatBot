@@ -17,6 +17,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
     {
         private readonly IBotControlService _botControl;
         private readonly ISlashCommandService _slashCommandService;
+        private readonly IToolService _toolService;
         private readonly IPermissionService _permissionService;
         private readonly Setting<AppConfig> _config;
 
@@ -118,18 +119,21 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         /// <param name="botControl">ボットの制御（状態・サーバーの一覧）</param>
         /// <param name="slashCommandService">コマンドの一覧の取得元</param>
+        /// <param name="toolService">ツールの一覧の取得元</param>
         /// <param name="permissionService">権限</param>
         /// <param name="config">設定（スラッシュコマンドの登録先）</param>
         /// <param name="dispatch">UI スレッドで処理を実行する関数（null の場合はアプリの Dispatcher を使う）</param>
         public ToolsAndCommandsViewModel(
             IBotControlService botControl,
             ISlashCommandService slashCommandService,
+            IToolService toolService,
             IPermissionService permissionService,
             Setting<AppConfig> config,
             Action<Action>? dispatch = null)
         {
             _botControl = botControl ?? throw new ArgumentNullException(nameof(botControl));
             _slashCommandService = slashCommandService ?? throw new ArgumentNullException(nameof(slashCommandService));
+            _toolService = toolService ?? throw new ArgumentNullException(nameof(toolService));
             _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _dispatch = dispatch ?? UiThread.Run;
@@ -230,7 +234,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         // ── 権限 ───────────────────────────────────────────────────────
 
         /// <summary>
-        /// ツールとコマンドの一覧を作り直す。選んでいた項目は、作り直した後も選んだままにする。
+        /// ツールとコマンドの一覧を作り直す（コマンド、ツールの順。それぞれ登録した順）。選んでいた項目は、作り直した後も選んだままにする。
         /// </summary>
         private void RebuildFeatures()
         {
@@ -239,9 +243,11 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             try
             {
                 Features.Clear();
-                foreach (string name in _slashCommandService.CommandNames)
+                IEnumerable<FeatureListItem> items = _slashCommandService.CommandNames
+                    .Select(name => new FeatureListItem(FeatureKind.Command, name))
+                    .Concat(_toolService.ToolNames.Select(name => new FeatureListItem(FeatureKind.Tool, name)));
+                foreach (FeatureListItem item in items)
                 {
-                    FeatureListItem item = new FeatureListItem(FeatureKind.Command, name);
                     UpdateListItem(item);
                     Features.Add(item);
                 }

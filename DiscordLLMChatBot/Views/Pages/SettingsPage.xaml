@@ -284,6 +284,10 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <ui:SymbolIcon
                         Grid.Column="0"
                         Margin="0,0,8,0"
@@ -294,11 +298,40 @@
                         VerticalAlignment="Center"
                         FontSize="14"
                         Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_ModelLabel]}" />
+                    <!-- 選択肢には、ツールに対応しているモデルに「ツール対応」を表示する（仕様 7.4.2） -->
                     <ComboBox
                         Grid.Column="2"
                         Width="360"
                         ItemsSource="{Binding ViewModel.ModelList}"
-                        SelectedItem="{Binding ViewModel.SelectedModel, Mode=TwoWay}" />
+                        SelectedValuePath="Name"
+                        SelectedValue="{Binding ViewModel.SelectedModel, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <Border
+                                        Margin="8,0,0,0"
+                                        Padding="6,1"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                        CornerRadius="4"
+                                        Visibility="{Binding IsToolSupported, Converter={StaticResource BoolToVisibility}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon
+                                                Margin="0,0,4,0"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                                                Symbol="Wrench24" />
+                                            <TextBlock
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_ModelToolsSupported]}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <ui:Button
                         Grid.Column="3"
                         Margin="8,0,0,0"
@@ -307,6 +340,15 @@
                         Command="{Binding ViewModel.RefreshModelsCommand}"
                         Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_ModelRefresh]}"
                         Icon="{ui:SymbolIcon ArrowSync24}" />
+                    <TextBlock
+                        Grid.Column="0"
+                        Grid.Row="1"
+                        Grid.ColumnSpan="4"
+                        Margin="0,8,0,0"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Settings_ModelToolsUnsupported]}"
+                        TextWrapping="Wrap"
+                        Visibility="{Binding ViewModel.IsSelectedModelToolUnsupported, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
             </Border>
 

@@ -71,8 +71,9 @@ namespace DiscordLLMChatBot
                 services.AddSingleton<IDiscordBotClient>(_ => new DiscordBotClient());
                 services.AddSingleton<IOllamaClient>(_ => new OllamaClient());
 
-                // LLM が使えるツール（仕様 7.4）。組み込みのツールは IChatTool として登録する（タスク 8-3 で get_current_time を追加する）。
+                // LLM が使えるツール（仕様 7.4）。組み込みのツール（仕様 7.4.3）は IChatTool として、一覧に出す順に登録する。
                 // モデルがツールに対応しているかどうかは、URL とモデルごとに一定時間覚えておく（仕様 7.4.1・7.4.2）
+                services.AddSingleton<IChatTool>(_ => new CurrentTimeTool());
                 services.AddSingleton<IToolService>(sp => new ToolService(
                     sp.GetServices<IChatTool>(),
                     sp.GetRequiredService<IPermissionService>()));
@@ -101,6 +102,10 @@ namespace DiscordLLMChatBot
                     setting,
                     sp.GetRequiredService<IBotLogService>(),
                     UiThread.RunAsync));
+                services.AddSingleton<ISlashCommandHandler>(sp => new ToolsCommandHandler(
+                    sp.GetRequiredService<IToolService>(),
+                    sp.GetRequiredService<IModelCapabilityCache>(),
+                    () => setting.Data.BotSetting.Model));
 
                 // スラッシュコマンドの受け付け（権限の確認・各コマンドへの振り分け。仕様 7.2・7.5）と、選んだサーバーへの登録（仕様 7.2.1）
                 services.AddSingleton<ISlashCommandService>(sp => new SlashCommandService(
@@ -175,10 +180,16 @@ namespace DiscordLLMChatBot
                 services.AddSingleton<ToolsAndCommandsViewModel>(sp => new ToolsAndCommandsViewModel(
                     sp.GetRequiredService<IBotControlService>(),
                     sp.GetRequiredService<ISlashCommandService>(),
+                    sp.GetRequiredService<IToolService>(),
                     sp.GetRequiredService<IPermissionService>(),
                     setting));
                 services.AddSingleton<SettingsPage>();
-                services.AddSingleton<SettingsViewModel>();
+                services.AddSingleton<SettingsViewModel>(sp => new SettingsViewModel(
+                    setting,
+                    sp.GetRequiredService<ITokenProtector>(),
+                    sp.GetRequiredService<IOllamaClient>(),
+                    sp.GetRequiredService<ISnackbarService>(),
+                    sp.GetRequiredService<IModelCapabilityCache>()));
             }).Build();
 
         /// <summary>

@@ -39,6 +39,9 @@ namespace DiscordLLMChatBotTests.Fakes
         /// <summary>ツールに対応しているとして返すかどうか。</summary>
         public bool SupportsTools { get; set; } = true;
 
+        /// <summary>モデルごとに結果を変えたい場合の処理（設定すると <see cref="SupportsTools"/> より優先する）。</summary>
+        public Func<string, CancellationToken, Task<bool>>? OnSupportsTools { get; set; }
+
         /// <summary>問い合わせたモデル名の記録。</summary>
         public List<string> Calls { get; } = new();
 
@@ -49,7 +52,7 @@ namespace DiscordLLMChatBotTests.Fakes
                 Calls.Add(model);
             }
 
-            return Task.FromResult(SupportsTools);
+            return OnSupportsTools?.Invoke(model, cancellationToken) ?? Task.FromResult(SupportsTools);
         }
     }
 }

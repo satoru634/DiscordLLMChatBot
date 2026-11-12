@@ -104,7 +104,7 @@
 
 ### スラッシュコマンド（`Services/SlashCommandService`・`Services/CommandRegistrationService`・`Services/Commands/`、仕様 7.2）
 
-- コマンド 1 つは `ISlashCommandHandler`（名前・登録する定義・実行・オートコンプリートの候補）として実装し、`Services/Commands/` に置く（`ResetCommandHandler` / `PresetCommandHandler` / `ModelCommandHandler`）。DI に `ISlashCommandHandler` として登録した順が、登録の順になる。新しいコマンドを追加するときは、ハンドラーを作って DI に登録し、権限の既定値を `BuiltInPermissions` に加える。
+- コマンド 1 つは `ISlashCommandHandler`（名前・登録する定義・実行・オートコンプリートの候補）として実装し、`Services/Commands/` に置く（`ResetCommandHandler` / `PresetCommandHandler` / `ModelCommandHandler` / `ToolsCommandHandler`）。DI に `ISlashCommandHandler` として登録した順が、登録の順になる。新しいコマンドを追加するときは、ハンドラーを作って DI に登録し、権限の既定値を `BuiltInPermissions` に加える。
 - `SlashCommandService` は、受け付けたコマンドをスレッドプールで、受信のログ（本文は `/model name:xxx` の形）→ 権限の確認（`IPermissionService`、`PermissionContext.From`）→ ハンドラーの実行、の順に処理する。権限がない・無効・不明なコマンドには「権限がありません」、ハンドラーの想定外の例外には「コマンドの実行に失敗しました。」を、実行した人だけに見えるメッセージで返す。ハンドラーは権限の確認・受信のログ・想定外のエラーの応答を扱わなくてよい。
 - `/preset`・`/model` の `name` が空欄のときは、候補の先頭に「一覧を表示する」選択肢（値は `CommandChoices.ShowListValue`。プリセット名・モデル名と重ならない 51 文字以上の文字列）を置き、`CommandChoices.GetName` でこの値を「省略」として扱う。Discord はコマンドを選ぶと候補を開き、Enter で先頭の候補を選ぶため、省略して実行するにはこの選択肢が必要（実環境で確認）。オートコンプリートのハンドラーには、候補の表示名の言語（GUI の表示言語）を渡す。
 - オートコンプリートは、権限がある場合だけハンドラーに候補を問い合わせ、2 秒（`DefaultAutocompleteTimeout`）以内に用意できなければ候補なしで応答する。入力のたびに届くため、失敗してもログには記録しない。
@@ -146,6 +146,9 @@
   - ツールは `Task.Run` で実行し、`WaitAsync` でも待つため、中断に応じないツールでもタイムアウト（`ToolTimeout`、30 秒）で打ち切れる。失敗・タイムアウトは、その旨を結果として LLM に返す。結果は `TruncateToolResult` で最大の長さ（`ToolResultMaxLength`、8000 文字）に切り詰める（サロゲートペアの途中では切らない）。
   - 使用したツール（実行したもの。失敗・タイムアウトを含む）は、重複を除いて最初に使った順に、`FormatUsedTools` で返信の末尾に付ける（`ShowUsedTools` が false なら付けない）。会話履歴・応答ログには、最後の応答の本文だけを入れる。
   - LLM に返す結果の文言（`ChatBot_ToolResult*`）は、発言の設定値の言語（GUI の表示言語）にする。
+- 組み込みツール `get_current_time` は `Services/Tools/CurrentTimeTool`。現在時刻とタイムゾーンは `TimeProvider`（既定は `TimeProvider.System`）から取得するため、テストでは `FakeTimeProvider` で固定できる。結果は ISO 8601・表示言語の形の日時と、タイムゾーンの ID・UTC からのずれの 2 行（仕様 7.4.3）。
+- `/tools`（`ToolsCommandHandler`）は、`PermissionContext.From(コマンド)` で `IToolService.GetAvailableTools` を呼ぶ（発言のときと同じ絞り込み）。使えるツールがあれば遅延応答を返してから、使用中のモデル（`BotSettingData.Model`）を `IModelCapabilityCache` で確認し、対応していなければその旨を添える。
+- `IModelCapabilityCache` は、応答の流れ・`/tools`・設定画面のモデルの選択肢で共有する（どこかで確認した結果を 5 分間使い回す）。
 
 ### ボットの起動・停止と状態管理（`Services/BotControlService`、仕様 3.2・3.3）
 
@@ -164,6 +167,7 @@
 - トークンは、保存済みの値を画面に戻さない。入力欄（`TokenInput`、WPF-UI の `PasswordBox` の `Password` にバインド）に入力し、`SaveTokenCommand` で `ITokenProtector.Protect` してから保存する。状態は `IsTokenSet` / `IsTokenNotSet` / `IsTokenUndecryptable` で表示する。
 - Ollama の URL は、`OllamaClient.TryCreateBaseAddress` で検証できた値だけを保存する（`IsOllamaUrlInvalid` でエラーを表示）。保存すると `BotControlService` が Ollama クライアントに反映する。
 - モデル一覧は、画面を表示するたびに `RefreshModelsCommand` で取得する（取得の完了は待たずに画面を表示する）。取得中は `IsLoadingModels` で「更新」ボタンを無効にする。選択肢を作り直す間（`_isUpdatingModelList`）はコンボボックスの選択の変化を保存しないため、一時的に選択が外れても設定済みのモデルは消えない。
+- 選択肢は `ModelListItem`（モデル名・ツールへの対応 `SupportsTools`）。コンボボックスは `SelectedValuePath="Name"` で `SelectedModel`（モデル名）にバインドする。一覧を表示したあと、Ollama の一覧にあるモデルを `IModelCapabilityCache` でまとめて確認し、終わるまで「更新」は押せない（仕様 7.4.2）。選択肢を作り直すときは、確認済みの結果を引き継ぐ。`IsSelectedModelToolUnsupported` で、選んでいるモデルが対応していない旨の案内を表示する。`IModelCapabilityCache` を渡さない場合（テストなど）は確認しない。
 - 履歴件数・ログの保持日数は WPF-UI の `NumberBox`（値は `double`）にバインドし、保存時に `ClampToInt` で範囲内の整数に丸める。
 
 ### ボット制御画面（`ViewModels/Pages/BotControlViewModel`、仕様 3.2）
@@ -185,12 +189,12 @@
 
 ### 「ツールとコマンド」画面（`ViewModels/Pages/ToolsAndCommandsViewModel`、仕様 7.5.3）
 
-- サーバー・チャンネル・ロールの一覧は `IBotControlService.GetGuilds`（稼働中でなければ空）、コマンドの一覧は `ISlashCommandService.CommandNames`、権限は `IPermissionService` から取得する。画面を表示したとき・「再読み込み」・ボットの状態が稼働中・停止・エラーに変わったとき・サーバーの一覧が変わったとき（`StateChanged` / `GuildsChanged` を UI スレッドに戻して）に作り直す。
+- サーバー・チャンネル・ロールの一覧は `IBotControlService.GetGuilds`（稼働中でなければ空）、コマンドの一覧は `ISlashCommandService.CommandNames`、ツールの一覧は `IToolService.ToolNames`（一覧ではコマンドの後に並べる）、権限は `IPermissionService` から取得する。画面を表示したとき・「再読み込み」・ボットの状態が稼働中・停止・エラーに変わったとき・サーバーの一覧が変わったとき（`StateChanged` / `GuildsChanged` を UI スレッドに戻して）に作り直す。
 - チェックボックスの項目は `SelectableItem`（選択が変わるとコンストラクターで受け取った関数を呼ぶ）。保存済みで一覧にない ID は、「不明（ID: 数字）」の項目として選択済みで加え、外せば保存した設定からも消える。
 - 登録先のサーバーは、選択が変わるたびに `BotSettingData.CommandGuildIds` を新しいリストに差し替えて保存する（`BotControlService` が変更を受けて登録し直しを要求する）。
 - 権限は、編集欄の値（有効・チャンネル・ロール・DM）が変わるたびに `FeaturePermission` を組み立てて `SetPermission` する。読み込み中（`_isLoading`）は保存しない。チャンネル・ロールの ID は、編集欄に表示している選択済みの項目（「不明」を含む）から集める。
 - ラジオボタンは、`IsAllChannels` / `RoleScope` を元にした bool のプロパティにバインドし、true にされたときだけ反映する（外れたほうから届く false は無視する）。
-- 「DM で使えるか」はツールのときだけ表示する（フェーズ 6 の時点では一覧にツールはなく、フェーズ 8 で加える）。
+- 「DM で使えるか」はツールのときだけ表示する。
 
 ### 「プリセット」画面（`ViewModels/Pages/PresetsViewModel`、仕様 7.3.4）
 

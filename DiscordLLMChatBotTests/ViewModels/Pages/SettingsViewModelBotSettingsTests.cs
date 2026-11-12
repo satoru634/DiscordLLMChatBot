@@ -25,6 +25,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         private readonly FakeTokenProtector _tokenProtector = new FakeTokenProtector();
         private readonly FakeOllamaClient _ollama = new FakeOllamaClient();
         private readonly FakeSnackbarService _snackbar = new FakeSnackbarService();
+        private readonly FakeModelCapabilityCache _capabilities = new FakeModelCapabilityCache();
         private readonly CultureInfo _originalCulture;
 
         public SettingsViewModelBotSettingsTests()
@@ -56,9 +57,10 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         }
 
         /// <summary>ViewModel を作り、画面を表示したときの処理（モデル一覧の取得を含む）が終わるまで待つ。</summary>
-        private async Task<SettingsViewModel> CreateAndNavigateAsync()
+        private async Task<SettingsViewModel> CreateAndNavigateAsync(bool withCapabilities = true)
         {
-            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar);
+            SettingsViewModel vm = new SettingsViewModel(
+                _setting, _tokenProtector, _ollama, _snackbar, withCapabilities ? _capabilities : null);
             await vm.OnNavigatedToAsync();
             if (vm.RefreshModelsCommand.ExecutionTask is Task task)
             {
@@ -80,7 +82,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Bot.Model = "qwen3:8b";
 
             Assert.Equal("qwen3:8b", vm.SelectedModel);
-            Assert.Equal(new[] { "gemma3:12b", "qwen3:8b" }, vm.ModelList);
+            Assert.Equal(new[] { "gemma3:12b", "qwen3:8b" }, vm.ModelList.Select(m => m.Name));
         }
 
         [Fact]
@@ -93,7 +95,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Bot.Model = "llama3.2:3b";
 
             Assert.Equal("llama3.2:3b", vm.SelectedModel);
-            Assert.Contains("llama3.2:3b", vm.ModelList);
+            Assert.Contains("llama3.2:3b", vm.ModelList.Select(m => m.Name));
         }
 
         [Fact]
@@ -107,7 +109,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
 
             Assert.Equal("qwen3:8b", Bot.Model);
             Assert.Equal("qwen3:8b", Saved.Model);
-            Assert.Equal(new[] { "gemma3:12b", "qwen3:8b" }, vm.ModelList);
+            Assert.Equal(new[] { "gemma3:12b", "qwen3:8b" }, vm.ModelList.Select(m => m.Name));
         }
 
         [Fact]
@@ -338,7 +340,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
 
             SettingsViewModel vm = await CreateAndNavigateAsync();
 
-            Assert.Equal(new[] { "gemma3:12b", "llama3:8b" }, vm.ModelList);
+            Assert.Equal(new[] { "gemma3:12b", "llama3:8b" }, vm.ModelList.Select(m => m.Name));
             Assert.Equal("http://model-host:11434/", Assert.Single(_ollama.GetModelsCalls).AbsoluteUri);
         }
 
@@ -361,7 +363,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
 
             SettingsViewModel vm = await CreateAndNavigateAsync();
 
-            Assert.Equal(new[] { "gemma3:12b", "deleted-model:7b" }, vm.ModelList);
+            Assert.Equal(new[] { "gemma3:12b", "deleted-model:7b" }, vm.ModelList.Select(m => m.Name));
             Assert.Equal("deleted-model:7b", vm.SelectedModel);
             Assert.Equal("deleted-model:7b", Bot.Model);
         }
@@ -401,6 +403,129 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Assert.Equal("gemma3:12b", Bot.Model);
         }
 
+        // ── モデルのツールへの対応（仕様 7.4.2） ─────────────────────────────
+
+        private void SupportsTools(params string[] models)
+        {
+            _capabilities.OnSupportsTools = (model, _) => Task.FromResult(models.Contains(model));
+        }
+
+        [Fact]
+        public async Task ModelList_ShowsToolSupport()
+        {
+            ReturnModels("gemma3:12b", "gemma4:12b");
+            SupportsTools("gemma4:12b");
+
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            Assert.Equal(new bool?[] { false, true }, vm.ModelList.Select(m => m.SupportsTools));
+            Assert.Equal(new[] { false, true }, vm.ModelList.Select(m => m.IsToolSupported));
+            Assert.Equal(new[] { "gemma3:12b", "gemma4:12b" }, _capabilities.Calls.Order());
+        }
+
+        [Fact]
+        public async Task ModelList_ConfiguredModelMissing_NotChecked()
+        {
+            // Ollama の一覧にない設定済みのモデルは確認しない（何も表示しない）
+            Bot.Model = "deleted-model:7b";
+            ReturnModels("gemma4:12b");
+            SupportsTools("gemma4:12b", "deleted-model:7b");
+
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            Assert.Null(vm.ModelList.Single(m => m.Name == "deleted-model:7b").SupportsTools);
+            Assert.DoesNotContain("deleted-model:7b", _capabilities.Calls);
+            Assert.False(vm.IsSelectedModelToolUnsupported);
+        }
+
+        [Fact]
+        public async Task ModelList_WithoutCapabilityCache_NothingShown()
+        {
+            ReturnModels("gemma4:12b");
+
+            SettingsViewModel vm = await CreateAndNavigateAsync(withCapabilities: false);
+
+            Assert.Null(Assert.Single(vm.ModelList).SupportsTools);
+        }
+
+        [Fact]
+        public async Task ModelList_RefreshButtonDisabledUntilChecked()
+        {
+            ReturnModels("gemma4:12b");
+            TaskCompletionSource<bool> pending = new TaskCompletionSource<bool>();
+            _capabilities.OnSupportsTools = (_, _) => pending.Task;
+            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar, _capabilities);
+
+            await vm.OnNavigatedToAsync();
+
+            // 一覧は先に表示し、確認が終わるまでは何も表示しない・「更新」は押せない
+            ModelListItem item = Assert.Single(vm.ModelList);
+            Assert.Null(item.SupportsTools);
+            Assert.True(vm.IsLoadingModels);
+            Assert.False(vm.RefreshModelsCommand.CanExecute(null));
+
+            pending.SetResult(true);
+            await vm.RefreshModelsCommand.ExecutionTask!;
+
+            Assert.True(item.SupportsTools);
+            Assert.False(vm.IsLoadingModels);
+        }
+
+        [Fact]
+        public async Task SelectedModelToolUnsupported_FollowsSelection()
+        {
+            Bot.Model = "gemma3:12b";
+            ReturnModels("gemma3:12b", "gemma4:12b");
+            SupportsTools("gemma4:12b");
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+            List<string?> changed = new List<string?>();
+            vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            Assert.True(vm.IsSelectedModelToolUnsupported);
+
+            vm.SelectedModel = "gemma4:12b";
+
+            Assert.False(vm.IsSelectedModelToolUnsupported);
+            Assert.Contains(nameof(SettingsViewModel.IsSelectedModelToolUnsupported), changed);
+        }
+
+        [Fact]
+        public async Task SelectedModelToolUnsupported_NotifiedAfterCheck()
+        {
+            Bot.Model = "gemma3:12b";
+            ReturnModels("gemma3:12b");
+            TaskCompletionSource<bool> pending = new TaskCompletionSource<bool>();
+            _capabilities.OnSupportsTools = (_, _) => pending.Task;
+            SettingsViewModel vm = new SettingsViewModel(_setting, _tokenProtector, _ollama, _snackbar, _capabilities);
+            await vm.OnNavigatedToAsync();
+            Assert.False(vm.IsSelectedModelToolUnsupported);
+            List<string?> changed = new List<string?>();
+            vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            pending.SetResult(false);
+            await vm.RefreshModelsCommand.ExecutionTask!;
+
+            Assert.True(vm.IsSelectedModelToolUnsupported);
+            Assert.Contains(nameof(SettingsViewModel.IsSelectedModelToolUnsupported), changed);
+        }
+
+        [Fact]
+        public async Task ModelChangedOutside_KeepsToolSupport()
+        {
+            // /model で変更されて選択肢を作り直しても、確認済みの表示は消さない
+            Bot.Model = "gemma3:12b";
+            ReturnModels("gemma3:12b", "gemma4:12b");
+            SupportsTools("gemma4:12b");
+            SettingsViewModel vm = await CreateAndNavigateAsync();
+
+            Bot.Model = "other:1b";
+
+            Assert.Equal(new[] { "gemma3:12b", "gemma4:12b", "other:1b" }, vm.ModelList.Select(m => m.Name));
+            Assert.Equal(new bool?[] { false, true, null }, vm.ModelList.Select(m => m.SupportsTools));
+            Assert.Equal("other:1b", vm.SelectedModel);
+            Assert.False(vm.IsSelectedModelToolUnsupported);
+        }
+
         [Fact]
         public async Task RefreshModels_Fails_ShowsSnackbarAndKeepsList()
         {
@@ -411,7 +536,7 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
 
             await vm.RefreshModelsCommand.ExecuteAsync(null);
 
-            Assert.Equal(new[] { "gemma3:12b" }, vm.ModelList);
+            Assert.Equal(new[] { "gemma3:12b" }, vm.ModelList.Select(m => m.Name));
             var call = Assert.Single(_snackbar.Calls);
             Assert.Equal("モデル一覧を取得できませんでした", call.Title);
             Assert.Equal("Ollama（http://localhost:11434/）に接続できませんでした。", call.Message);

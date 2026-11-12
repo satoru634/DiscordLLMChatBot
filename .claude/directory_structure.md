@@ -33,6 +33,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       FeaturePermission.cs                  <- ツール・コマンドの権限 1 件と、権限の設定（PermissionSettingData）、FeatureKind・PermissionRoleScope（仕様 7.5）
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）
       MissingBotSettings.cs                 <- ボットの起動に必要で未設定の項目（トークン・モデル）
+      ModelListItem.cs                      <- 設定画面の使用モデルの選択肢 1 つ（モデル名とツールへの対応。仕様 3.6・7.4.2）
       PermissionContext.cs                  <- 権限の判定に使う、場所と使う人の情報（仕様 7.5.2）
       PresetListItem.cs                     <- 「プリセット」画面の一覧の項目・割り当ての項目（仕様 7.3.4）
       PromptPreset.cs                       <- システムプロンプトのプリセット・チャンネルへの割り当て・プリセットの設定（PresetSettingData）・PresetTarget（仕様 7.3）
@@ -61,6 +62,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
         ResetCommandHandler.cs              <- /reset（会話履歴の消去。仕様 7.2.2）
         PresetCommandHandler.cs             <- /preset（チャンネルのプリセットの表示・切り替え。仕様 7.2.2）
         ModelCommandHandler.cs              <- /model（使用モデルの表示・変更。仕様 7.2.2）
+        ToolsCommandHandler.cs              <- /tools（使えるツールの一覧の表示。仕様 7.2.2）
       PermissionEvaluator.cs                <- 権限の判定の手順（仕様 7.5.2）
       BuiltInPermissions.cs                 <- 組み込みのツール・コマンドの名前と権限の既定値（仕様 7.5.1）
       IChatBotService.cs / ChatBotService.cs  <- 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）。ツールを使った応答の流れ（仕様 7.4.1）
@@ -68,6 +70,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       IModelCapabilityCache.cs / ModelCapabilityCache.cs  <- モデルがツールに対応しているかどうかの確認と、結果の一時的な記憶（仕様 7.4.2）
       Tools/
         IChatTool.cs                        <- LLM が使えるツール 1 つの定義と実行（仕様 7.4）
+        CurrentTimeTool.cs                  <- get_current_time（現在の日時とタイムゾーン。仕様 7.4.3）
       IBotControlService.cs / BotControlService.cs  <- ボットの起動・停止と状態管理、起動時の処理（仕様 3.2・3.3・4.3）
     ViewModels/Pages/
       BotControlViewModel.cs                <- ボット制御画面の VM（起動・停止、状態・エラー・不足している設定の表示。仕様 3.2）
@@ -81,7 +84,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BotControlPage.xaml(.cs)              <- ボット制御画面（ホーム。アプリ起動時に最初に表示する）
       LogPage.xaml(.cs)                     <- ログ画面
       PresetsPage.xaml(.cs)                 <- 「プリセット」画面
-      SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語、トークン・自動起動・Ollama・会話履歴の件数・ログの設定）
+      SettingsPage.xaml(.cs)                <- 設定画面（テーマ・言語、トークン・自動起動・Ollama（モデルのツールへの対応の表示を含む）・会話履歴の件数・ツール・ログの設定）
       ToolsAndCommandsPage.xaml(.cs)        <- 「ツールとコマンド」画面（スラッシュコマンドの登録先、ツール・コマンドの権限）
     Views/Windows/
       MainWindow.xaml(.cs)                  <- ナビゲーションホスト。閉じる前にボットを停止する（OnClosing）
@@ -117,7 +120,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       LocalizationManagerTests.cs / UiThreadTests.cs
     Models/
       AppConfigTests.cs / BotLogEntryTests.cs / BotSettingDataTests.cs / ChatBotSettingsTests.cs
-      FeaturePermissionTests.cs / PermissionContextTests.cs / SelectableItemTests.cs / PromptPresetTests.cs
+      FeaturePermissionTests.cs / PermissionContextTests.cs / SelectableItemTests.cs / PromptPresetTests.cs / ModelListItemTests.cs
     Services/
       BotControlServiceTests.cs / BotLogServiceTests.cs / ChatBotServiceTests.cs
       ChatBotServiceToolTests.cs            <- ツールを使った応答の流れ（仕様 7.4.1）のテスト
@@ -126,7 +129,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BuiltInPermissionsTests.cs / PermissionEvaluatorTests.cs / PermissionServiceTests.cs
       SlashCommandServiceTests.cs / CommandRegistrationServiceTests.cs / PresetServiceTests.cs
       Commands/
-        ResetCommandHandlerTests.cs / PresetCommandHandlerTests.cs / ModelCommandHandlerTests.cs / CommandChoicesTests.cs
+        ResetCommandHandlerTests.cs / PresetCommandHandlerTests.cs / ModelCommandHandlerTests.cs / ToolsCommandHandlerTests.cs / CommandChoicesTests.cs
+      Tools/
+        CurrentTimeToolTests.cs
     ViewModels/Pages/
       BotControlViewModelTests.cs / LogViewModelTests.cs / SettingsViewModelTests.cs
       SettingsViewModelBotSettingsTests.cs  <- 設定画面のボット関連の設定のテスト
