@@ -132,7 +132,67 @@ namespace DiscordLLMChatBotTests.Services
                 entries.Select(e => e.Message).OrderBy(s => s));
         }
 
+        [Fact]
+        public async Task WriteAsync_Tool_WritesToolInfoAsNestedObject()
+        {
+            BotLogToolInfo tool = new BotLogToolInfo("get_weather", ToolCaller.Llm, """{"city":"東京"}""", true, 12);
+
+            BotLogEntry entry = await _service.WriteAsync(
+                BotLogKind.Tool, "ツール「get_weather」を実行しました。", "サーバー#general", "たろう", tool: tool);
+
+            Assert.Equal(tool, entry.Tool);
+            string text = await File.ReadAllTextAsync(FilePath("2026-10-08"), Ct);
+            Assert.Single(text.TrimEnd('\n').Split('\n'));
+            Assert.Contains("東京", text);
+            using JsonDocument json = JsonDocument.Parse(text);
+            JsonElement root = json.RootElement;
+            Assert.Equal("Tool", root.GetProperty("kind").GetString());
+            JsonElement saved = root.GetProperty("tool");
+            Assert.Equal("get_weather", saved.GetProperty("name").GetString());
+            Assert.Equal("Llm", saved.GetProperty("caller").GetString());
+            Assert.Equal("""{"city":"東京"}""", saved.GetProperty("arguments").GetString());
+            Assert.True(saved.GetProperty("succeeded").GetBoolean());
+            Assert.Equal(12, saved.GetProperty("durationMs").GetInt64());
+        }
+
+        [Fact]
+        public async Task WriteAsync_WithoutTool_DoesNotWriteToolProperty()
+        {
+            BotLogEntry entry = await _service.WriteAsync(BotLogKind.Received, "こんにちは");
+
+            Assert.Null(entry.Tool);
+            using JsonDocument json = JsonDocument.Parse(await File.ReadAllTextAsync(FilePath("2026-10-08"), Ct));
+            Assert.False(json.RootElement.TryGetProperty("tool", out _), "null の項目が出力されている");
+        }
+
         // ── ReadAsync ──────────────────────────────────────────────────────
+
+        [Fact]
+        public async Task ReadAsync_Tool_RoundTrip()
+        {
+            BotLogToolInfo tool = new BotLogToolInfo("slow_tool", ToolCaller.Command, "{}", false, 30001);
+            BotLogEntry written = await _service.WriteAsync(
+                BotLogKind.Tool, "ツール「slow_tool」の実行に失敗しました。", "DM", "たろう", errorDetail: "System.Exception: x", tool: tool);
+
+            BotLogEntry read = Assert.Single(await _service.ReadAsync(new DateOnly(2026, 10, 8), Ct));
+
+            Assert.Equal(written, read);
+        }
+
+        [Fact]
+        public async Task ReadAsync_OldEntryWithoutTool_ReadsAsNull()
+        {
+            Directory.CreateDirectory(_logDir);
+            await File.WriteAllTextAsync(
+                FilePath("2026-10-08"),
+                "{\"timestamp\":\"2026-10-08T12:00:00+09:00\",\"kind\":\"Response\",\"message\":\"以前のログ\",\"model\":\"gemma3:12b\"}\n",
+                Ct);
+
+            BotLogEntry read = Assert.Single(await _service.ReadAsync(new DateOnly(2026, 10, 8), Ct));
+
+            Assert.Equal("以前のログ", read.Message);
+            Assert.Null(read.Tool);
+        }
 
         [Fact]
         public async Task ReadAsync_RoundTrip_ReturnsEntriesInWrittenOrder()

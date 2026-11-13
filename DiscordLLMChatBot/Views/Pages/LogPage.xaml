@@ -39,7 +39,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 見出し行の補足（場所・発言者・モデル） -->
+        <!-- 見出し行の補足（場所・発言者・モデル、ツールの所要時間） -->
         <Style
             x:Key="OptionalText"
             BasedOn="{StaticResource HiddenWhenEmpty}"
@@ -76,11 +76,46 @@
                         <TextBlock Style="{StaticResource OptionalText}" Text="{Binding Location}" />
                         <TextBlock Style="{StaticResource OptionalText}" Text="{Binding Author}" />
                         <TextBlock Style="{StaticResource OptionalText}" Text="{Binding Model}" />
+                        <!-- ツールの呼び出し元と所要時間（ツールのとき。仕様 7.7） -->
+                        <TextBlock
+                            x:Name="ToolCallerText"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="ToolDurationText"
+                            Style="{StaticResource OptionalText}"
+                            Text="{Binding Tool.DurationMs, StringFormat={}{0} ms, FallbackValue={x:Null}}" />
                     </StackPanel>
                     <TextBlock
                         Margin="0,6,0,0"
                         Text="{Binding Message}"
                         TextWrapping="Wrap" />
+                    <!-- ツールの引数（ツールのとき） -->
+                    <Grid
+                        x:Name="ToolArgumentsPanel"
+                        Margin="0,4,0,0"
+                        Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_ToolArguments]}" />
+                        <TextBlock
+                            x:Name="ToolArgumentsText"
+                            Grid.Column="1"
+                            Margin="6,0,0,0"
+                            FontFamily="Consolas"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Tool.Arguments, FallbackValue={x:Null}}"
+                            TextWrapping="Wrap" />
+                    </Grid>
                     <TextBlock
                         Margin="0,4,0,0"
                         FontSize="12"
@@ -109,6 +144,24 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Kind}" Value="System">
                     <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Tool">
+                    <Setter TargetName="KindIcon" Property="Symbol" Value="Wrench24" />
+                    <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource SystemAccentColorPrimaryBrush}" />
+                    <Setter TargetName="KindText" Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_KindTool]}" />
+                    <Setter TargetName="ToolArgumentsPanel" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tool.Caller, FallbackValue={x:Null}}" Value="Llm">
+                    <Setter TargetName="ToolCallerText" Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_ToolCallerLlm]}" />
+                    <Setter TargetName="ToolCallerText" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tool.Caller, FallbackValue={x:Null}}" Value="Command">
+                    <Setter TargetName="ToolCallerText" Property="Text" Value="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[LogPage_ToolCallerCommand]}" />
+                    <Setter TargetName="ToolCallerText" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <!-- 失敗したツール（タイムアウトを含む）は、アイコンを警告の色にする -->
+                <DataTrigger Binding="{Binding Tool.Succeeded, FallbackValue={x:Null}}" Value="False">
+                    <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>

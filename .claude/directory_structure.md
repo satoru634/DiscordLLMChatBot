@@ -28,7 +28,8 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       AppConfig.cs                          <- アプリ設定ルート（WindowSettingData・BotSettingData を内包、Language フィールドあり）。
                                                 BotSettingData はボット関連の設定（トークン・Ollama URL・モデル等。仕様 3.4）
       BotLogEntry.cs                        <- ログ 1 件（仕様 4.1）
-      BotLogKind.cs                         <- ログの種別（受信／応答／エラー／システム）
+      BotLogKind.cs                         <- ログの種別（受信／応答／エラー／システム／ツール）
+      BotLogToolInfo.cs                     <- 種別「ツール」のログに付ける、ツールの実行の情報と呼び出し元（ToolCaller。仕様 7.7）
       ChatBotSettings.cs                    <- 発言 1 件の処理に使う設定値のスナップショット（仕様 2.7）
       FeaturePermission.cs                  <- ツール・コマンドの権限 1 件と、権限の設定（PermissionSettingData）、FeatureKind・PermissionRoleScope（仕様 7.5）
       LanguageOption.cs                     <- 言語選択コンボボックスの 1 項目（Key/Label レコード）

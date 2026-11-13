@@ -75,6 +75,7 @@
 - 日時・日付は `TimeProvider` から取得する（既定は `TimeProvider.System`）。テストでは `Fakes/FakeTimeProvider` で現在時刻とタイムゾーンを固定する。
 - `EntryWritten` イベントは書き込んだスレッドから発生する。ログ画面で使う場合は UI スレッドに戻すこと。
 - エラーのログには、`BotLogService.FormatException` で整形した例外の種類とメッセージ（内部例外を含む）を `errorDetail` として記録する。
+- 種別「ツール」（`BotLogKind.Tool`）のログには、`BotLogToolInfo`（ツール名・呼び出し元 `ToolCaller`・引数・成否・所要時間）を `tool` として付ける（仕様 7.7）。`ChatBotService` が、ツールを実行するたびに記録する（失敗したときは `errorDetail` も付ける）。ログ画面は、`Tool` の有無・`Tool.Caller`・`Tool.Succeeded` を `DataTrigger` で見て、呼び出し元・引数の表示と、失敗したときのアイコンの色を切り替える。
 
 ### 会話履歴（`Services/ConversationHistoryStore`、仕様 2.3）
 
@@ -146,6 +147,7 @@
   - ツールは `Task.Run` で実行し、`WaitAsync` でも待つため、中断に応じないツールでもタイムアウト（`ToolTimeout`、30 秒）で打ち切れる。失敗・タイムアウトは、その旨を結果として LLM に返す。結果は `TruncateToolResult` で最大の長さ（`ToolResultMaxLength`、8000 文字）に切り詰める（サロゲートペアの途中では切らない）。
   - 使用したツール（実行したもの。失敗・タイムアウトを含む）は、重複を除いて最初に使った順に、`FormatUsedTools` で返信の末尾に付ける（`ShowUsedTools` が false なら付けない）。会話履歴・応答ログには、最後の応答の本文だけを入れる。
   - LLM に返す結果の文言（`ChatBot_ToolResult*`）は、発言の設定値の言語（GUI の表示言語）にする。
+  - ツールを実行するたびに、種別「ツール」のログを記録する（所要時間は `Stopwatch` で測る。引数は `FormatToolLogArguments` で 1 行の JSON にして 500 文字で切り詰める）。上限を超えた・渡していないツールの呼び出しと、停止による中断は記録しない。
 - 組み込みツール `get_current_time` は `Services/Tools/CurrentTimeTool`。現在時刻とタイムゾーンは `TimeProvider`（既定は `TimeProvider.System`）から取得するため、テストでは `FakeTimeProvider` で固定できる。結果は ISO 8601・表示言語の形の日時と、タイムゾーンの ID・UTC からのずれの 2 行（仕様 7.4.3）。
 - `/tools`（`ToolsCommandHandler`）は、`PermissionContext.From(コマンド)` で `IToolService.GetAvailableTools` を呼ぶ（発言のときと同じ絞り込み）。使えるツールがあれば遅延応答を返してから、使用中のモデル（`BotSettingData.Model`）を `IModelCapabilityCache` で確認し、対応していなければその旨を添える。
 - `IModelCapabilityCache` は、応答の流れ・`/tools`・設定画面のモデルの選択肢で共有する（どこかで確認した結果を 5 分間使い回す）。

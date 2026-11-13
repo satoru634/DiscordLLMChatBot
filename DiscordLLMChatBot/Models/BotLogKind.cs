@@ -16,5 +16,8 @@ namespace DiscordLLMChatBot.Models
 
         /// <summary>ボットの起動・停止・接続・切断、ログの削除など。</summary>
         System,
+
+        /// <summary>ツールを実行した（仕様 7.7）。</summary>
+        Tool,
     }
 }

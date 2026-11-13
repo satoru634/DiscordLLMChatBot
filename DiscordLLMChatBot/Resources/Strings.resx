@@ -142,6 +142,10 @@
   <data name="LogPage_KindResponse" xml:space="preserve"><value>応答</value></data>
   <data name="LogPage_KindError" xml:space="preserve"><value>エラー</value></data>
   <data name="LogPage_KindSystem" xml:space="preserve"><value>システム</value></data>
+  <data name="LogPage_KindTool" xml:space="preserve"><value>ツール</value></data>
+  <data name="LogPage_ToolCallerLlm" xml:space="preserve"><value>LLM から</value></data>
+  <data name="LogPage_ToolCallerCommand" xml:space="preserve"><value>コマンドから</value></data>
+  <data name="LogPage_ToolArguments" xml:space="preserve"><value>引数:</value></data>
   <data name="LogPage_LoadFailed" xml:space="preserve"><value>ログを読み込めませんでした</value></data>
   <data name="Command_Reset_Description" xml:space="preserve"><value>このチャンネルの会話履歴を消去します</value></data>
   <data name="Command_Reset_Done" xml:space="preserve"><value>このチャンネルの会話履歴を消去しました。</value></data>
@@ -208,6 +212,9 @@
   <data name="Command_Preset_Changed" xml:space="preserve"><value>このチャンネルのプリセットを「{0}」に切り替えました。会話履歴は消去しました。</value></data>
   <data name="Command_Preset_ChangedAnnouncement" xml:space="preserve"><value>このチャンネルのプリセットが「{0}」に切り替わりました（変更した人: {1}）。会話履歴は消去されました。</value></data>
   <data name="BotLog_PresetChangedByCommand" xml:space="preserve"><value>コマンドでチャンネルのプリセットを「{0}」に切り替えました（変更した人: {1}）。</value></data>
+  <data name="BotLog_ToolSucceeded" xml:space="preserve"><value>ツール「{0}」を実行しました。</value></data>
+  <data name="BotLog_ToolFailed" xml:space="preserve"><value>ツール「{0}」の実行に失敗しました。</value></data>
+  <data name="BotLog_ToolTimedOut" xml:space="preserve"><value>ツール「{0}」の実行がタイムアウトしました（{1} 秒）。</value></data>
   <data name="MainWindow_MenuPresets" xml:space="preserve"><value>プリセット</value></data>
   <data name="Preset_NewName" xml:space="preserve"><value>新しいプリセット</value></data>
   <data name="Presets_Title" xml:space="preserve"><value>プリセット</value></data>

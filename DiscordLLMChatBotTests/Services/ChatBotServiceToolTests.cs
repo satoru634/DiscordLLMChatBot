@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using DiscordLLMChatBot.Models;
+using DiscordLLMChatBot.Resources;
 using DiscordLLMChatBot.Services;
 using DiscordLLMChatBotTests.Fakes;
 using OllamaLib;
@@ -577,7 +578,221 @@ namespace DiscordLLMChatBotTests.Services
             Assert.DoesNotContain(_log.Entries, e => e.Kind == BotLogKind.Error);
         }
 
+        // ── ツールのログ（仕様 7.7） ───────────────────────────────────────
+
+        [Fact]
+        public async Task ToolLog_Succeeded_RecordedBetweenReceivedAndResponse()
+        {
+            FakeChatTool tool = AddTool("get_weather");
+            tool.OnExecute = (_, _, _) => Task.FromResult("晴れ");
+            _responses.Add(Calls(Call("get_weather", """
+                {
+                  "city": "東京"
+                }
+                """)));
+            _responses.Add(Text("晴れです。"));
+            FakeIncomingMessage message = new FakeIncomingMessage { ChannelId = 100, GuildId = 10, GuildName = "テストサーバー", ChannelName = "general", AuthorDisplayName = "はなこ" };
+
+            await RunAsync(message);
+
+            Assert.Equal(new[] { BotLogKind.Received, BotLogKind.Tool, BotLogKind.Response }, _log.Entries.Select(e => e.Kind));
+            BotLogEntry entry = _log.Entries[1];
+            Assert.Equal("ツール「get_weather」を実行しました。", entry.Message);
+            Assert.Equal("テストサーバー#general", entry.Location);
+            Assert.Equal("はなこ", entry.Author);
+            Assert.Null(entry.Model);
+            Assert.Null(entry.ErrorDetail);
+            BotLogToolInfo info = Assert.IsType<BotLogToolInfo>(entry.Tool);
+            Assert.Equal(("get_weather", ToolCaller.Llm, """{"city":"東京"}""", true), (info.Name, info.Caller, info.Arguments, info.Succeeded));
+            Assert.InRange(info.DurationMs, 0, 10_000);
+        }
+
+        [Fact]
+        public async Task ToolLog_Failed_RecordsErrorDetail()
+        {
+            FakeChatTool tool = AddTool("get_weather");
+            tool.OnExecute = (_, _, _) => throw new InvalidOperationException("API に接続できません");
+            _responses.Add(Calls(Call("get_weather")));
+            _responses.Add(Text("取得できませんでした。"));
+
+            await RunAsync();
+
+            BotLogEntry entry = _log.Entries.Single(e => e.Kind == BotLogKind.Tool);
+            Assert.Equal("ツール「get_weather」の実行に失敗しました。", entry.Message);
+            Assert.Equal("System.InvalidOperationException: API に接続できません", entry.ErrorDetail);
+            Assert.False(entry.Tool!.Succeeded);
+            Assert.Equal("{}", entry.Tool.Arguments);
+            // ツールの失敗は応答のエラーではない
+            Assert.DoesNotContain(_log.Entries, e => e.Kind == BotLogKind.Error);
+        }
+
+        [Fact]
+        public async Task ToolLog_TimedOut_RecordedAsFailure()
+        {
+            FakeChatTool tool = AddTool("slow_tool");
+            tool.OnExecute = async (_, _, token) =>
+            {
+                await Task.Delay(Timeout.Infinite, token);
+                return string.Empty;
+            };
+            _settings = _settings with { ToolTimeout = TimeSpan.FromMilliseconds(100) };
+            _responses.Add(Calls(Call("slow_tool")));
+            _responses.Add(Text("時間切れでした。"));
+
+            await RunAsync();
+
+            BotLogEntry entry = _log.Entries.Single(e => e.Kind == BotLogKind.Tool);
+            Assert.Equal("ツール「slow_tool」の実行がタイムアウトしました（0.1 秒）。", entry.Message);
+            Assert.Null(entry.ErrorDetail);
+            Assert.False(entry.Tool!.Succeeded);
+            Assert.True(entry.Tool.DurationMs >= 90, $"所要時間 {entry.Tool.DurationMs} ms");
+        }
+
+        [Fact]
+        public async Task ToolLog_InEnglish()
+        {
+            FakeChatTool tool = AddTool("get_weather");
+            _settings = _settings with { Culture = English };
+            _responses.Add(Calls(Call("get_weather")));
+            _responses.Add(Text("ok"));
+
+            await RunAsync();
+
+            Assert.Equal("Ran the tool \"get_weather\".", _log.Entries.Single(e => e.Kind == BotLogKind.Tool).Message);
+        }
+
+        [Fact]
+        public void ToolLog_FailedAndTimedOut_InEnglish()
+        {
+            Assert.Equal("The tool \"x\" failed.", string.Format(English, Strings.ResourceManager.GetString("BotLog_ToolFailed", English)!, "x"));
+            Assert.Equal("The tool \"x\" timed out (30 seconds).", string.Format(English, Strings.ResourceManager.GetString("BotLog_ToolTimedOut", English)!, "x", 30));
+        }
+
+        [Fact]
+        public async Task ToolLog_OnlyExecutedCallsRecorded()
+        {
+            // 実行した呼び出しだけを記録する。渡していないツール・上限を超えた呼び出しは記録しない
+            AddTool("get_current_time");
+            _settings = _settings with { ToolCallLimit = 2 };
+            _responses.Add(Calls(Call("get_current_time", """{"n":1}"""), Call("unknown_tool"), Call("get_current_time", """{"n":3}""")));
+            _responses.Add(Text("応答"));
+
+            await RunAsync();
+
+            BotLogEntry entry = Assert.Single(_log.Entries, e => e.Kind == BotLogKind.Tool);
+            Assert.Equal("""{"n":1}""", entry.Tool!.Arguments);
+        }
+
+        [Fact]
+        public async Task ToolLog_EachExecutionRecordedInOrder()
+        {
+            AddTool("get_weather");
+            AddTool("get_current_time");
+            _responses.Add(Calls(Call("get_weather", """{"city":"東京"}"""), Call("get_weather", """{"city":"大阪"}""")));
+            _responses.Add(Calls(Call("get_current_time")));
+            _responses.Add(Text("応答"));
+
+            await RunAsync();
+
+            Assert.Equal(
+                new[] { "get_weather", "get_weather", "get_current_time" },
+                _log.Entries.Where(e => e.Kind == BotLogKind.Tool).Select(e => e.Tool!.Name));
+            Assert.Equal(
+                new[] { """{"city":"東京"}""", """{"city":"大阪"}""", "{}" },
+                _log.Entries.Where(e => e.Kind == BotLogKind.Tool).Select(e => e.Tool!.Arguments));
+        }
+
+        [Fact]
+        public async Task ToolLog_WriteFails_ResponseContinues()
+        {
+            AddTool("get_current_time");
+            _log.ThrowOnWrite = true;
+            _responses.Add(Calls(Call("get_current_time")));
+            _responses.Add(Text("10時です。"));
+
+            FakeIncomingMessage message = await RunAsync();
+
+            Assert.Equal(new[] { "10時です。\n-# 使用したツール: get_current_time" }, message.Sent);
+        }
+
+        [Fact]
+        public async Task ToolLog_CancelAllDuringTool_NotRecorded()
+        {
+            FakeChatTool tool = AddTool("slow_tool");
+            TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            tool.OnExecute = async (_, _, token) =>
+            {
+                started.SetResult();
+                await Task.Delay(Timeout.Infinite, token);
+                return string.Empty;
+            };
+            _responses.Add(Calls(Call("slow_tool")));
+            ChatBotService service = CreateService();
+
+            service.Enqueue(new FakeIncomingMessage());
+            await WaitAsync(started.Task);
+            service.CancelAll();
+            await WaitAsync(service.WhenIdleAsync());
+
+            Assert.DoesNotContain(_log.Entries, e => e.Kind == BotLogKind.Tool);
+        }
+
         // ── 静的なヘルパー ─────────────────────────────────────────────────
+
+        [Fact]
+        public void FormatToolLogArguments_CompactAndReadable()
+        {
+            string result = ChatBotService.FormatToolLogArguments(Json("""
+                {
+                  "city": "東京",
+                  "days": [1, 2],
+                  "quote": "a\"b"
+                }
+                """));
+
+            Assert.Equal("""{"city":"東京","days":[1,2],"quote":"a\"b"}""", result);
+        }
+
+        [Fact]
+        public void FormatToolLogArguments_NoArguments_EmptyObject()
+        {
+            Assert.Equal("{}", ChatBotService.FormatToolLogArguments(default));
+            Assert.Equal("{}", ChatBotService.FormatToolLogArguments(Json("null")));
+        }
+
+        [Fact]
+        public void FormatToolLogArguments_Long_Truncated()
+        {
+            string value = new string('あ', 600);
+
+            string result = ChatBotService.FormatToolLogArguments(Json("{\"text\":\"" + value + "\"}"));
+
+            Assert.Equal(ChatBotService.ToolLogArgumentsMaxLength + 1, result.Length);
+            Assert.StartsWith("{\"text\":\"あああ", result);
+            Assert.EndsWith("あ…", result);
+        }
+
+        [Fact]
+        public void FormatToolLogArguments_ExactlyMaxLength_NotTruncated()
+        {
+            // {"t":"..."} の 8 文字 + 本文で、ちょうど上限の長さにする
+            string json = "{\"t\":\"" + new string('a', ChatBotService.ToolLogArgumentsMaxLength - 8) + "\"}";
+
+            Assert.Equal(json, ChatBotService.FormatToolLogArguments(Json(json)));
+        }
+
+        [Fact]
+        public void FormatToolLogArguments_SupplementaryCharacters_NeverSplitIntoSurrogates()
+        {
+            // BMP 外の文字（「𠮷」・絵文字など）は JSON 化の時点で \uXXXX にエスケープされるため、
+            // 切り詰めてもサロゲートペアの片方だけが残ることはない
+            string json = "{\"t\":\"" + new string('a', 493) + "𠮷😀\"}";
+
+            string result = ChatBotService.FormatToolLogArguments(Json(json));
+
+            Assert.EndsWith("…", result);
+            Assert.DoesNotContain(result, char.IsSurrogate);
+        }
 
         [Fact]
         public void TruncateToolResult_ShortResult_Unchanged()

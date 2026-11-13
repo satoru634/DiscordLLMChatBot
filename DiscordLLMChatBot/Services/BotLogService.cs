@@ -85,14 +85,15 @@ namespace DiscordLLMChatBot.Services
         /// <inheritdoc />
         public async Task<BotLogEntry> WriteAsync(
             BotLogKind kind, string message,
-            string? location = null, string? author = null, string? model = null, string? errorDetail = null)
+            string? location = null, string? author = null, string? model = null, string? errorDetail = null,
+            BotLogToolInfo? tool = null)
         {
             BotLogEntry entry;
             await _writeLock.WaitAsync();
             try
             {
                 // 日時はロックの中で取得し、ファイル内の行の順序と日時の順序をそろえる
-                entry = new BotLogEntry(_timeProvider.GetLocalNow(), kind, message, location, author, model, errorDetail);
+                entry = new BotLogEntry(_timeProvider.GetLocalNow(), kind, message, location, author, model, errorDetail, tool);
                 string line = JsonSerializer.Serialize(entry, JsonOptions) + "\n";
 
                 Directory.CreateDirectory(_logDirectory);

@@ -23,11 +23,13 @@ namespace DiscordLLMChatBot.Services
         /// <param name="author">発言者の表示名</param>
         /// <param name="model">使用したモデル名</param>
         /// <param name="errorDetail">エラーの詳細（<see cref="BotLogService.FormatException"/> の結果など）</param>
+        /// <param name="tool">ツールの実行の情報（種別がツールのとき。仕様 7.7）</param>
         /// <returns>記録したログ</returns>
         /// <exception cref="System.IO.IOException">ファイルへの書き込みに失敗した場合</exception>
         Task<BotLogEntry> WriteAsync(
             BotLogKind kind, string message,
-            string? location = null, string? author = null, string? model = null, string? errorDetail = null);
+            string? location = null, string? author = null, string? model = null, string? errorDetail = null,
+            BotLogToolInfo? tool = null);
 
         /// <summary>
         /// ログファイルがある日付の一覧を、新しい順に返す。
