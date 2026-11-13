@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using DiscordBotLib.Models;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Resources;
@@ -30,6 +33,18 @@ namespace DiscordLLMChatBot.Services
 
         /// <summary>現在追加される発言に渡すキャンセルの発生元。<see cref="CancelAll"/> で入れ替える。</summary>
         private CancellationTokenSource _cancellation = new CancellationTokenSource();
+
+        /// <summary>ツールのログに記録する引数の最大の長さ（仕様 7.7）。</summary>
+        public const int ToolLogArgumentsMaxLength = 500;
+
+        /// <summary>
+        /// ログに記録する引数の JSON の書き出し方（1 行で、日本語や記号をなるべくエスケープせず読みやすくする）。
+        /// ログ画面で表示するだけで HTML などに埋め込まないため、緩いエスケープでよい。
+        /// </summary>
+        private static readonly JsonSerializerOptions ToolLogArgumentsJsonOptions = new JsonSerializerOptions
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
 
         /// <summary>
         /// 依存するサービスと、設定値の取得元を指定して初期化する。
@@ -107,6 +122,22 @@ namespace DiscordLLMChatBot.Services
             }
 
             return result[..length] + "\n" + string.Format(culture, GetString("ChatBot_ToolResultTruncated", culture), maxLength);
+        }
+
+        /// <summary>
+        /// ツールのログに記録する引数の文字列を作る。改行・余分な空白のない JSON にし、
+        /// <see cref="ToolLogArgumentsMaxLength"/> 文字を超える場合は切り詰めて「…」を付ける。引数がない場合は <c>{}</c>（仕様 7.7）。
+        /// </summary>
+        /// <param name="arguments">ツールの引数</param>
+        /// <returns>ログに記録する文字列</returns>
+        public static string FormatToolLogArguments(JsonElement arguments)
+        {
+            string json = arguments.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null
+                ? "{}"
+                : JsonSerializer.Serialize(arguments, ToolLogArgumentsJsonOptions);
+
+            // BMP 外の文字は JSON 化の時点で \uXXXX にエスケープされるため、どこで切ってもサロゲートペアを分けることはない
+            return json.Length <= ToolLogArgumentsMaxLength ? json : json[..ToolLogArgumentsMaxLength] + "…";
         }
 
         private static string GetString(string key, CultureInfo culture) => Strings.ResourceManager.GetString(key, culture) ?? key;
@@ -286,7 +317,7 @@ namespace DiscordLLMChatBot.Services
                                 usedTools.Add(call.Name);
                             }
 
-                            content = await ExecuteToolAsync(tool, call, settings, cancellationToken);
+                            content = await ExecuteToolAsync(tool, call, message, settings, cancellationToken);
                         }
                         else
                         {
@@ -334,32 +365,53 @@ namespace DiscordLLMChatBot.Services
 
         /// <summary>
         /// ツールを 1 回実行し、LLM に返す結果を返す。失敗・タイムアウトした場合は、その旨を結果として返す（仕様 7.4.1）。
-        /// ボットの停止による中断だけは <see cref="OperationCanceledException"/> のまま投げる。
+        /// 実行したことは、種別「ツール」のログに記録する（仕様 7.7）。
+        /// ボットの停止による中断だけは <see cref="OperationCanceledException"/> のまま投げる（ログには記録しない）。
         /// </summary>
-        private static async Task<string> ExecuteToolAsync(IChatTool tool, ToolCall call, ChatBotSettings settings, CancellationToken cancellationToken)
+        private async Task<string> ExecuteToolAsync(
+            IChatTool tool, ToolCall call, IIncomingMessage message, ChatBotSettings settings, CancellationToken cancellationToken)
         {
-            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(settings.ToolTimeout);
-            try
+            CultureInfo culture = settings.Culture;
+            string content;
+            string logText;
+            string? errorDetail = null;
+            bool succeeded = false;
+            long started = Stopwatch.GetTimestamp();
+            using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
-                // 中断に応じないツールでも待ち続けないよう、待つ側でもタイムアウトさせる。
-                // 同期的に処理するツールで応答の処理をふさがないよう、スレッドプールで実行する
-                string result = await Task.Run(() => tool.ExecuteAsync(call.Arguments, settings.Culture, timeout.Token), timeout.Token)
-                    .WaitAsync(timeout.Token);
-                return TruncateToolResult(result ?? string.Empty, settings.ToolResultMaxLength, settings.Culture);
+                timeout.CancelAfter(settings.ToolTimeout);
+                try
+                {
+                    // 中断に応じないツールでも待ち続けないよう、待つ側でもタイムアウトさせる。
+                    // 同期的に処理するツールで応答の処理をふさがないよう、スレッドプールで実行する
+                    string result = await Task.Run(() => tool.ExecuteAsync(call.Arguments, culture, timeout.Token), timeout.Token)
+                        .WaitAsync(timeout.Token);
+                    content = TruncateToolResult(result ?? string.Empty, settings.ToolResultMaxLength, culture);
+                    logText = string.Format(culture, GetString("BotLog_ToolSucceeded", culture), tool.Name);
+                    succeeded = true;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+                {
+                    content = string.Format(culture, GetString("ChatBot_ToolResultTimeout", culture), settings.ToolTimeout.TotalSeconds);
+                    logText = string.Format(culture, GetString("BotLog_ToolTimedOut", culture), tool.Name, settings.ToolTimeout.TotalSeconds);
+                }
+                catch (Exception ex)
+                {
+                    content = string.Format(culture, GetString("ChatBot_ToolResultFailed", culture), ex.Message);
+                    logText = string.Format(culture, GetString("BotLog_ToolFailed", culture), tool.Name);
+                    errorDetail = BotLogService.FormatException(ex);
+                }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
-            {
-                return string.Format(settings.Culture, GetString("ChatBot_ToolResultTimeout", settings.Culture), settings.ToolTimeout.TotalSeconds);
-            }
-            catch (Exception ex)
-            {
-                return string.Format(settings.Culture, GetString("ChatBot_ToolResultFailed", settings.Culture), ex.Message);
-            }
+
+            long durationMs = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            BotLogToolInfo info = new BotLogToolInfo(tool.Name, ToolCaller.Llm, FormatToolLogArguments(call.Arguments), succeeded, durationMs);
+            await WriteLogSafelyAsync(
+                BotLogKind.Tool, logText, message.Location, author: message.AuthorDisplayName, errorDetail: errorDetail, tool: info);
+            return content;
         }
 
         /// <summary>
@@ -385,11 +437,12 @@ namespace DiscordLLMChatBot.Services
         /// ログを記録する。ログの書き込みに失敗しても、応答の処理は止めない。
         /// </summary>
         private async Task WriteLogSafelyAsync(
-            BotLogKind kind, string text, string? location, string? author = null, string? model = null, string? errorDetail = null)
+            BotLogKind kind, string text, string? location, string? author = null, string? model = null, string? errorDetail = null,
+            BotLogToolInfo? tool = null)
         {
             try
             {
-                await _logService.WriteAsync(kind, text, location, author, model, errorDetail);
+                await _logService.WriteAsync(kind, text, location, author, model, errorDetail, tool);
             }
             catch (Exception)
             {

@@ -142,6 +142,10 @@
   <data name="LogPage_KindResponse" xml:space="preserve"><value>Response</value></data>
   <data name="LogPage_KindError" xml:space="preserve"><value>Error</value></data>
   <data name="LogPage_KindSystem" xml:space="preserve"><value>System</value></data>
+  <data name="LogPage_KindTool" xml:space="preserve"><value>Tool</value></data>
+  <data name="LogPage_ToolCallerLlm" xml:space="preserve"><value>Called by LLM</value></data>
+  <data name="LogPage_ToolCallerCommand" xml:space="preserve"><value>Called by command</value></data>
+  <data name="LogPage_ToolArguments" xml:space="preserve"><value>Arguments:</value></data>
   <data name="LogPage_LoadFailed" xml:space="preserve"><value>Could not load the log</value></data>
   <data name="Command_Reset_Description" xml:space="preserve"><value>Clears the conversation history of this channel</value></data>
   <data name="Command_Reset_Done" xml:space="preserve"><value>Cleared the conversation history of this channel.</value></data>
@@ -208,6 +212,9 @@
   <data name="Command_Preset_Changed" xml:space="preserve"><value>Switched the preset of this channel to "{0}". The conversation history was cleared.</value></data>
   <data name="Command_Preset_ChangedAnnouncement" xml:space="preserve"><value>The preset of this channel has been switched to "{0}" (changed by {1}). The conversation history was cleared.</value></data>
   <data name="BotLog_PresetChangedByCommand" xml:space="preserve"><value>Switched the preset of a channel to "{0}" with a command (changed by {1}).</value></data>
+  <data name="BotLog_ToolSucceeded" xml:space="preserve"><value>Ran the tool "{0}".</value></data>
+  <data name="BotLog_ToolFailed" xml:space="preserve"><value>The tool "{0}" failed.</value></data>
+  <data name="BotLog_ToolTimedOut" xml:space="preserve"><value>The tool "{0}" timed out ({1} seconds).</value></data>
   <data name="MainWindow_MenuPresets" xml:space="preserve"><value>Presets</value></data>
   <data name="Preset_NewName" xml:space="preserve"><value>New preset</value></data>
   <data name="Presets_Title" xml:space="preserve"><value>Presets</value></data>

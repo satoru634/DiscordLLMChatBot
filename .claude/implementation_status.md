@@ -20,7 +20,7 @@
 
 - **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `Presets_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` / `ToolService` / `ModelCapabilityCache` / `CurrentTimeTool` / `ToolsCommandHandler` / `ModelListItem` のテストと、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` / `ToolService` / `ModelCapabilityCache` / `CurrentTimeTool` / `ToolsCommandHandler` / `ModelListItem` のテスト（ツールのログは `ChatBotServiceToolTests`・`BotLogServiceTests`）と、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -149,7 +149,13 @@
   - 文言（`Tool_CurrentTime_*`・`Command_Tools_*`・`Settings_ModelTools*`）を `Strings.resx` / `Strings.en.resx` に追加した。
   - 利用ガイドに、ツールを使った応答（5.8）と `/tools`・ツールの権限・モデルの表示・トラブルシューティング・制限事項を追記した。動作確認チェックリストに「12. ツール」を追加し、実環境で全項目を確認した（メッセージの発言者のロールの取得の確認を兼ねる）。
   - 実際の Ollama 0.40.12（`gemma4:12b`）で、実際の `CurrentTimeTool`・`PermissionService` を使った `ChatBotService` を動かし、日付・曜日（日本語・英語）・時刻（DM）の質問でツールを使って正しく答えること、ツールが不要な発言では使わないこと、無効にした場合・DM で使えないようにした場合はツールを渡さないことを確認した。`/tools` の一覧と、ツールに対応していない（確認できない）モデルの場合の案内、サーバーにあるモデルごとのツールへの対応の確認も確かめた。
-- [ ] ログに種別「ツール」を追加し、ログ画面で見分けられるようにする（仕様 7.7）。
+- [x] ログに種別「ツール」を追加し、ログ画面で見分けられるようにする（仕様 7.7）。記録するとき（実際に実行したときだけ）・項目・本文の文言・引数の形と切り詰め・ログ画面での表示・保存形式を仕様 7.7 と 4.1 に追記したうえで実装した。
+  - 種別 `BotLogKind.Tool` と、ツールの実行の情報 `Models/BotLogToolInfo`（ツール名・呼び出し元 `ToolCaller`・引数・成否・所要時間）を追加し、`BotLogEntry.Tool` として JSON の `tool` に保存する。`IBotLogService.WriteAsync` に `tool` の引数を加えた。以前のログ（`tool` のないもの）も読み込める。
+  - `ChatBotService` がツールを実行するたびに、成功・失敗（エラー詳細付き）・タイムアウトを記録する。引数は `ChatBotService.FormatToolLogArguments` で 1 行の JSON にし、500 文字で切り詰める。上限を超えた・渡していないツールの呼び出しと、停止による中断は記録しない。呼び出し元「コマンド」は、プラグインのコマンド（フェーズ 9）で使う。
+  - ログ画面では、レンチのアイコンで表示し（失敗は警告の色）、見出しに呼び出し元・所要時間、本文の下に引数を表示する。
+  - スラッシュコマンドの実行を種別「受信」に記録する部分は、タスク 6-3 で実装済み。
+  - 文言（`BotLog_Tool*`・`LogPage_KindTool`・`LogPage_ToolCaller*`・`LogPage_ToolArguments`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 利用ガイドのログの種別に「ツール」を加え、動作確認チェックリストの「12. ツール」に確認項目を 3 つ追加し、実環境で確認した。
 
 ### フェーズ 9: MCP プラグイン
 

@@ -56,14 +56,15 @@ namespace DiscordLLMChatBotTests.Fakes
         }
 
         public Task<BotLogEntry> WriteAsync(
-            BotLogKind kind, string message, string? location = null, string? author = null, string? model = null, string? errorDetail = null)
+            BotLogKind kind, string message, string? location = null, string? author = null, string? model = null, string? errorDetail = null,
+            BotLogToolInfo? tool = null)
         {
             if (ThrowOnWrite)
             {
                 throw new System.IO.IOException("ログの書き込みに失敗しました（テスト）");
             }
 
-            BotLogEntry entry = new BotLogEntry(DateTimeOffset.Now, kind, message, location, author, model, errorDetail);
+            BotLogEntry entry = new BotLogEntry(DateTimeOffset.Now, kind, message, location, author, model, errorDetail, tool);
             lock (_lock)
             {
                 _entries.Add(entry);

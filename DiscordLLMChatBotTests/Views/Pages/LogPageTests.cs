@@ -121,5 +121,94 @@ namespace DiscordLLMChatBotTests.Views.Pages
                 Assert.True(VirtualizingPanel.GetIsVirtualizing(Assert.Single(FindAll<ListBox>(page))));
             });
         }
+
+        /// <summary>
+        /// ログ 1 件のテンプレートを適用し、表示されている（折りたたまれていない）TextBlock の文字列を集める。
+        /// </summary>
+        private static List<string> RenderVisibleTexts(LogPage page, BotLogEntry entry)
+        {
+            ContentControl control = new ContentControl
+            {
+                Content = entry,
+                ContentTemplate = (DataTemplate)page.Resources["LogEntryTemplate"],
+            };
+            control.Measure(new Size(800, 600));
+            control.Arrange(new Rect(0, 0, 800, 600));
+
+            List<string> texts = new List<string>();
+            void Collect(DependencyObject parent)
+            {
+                for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+                {
+                    DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                    // アイコン（SymbolIcon）の中の文字（グリフ）は対象にしない
+                    if (child is UIElement element && element.Visibility != Visibility.Visible || child is SymbolIcon)
+                    {
+                        continue;
+                    }
+
+                    if (child is System.Windows.Controls.TextBlock text && !string.IsNullOrEmpty(text.Text))
+                    {
+                        texts.Add(text.Text);
+                    }
+
+                    Collect(child);
+                }
+            }
+
+            Collect(control);
+            return texts;
+        }
+
+        [Fact]
+        public void LogEntryTemplate_Tool_ShowsCallerDurationAndArguments()
+        {
+            // 種別「ツール」は、呼び出し元・所要時間・引数を表示する（仕様 7.7）
+            BotLogEntry entry = new BotLogEntry(
+                new DateTimeOffset(2026, 10, 13, 9, 0, 0, TimeSpan.FromHours(9)), BotLogKind.Tool, "ツール「get_weather」の実行に失敗しました。",
+                "サーバー#general", "たろう", ErrorDetail: "System.Exception: x",
+                Tool: new BotLogToolInfo("get_weather", ToolCaller.Llm, """{"city":"東京"}""", false, 12));
+
+            RunOnSta(() =>
+            {
+                List<string> texts = RenderVisibleTexts(new LogPage(CreateViewModel()), entry);
+
+                Assert.Equal(
+                    new[] { "ツール", "09:00:00", "サーバー#general", "たろう", "LLM から", "12 ms",
+                        "ツール「get_weather」の実行に失敗しました。", "引数:", """{"city":"東京"}""", "System.Exception: x" },
+                    texts);
+            });
+        }
+
+        [Fact]
+        public void LogEntryTemplate_ToolFromCommand_ShowsCommandCaller()
+        {
+            BotLogEntry entry = new BotLogEntry(
+                new DateTimeOffset(2026, 10, 13, 9, 0, 0, TimeSpan.FromHours(9)), BotLogKind.Tool, "実行しました",
+                Tool: new BotLogToolInfo("plugin_tool", ToolCaller.Command, "{}", true, 0));
+
+            RunOnSta(() =>
+            {
+                List<string> texts = RenderVisibleTexts(new LogPage(CreateViewModel()), entry);
+
+                Assert.Contains("コマンドから", texts);
+                Assert.DoesNotContain("LLM から", texts);
+                Assert.Contains("0 ms", texts);
+            });
+        }
+
+        [Fact]
+        public void LogEntryTemplate_NotTool_HidesToolItems()
+        {
+            BotLogEntry entry = new BotLogEntry(
+                new DateTimeOffset(2026, 10, 13, 9, 0, 0, TimeSpan.FromHours(9)), BotLogKind.Response, "晴れです。", "DM", Model: "gemma4:12b");
+
+            RunOnSta(() =>
+            {
+                List<string> texts = RenderVisibleTexts(new LogPage(CreateViewModel()), entry);
+
+                Assert.Equal(new[] { "応答", "09:00:00", "DM", "gemma4:12b", "晴れです。" }, texts);
+            });
+        }
     }
 }

@@ -9,7 +9,8 @@ namespace DiscordLLMChatBot.Models
     /// <param name="Location">場所（<c>サーバー名#チャンネル名</c> または <c>DM</c>。該当しない場合は null）</param>
     /// <param name="Author">発言者の表示名（受信のとき）</param>
     /// <param name="Model">使用したモデル名（応答のとき）</param>
-    /// <param name="ErrorDetail">例外の種類とメッセージ（エラーのとき）</param>
+    /// <param name="ErrorDetail">例外の種類とメッセージ（エラーのとき、ツールの実行に失敗したとき）</param>
+    /// <param name="Tool">ツールの実行の情報（ツールのとき。仕様 7.7）</param>
     public sealed record BotLogEntry(
         DateTimeOffset Timestamp,
         BotLogKind Kind,
@@ -17,5 +18,6 @@ namespace DiscordLLMChatBot.Models
         string? Location = null,
         string? Author = null,
         string? Model = null,
-        string? ErrorDetail = null);
+        string? ErrorDetail = null,
+        BotLogToolInfo? Tool = null);
 }
