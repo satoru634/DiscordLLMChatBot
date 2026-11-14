@@ -8,7 +8,7 @@
 - CommunityToolkit.Mvvm v8.4.2 — MVVM（`[ObservableProperty]` / `[RelayCommand]`）
 - Microsoft.Extensions.Hosting v10.0.1 — DI・ライフサイクル管理（.NET Generic Host）
 - Microsoft.Xaml.Behaviors.Wpf v1.1.142
-- System.Text.Json v10.0.9
+- System.Text.Json v10.0.13（`McpHostLib` が使う MCP の SDK が 10.0.13 以上を必要とするため、10.0.9 から上げた）
 - System.Security.Cryptography.ProtectedData v10.0.12 — Discord トークンの DPAPI 暗号化
 
 ## DiscordBotLib（submodule、別リポジトリ）
@@ -27,10 +27,12 @@
 - アプリ側は `IOllamaClient`（`ChatAsync`（ツール付きのオーバーロードあり） / `GetModelsAsync` / `GetModelCapabilitiesAsync`、`BaseAddress` / `Timeout` / `Culture`）を通して利用する。ツールに対応していないモデルにツールを渡すと HTTP 400 になるため、ツールを渡す前に `GetModelCapabilitiesAsync` の `SupportsTools` で確認する（仕様 7.4.2）。ツールの実行結果は `ChatMessage.ToolResult(ToolCall, string)` で作る（呼び出しの ID を引き継ぐ）。Discord に返すエラーメッセージは `OllamaException.Kind`（`OllamaErrorKind`）で選ぶ（仕様 2.8）。
 - 設定画面で入力された Ollama の URL は `OllamaClient.TryCreateBaseAddress` で検証する。
 
-## MCP ホストライブラリ（submodule、別リポジトリ、未作成・フェーズ 9 で追加予定）
+## McpHostLib（submodule、別リポジトリ）
 
+- .NET 8（`net8.0`）
+- MCP の C# SDK（NuGet の `ModelContextProtocol.Core` 2.3.1）— クライアントと標準入出力での通信だけを使うため、ホスティング向けの `ModelContextProtocol` ではなく `ModelContextProtocol.Core` を参照する。
 - MCP 方式のプラグイン（仕様 7.6）の管理と MCP クライアントを担当する。Discord・Ollama には依存しない。
-- C# の公式 MCP SDK（NuGet の `ModelContextProtocol`）の利用を想定する（採用するバージョンは着手時に決める）。
+- 公開 API・設計の詳細は `McpHostLib/.claude/tech_stack.md` を参照する（タスク 9-1 の時点では、ライブラリ・テストプロジェクトの雛形と例外 `McpHostException` だけがある）。
 
 ## テスト
 
@@ -50,9 +52,10 @@
 |---|---|---|
 | `DiscordBotLib` | Discord 関連のみ。接続・切断・状態通知、応答対象の判定、本文の加工（メンションの除去・置換）、表示名の解決、送信（返信・分割送信・入力中表示）。LLM のことは知らない | Discord.Net |
 | `OllamaLib` | Ollama 関連のみ。チャット API（タイムアウト・キャンセル、思考部分の除去）、モデル一覧。Discord のことは知らない | なし（BCL のみ） |
-| `DiscordLLMChatBot` | GUI と、両ライブラリをつなぐチャットボット制御（チャンネル単位の逐次処理、会話履歴の管理、エラー時の返信）、ボットの起動・停止の管理、ログの記録（JSON Lines）、トークンの暗号化 | `DiscordBotLib`・`OllamaLib` |
+| `McpHostLib` | MCP 方式のプラグインのみ。マニフェストの読み込み、プラグインのプロセスの起動・停止・再起動、MCP クライアント（ツール・プロンプトの取得と実行）。Discord・Ollama のことは知らない | ModelContextProtocol.Core |
+| `DiscordLLMChatBot` | GUI と、各ライブラリをつなぐチャットボット制御（チャンネル単位の逐次処理、会話履歴の管理、エラー時の返信）、ボットの起動・停止の管理、ログの記録（JSON Lines）、トークンの暗号化 | `DiscordBotLib`・`OllamaLib`・`McpHostLib` |
 
-- 2 つのライブラリは互いに依存させない。どちらも UI（WPF）に依存しない。
+- 3 つのライブラリは互いに依存させない。どれも UI（WPF）に依存しない。
 - UI に依存しないがボット固有のロジック（会話履歴管理、応答フローの制御など）は本リポジトリの `Services/` に置く。汎用性があり他のボットでも使えるものは各ライブラリ側に置くかどうかを検討する。
 
 ### 起動・DI 構成（`App.xaml.cs`）

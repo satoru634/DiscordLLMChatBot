@@ -17,8 +17,8 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 |---|---|---|
 | `DiscordBotLib` | 別リポジトリ（Git submodule、フェーズ 1 で実装済み） | Discord 関連のクラスのみ（Discord.Net を利用した接続・メッセージ送受信等） |
 | `OllamaLib` | 別リポジトリ（Git submodule、フェーズ 2 で実装済み） | Ollama 関連のクラスのみ（Ollama REST API クライアント等） |
-| `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、2 つのライブラリをつなぐチャットボット本体の制御 |
-| MCP ホストライブラリ（名前は未定） | 別リポジトリ（Git submodule、**未作成・フェーズ 9 で追加予定**） | MCP 方式のプラグインの管理と MCP クライアント（仕様 7.6・7.8） |
+| `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、各ライブラリをつなぐチャットボット本体の制御 |
+| `McpHostLib` | 別リポジトリ（Git submodule、フェーズ 9 で追加） | MCP 方式のプラグインの管理と MCP クライアント（仕様 7.6・7.8）。MCP の C# SDK（`ModelContextProtocol.Core`）を利用 |
 
 本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）、チャットボット本体はアプリ側（フェーズ 3）に実装済み。画面（フェーズ 4）も、ボット制御画面・ログ画面・設定画面を実装済みで、テンプレート由来のサンプル画面は残っていない。利用者向けドキュメント（`doc/`）の作成と、実際の Discord・Ollama での動作確認（フェーズ 5）も完了しており、計画していた作業はすべて終えている（@.claude/implementation_status.md を参照）。今後は、仕様書 7 章の拡張機能（スラッシュコマンド・システムプロンプトのプリセット・LLM が使えるツール・MCP 方式のプラグイン）を、フェーズ 6〜10 で実装する予定である。
 
@@ -50,6 +50,7 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 - アプリ: `DiscordLLMChatBotTests/bin/Debug/net8.0-windows7.0/DiscordLLMChatBotTests.exe`
 - DiscordBotLib: `DiscordBotLib/DiscordBotLibTests/bin/Debug/net8.0/DiscordBotLibTests.exe`
 - OllamaLib: `OllamaLib/OllamaLibTests/bin/Debug/net8.0/OllamaLibTests.exe`
+- McpHostLib: `McpHostLib/McpHostLibTests/bin/Debug/net8.0/McpHostLibTests.exe`
 
 ## 開発ルール
 
@@ -60,7 +61,7 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 - ファイルやディレクトリ構成を変更した場合は、CLAUDE.md および `.claude` 配下に記載の該当箇所も変更する。
 - 仕様を変更・追加する場合は、実装より先に `.claude/specification.md` を更新する。
 - プルリクマージ後は、作業ブランチをローカル・リモート共に削除し、master ブランチを最新にする。
-- `DiscordBotLib` / `OllamaLib` は別リポジトリのため、変更する場合は各 submodule のリポジトリ側でブランチを切り、コミット・プルリクを行う。そのうえで本リポジトリ側の submodule 参照を更新する。各ライブラリ固有のルールは、それぞれの `CLAUDE.md`（作成後）に従う。
+- `DiscordBotLib` / `OllamaLib` / `McpHostLib` は別リポジトリのため、変更する場合は各 submodule のリポジトリ側でブランチを切り、コミット・プルリクを行う。そのうえで本リポジトリ側の submodule 参照を更新する。各ライブラリ固有のルールは、それぞれの `CLAUDE.md`（作成後）に従う。
 
 ## コーディング規約
 
@@ -70,8 +71,9 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 - 配置先の原則
   - Discord API（Discord.Net）を直接扱うコードは `DiscordBotLib` に置く
   - Ollama API を直接呼び出すコードは `OllamaLib` に置く
-  - GUI 固有の実装（View・ViewModel・UI ヘルパー）と、両ライブラリを組み合わせるチャットボットの制御ロジックは本リポジトリに置く
-  - `DiscordBotLib` と `OllamaLib` は互いに参照しない（両者をつなぐのは本リポジトリの役目）
+  - GUI 固有の実装（View・ViewModel・UI ヘルパー）と、各ライブラリを組み合わせるチャットボットの制御ロジックは本リポジトリに置く
+  - MCP 方式のプラグイン（マニフェスト・プロセスの管理・MCP クライアント）のコードは `McpHostLib` に置く
+  - `DiscordBotLib`・`OllamaLib`・`McpHostLib` は互いに参照しない（それらをつなぐのは本リポジトリの役目）
 - Discord ボットトークン等の秘密情報をソースコード・リポジトリに含めない（設定ファイル `DiscordLLMChatBot_setting.json` は実行ディレクトリに出力され、Git 管理外）。トークンは DPAPI で暗号化して保存し、平文でログ等に出力しない
 
 ## 外部 API 概要
