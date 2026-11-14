@@ -11,6 +11,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
   OllamaLib/                                <- Git submodule（Ollama 関連ライブラリ。構成は OllamaLib/.claude/directory_structure.md を参照）
     OllamaLib/                              <- クラスライブラリ（net8.0、外部パッケージなし）。DiscordLLMChatBot.csproj から参照
     OllamaLibTests/                         <- xUnit v3 テストプロジェクト
+  McpHostLib/                               <- Git submodule（MCP プラグインのホストライブラリ。構成は McpHostLib/.claude/directory_structure.md を参照）
+    McpHostLib/                             <- クラスライブラリ（net8.0、ModelContextProtocol.Core）。DiscordLLMChatBot.csproj から参照
+    McpHostLibTests/                        <- xUnit v3 テストプロジェクト
   DiscordLLMChatBot/                       <- メイン WPF プロジェクト
     App.xaml / App.xaml.cs                  <- DI・ホスト設定（設定ファイル: DiscordLLMChatBot_setting.json）
     AssemblyInfo.cs

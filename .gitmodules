@@ -4,3 +4,6 @@
 [submodule "OllamaLib"]
 	path = OllamaLib
 	url = git@github.com:satoru634/OllamaLib.git
+[submodule "McpHostLib"]
+	path = McpHostLib
+	url = git@github.com:satoru634/McpHostLib.git
