@@ -32,7 +32,8 @@
 - .NET 8（`net8.0`）
 - MCP の C# SDK（NuGet の `ModelContextProtocol.Core` 2.3.1）— クライアントと標準入出力での通信だけを使うため、ホスティング向けの `ModelContextProtocol` ではなく `ModelContextProtocol.Core` を参照する。
 - MCP 方式のプラグイン（仕様 7.6）の管理と MCP クライアントを担当する。Discord・Ollama には依存しない。
-- 公開 API・設計の詳細は `McpHostLib/.claude/tech_stack.md` を参照する（タスク 9-1 の時点では、ライブラリ・テストプロジェクトの雛形と例外 `McpHostException` だけがある）。
+- 公開 API・設計の詳細は `McpHostLib/.claude/tech_stack.md` を参照する。
+- アプリ側は `PluginManifestLoader.LoadAll`（`plugins/` の読み込み）と `IPluginHost`（起動・停止・状態の変化の通知 `StateChanged`・`CallToolAsync`・`GetPromptTextAsync`。`Culture` に表示言語を設定する）を通して利用する予定（タスク 9-3）。
 
 ## テスト
 

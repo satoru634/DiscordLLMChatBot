@@ -14,6 +14,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
   McpHostLib/                               <- Git submodule（MCP プラグインのホストライブラリ。構成は McpHostLib/.claude/directory_structure.md を参照）
     McpHostLib/                             <- クラスライブラリ（net8.0、ModelContextProtocol.Core）。DiscordLLMChatBot.csproj から参照
     McpHostLibTests/                        <- xUnit v3 テストプロジェクト
+    McpHostLibTestServer/                   <- 結合テスト用の MCP サーバー（コンソールアプリ）
   DiscordLLMChatBot/                       <- メイン WPF プロジェクト
     App.xaml / App.xaml.cs                  <- DI・ホスト設定（設定ファイル: DiscordLLMChatBot_setting.json）
     AssemblyInfo.cs
