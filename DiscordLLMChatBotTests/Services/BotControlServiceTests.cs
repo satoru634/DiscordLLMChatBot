@@ -609,5 +609,88 @@ namespace DiscordLLMChatBotTests.Services
 
             Assert.Equal(BotConnectionState.Running, service.State);
         }
+
+        // ── プラグイン（仕様 7.6.4） ───────────────────────────────────────
+
+        private BotControlService CreateServiceWithPlugins(FakePluginService plugins)
+            => new BotControlService(_discord, _ollama, _chatBot, _slashCommands, _registration, _tokenProtector, _log, _config, () => _culture, plugins);
+
+        [Fact]
+        public async Task StartAsync_StartsPluginsBeforeConnectingWithoutWaiting()
+        {
+            SetValidSettings();
+            FakePluginService plugins = new FakePluginService(_calls) { StartResult = new TaskCompletionSource().Task };
+            BotControlService service = CreateServiceWithPlugins(plugins);
+
+            await service.StartAsync();
+
+            Assert.Equal(new[] { "PluginStart", "Start:secret-token" }, _calls);
+            Assert.Equal(BotConnectionState.Running, service.State);
+        }
+
+        [Fact]
+        public async Task StartAsync_MissingSettings_DoesNotStartPlugins()
+        {
+            FakePluginService plugins = new FakePluginService(_calls);
+            BotControlService service = CreateServiceWithPlugins(plugins);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.StartAsync());
+
+            Assert.DoesNotContain("PluginStart", _calls);
+        }
+
+        [Fact]
+        public async Task StartAsync_LoginFails_StopsPlugins()
+        {
+            SetValidSettings();
+            DiscordBotException loginError = new DiscordBotException("Discord の認証に失敗しました。");
+            _discord.OnStart = _ => throw loginError;
+            FakePluginService plugins = new FakePluginService(_calls);
+            BotControlService service = CreateServiceWithPlugins(plugins);
+
+            await Assert.ThrowsAsync<DiscordBotException>(() => service.StartAsync());
+
+            Assert.Equal(new[] { "PluginStart", "Start:secret-token", "PluginStop" }, _calls);
+        }
+
+        [Fact]
+        public async Task StopAsync_StopsPluginsAfterDisconnecting()
+        {
+            SetValidSettings();
+            FakePluginService plugins = new FakePluginService(_calls);
+            BotControlService service = CreateServiceWithPlugins(plugins);
+            await service.StartAsync();
+            _calls.Clear();
+
+            await service.StopAsync();
+
+            Assert.Equal(new[] { "CancelAll", "SlashCancelAll", "WhenIdle", "SlashWhenIdle", "Stop", "PluginStop" }, _calls);
+        }
+
+        [Fact]
+        public async Task FatalDisconnect_StopsPlugins()
+        {
+            SetValidSettings();
+            FakePluginService plugins = new FakePluginService(_calls);
+            BotControlService service = CreateServiceWithPlugins(plugins);
+            await service.StartAsync();
+            _calls.Clear();
+
+            _discord.SetState(BotConnectionState.Error, new DiscordBotException("回復しない切断"));
+
+            Assert.Equal(new[] { "PluginStop" }, _calls);
+        }
+
+        [Fact]
+        public void UpdateCulture_AppliesToPlugins()
+        {
+            FakePluginService plugins = new FakePluginService(_calls);
+            BotControlService service = CreateServiceWithPlugins(plugins);
+
+            service.UpdateCulture(English);
+
+            Assert.Equal(new[] { English }, plugins.Cultures);
+        }
+
     }
 }
