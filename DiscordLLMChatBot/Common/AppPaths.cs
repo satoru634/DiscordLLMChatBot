@@ -15,6 +15,9 @@ namespace DiscordLLMChatBot.Common
         /// <summary>ログフォルダー名。</summary>
         public const string LogDirectoryName = "logs";
 
+        /// <summary>プラグインのフォルダー名。</summary>
+        public const string PluginDirectoryName = "plugins";
+
         /// <summary>実行ファイルのあるフォルダー。</summary>
         public static string BaseDirectory => AppContext.BaseDirectory;
 
@@ -23,5 +26,8 @@ namespace DiscordLLMChatBot.Common
 
         /// <summary>ログフォルダーのパス（実行ファイルのあるフォルダー直下。仕様 4.2）。</summary>
         public static string LogDirectory => Path.Combine(BaseDirectory, LogDirectoryName);
+
+        /// <summary>プラグインのフォルダーのパス（実行ファイルのあるフォルダー直下。仕様 7.6.1）。</summary>
+        public static string PluginDirectory => Path.Combine(BaseDirectory, PluginDirectoryName);
     }
 }
