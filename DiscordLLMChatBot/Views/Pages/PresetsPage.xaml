@@ -115,6 +115,19 @@
                                                 Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                                 Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_DefaultBadge]}" />
                                         </Border>
+                                        <Border
+                                            Margin="8,0,0,0"
+                                            Padding="6,0,6,0"
+                                            VerticalAlignment="Center"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_PluginBadge]}" />
+                                        </Border>
                                     </StackPanel>
                                     <TextBlock
                                         FontSize="12"
@@ -140,11 +153,21 @@
                     Style="{StaticResource Card}"
                     Visibility="{Binding ViewModel.HasSelectedPreset, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
+                        <!-- プラグインのプリセットは読み取り専用（仕様 7.3.5） -->
+                        <TextBlock
+                            Margin="0,0,0,8"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_PluginReadOnlyNote]}"
+                            TextWrapping="Wrap"
+                            Visibility="{Binding ViewModel.IsSelectedReadOnly, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock
                             Margin="0,0,0,4"
                             FontWeight="Medium"
                             Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_NameLabel]}" />
-                        <ui:TextBox MaxLength="{Binding ViewModel.MaxNameLength, Mode=OneTime}" Text="{Binding ViewModel.EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:TextBox
+                            IsReadOnly="{Binding ViewModel.IsSelectedReadOnly}"
+                            MaxLength="{Binding ViewModel.MaxNameLength, Mode=OneTime}"
+                            Text="{Binding ViewModel.EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock
                             Style="{StaticResource ErrorText}"
                             Text="{Binding ViewModel.NameError}"
@@ -154,7 +177,10 @@
                             Margin="0,12,0,4"
                             FontWeight="Medium"
                             Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Presets_DescriptionLabel]}" />
-                        <ui:TextBox MaxLength="{Binding ViewModel.MaxDescriptionLength, Mode=OneTime}" Text="{Binding ViewModel.EditDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:TextBox
+                            IsReadOnly="{Binding ViewModel.IsSelectedReadOnly}"
+                            MaxLength="{Binding ViewModel.MaxDescriptionLength, Mode=OneTime}"
+                            Text="{Binding ViewModel.EditDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock
                             Style="{StaticResource ErrorText}"
                             Text="{Binding ViewModel.DescriptionError}"
@@ -178,6 +204,7 @@
                         <ui:TextBox
                             MinHeight="160"
                             AcceptsReturn="True"
+                            IsReadOnly="{Binding ViewModel.IsSelectedReadOnly}"
                             Text="{Binding ViewModel.EditPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             TextWrapping="Wrap"
                             VerticalScrollBarVisibility="Auto" />

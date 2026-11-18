@@ -9,12 +9,14 @@ namespace DiscordLLMChatBot.Services
     /// <see cref="IPresetService"/> の実装。プリセットは設定ファイル（<see cref="AppConfig.PresetSetting"/>）に保存する。
     /// 設定の読み書きと設定ファイルへの保存は 1 つのロックで保護する。
     /// 呼び出しのたびに、以前の設定からの移行と、既定のプリセットの補正を行う（仕様 7.3.3）。
+    /// プラグインのプリセット（<see cref="IPluginService.GetPresets"/>）は、利用者のプリセットの後ろに、読み取り専用のものとして加える（仕様 7.3.5）。
     /// </summary>
     public sealed class PresetService : IPresetService
     {
         private readonly Setting<AppConfig> _config;
         private readonly IConversationHistoryStore _historyStore;
         private readonly Func<CultureInfo> _cultureProvider;
+        private readonly IPluginService? _pluginService;
         private readonly object _lock = new object();
 
         /// <inheritdoc />
@@ -23,11 +25,19 @@ namespace DiscordLLMChatBot.Services
         /// <param name="config">アプリの設定</param>
         /// <param name="historyStore">会話履歴（プリセットを切り替えたチャンネルの履歴を消去する）</param>
         /// <param name="cultureProvider">現在の GUI の表示言語を返す関数（検証のメッセージ・複製の名前に使う）</param>
-        public PresetService(Setting<AppConfig> config, IConversationHistoryStore historyStore, Func<CultureInfo> cultureProvider)
+        /// <param name="pluginService">プラグイン（null の場合は、利用者のプリセットだけを扱う）</param>
+        public PresetService(
+            Setting<AppConfig> config, IConversationHistoryStore historyStore, Func<CultureInfo> cultureProvider, IPluginService? pluginService = null)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
             _cultureProvider = cultureProvider ?? throw new ArgumentNullException(nameof(cultureProvider));
+            _pluginService = pluginService;
+            if (_pluginService != null)
+            {
+                // プラグインのプリセットが増減したら、画面などに知らせる（プラグインを動かしているスレッドから届く）
+                _pluginService.PluginsChanged += (_, _) => OnChanged();
+            }
         }
 
         /// <inheritdoc />
@@ -35,7 +45,8 @@ namespace DiscordLLMChatBot.Services
         {
             lock (_lock)
             {
-                return Data().Presets.Select(p => p.Clone()).ToArray();
+                PresetSettingData data = Data();
+                return data.Presets.Concat(PluginPresets(data)).Select(p => p.Clone()).ToArray();
             }
         }
 
@@ -126,7 +137,7 @@ namespace DiscordLLMChatBot.Services
             lock (_lock)
             {
                 PresetSettingData data = Data();
-                preset = FindByIdCore(data, id) ?? throw NotFound(id);
+                preset = FindUserPresetCore(data, id) ?? throw NotFoundOrReadOnly(data, id);
                 ThrowIfInvalid(data, name, description, excludeId: id);
                 preset.Name = name.Trim();
                 preset.Description = description?.Trim() ?? string.Empty;
@@ -169,7 +180,7 @@ namespace DiscordLLMChatBot.Services
             lock (_lock)
             {
                 PresetSettingData data = Data();
-                PromptPreset preset = FindByIdCore(data, id) ?? throw NotFound(id);
+                PromptPreset preset = FindUserPresetCore(data, id) ?? throw NotFoundOrReadOnly(data, id);
                 if (preset.Id == data.DefaultPresetId)
                 {
                     throw new InvalidOperationException(Strings.Get("Preset_ErrorDeleteDefault", Culture));
@@ -197,7 +208,7 @@ namespace DiscordLLMChatBot.Services
             lock (_lock)
             {
                 PresetSettingData data = Data();
-                PromptPreset preset = FindByIdCore(data, id) ?? throw NotFound(id);
+                PromptPreset preset = FindUserPresetCore(data, id) ?? throw NotFoundOrReadOnly(data, id);
                 if (data.DefaultPresetId == preset.Id)
                 {
                     return;
@@ -322,7 +333,7 @@ namespace DiscordLLMChatBot.Services
                 changed = true;
             }
 
-            if (FindByIdCore(data, data.DefaultPresetId) == null)
+            if (FindUserPresetCore(data, data.DefaultPresetId) == null)
             {
                 data.DefaultPresetId = data.Presets[0].Id;
                 changed = true;
@@ -336,19 +347,44 @@ namespace DiscordLLMChatBot.Services
             return data;
         }
 
-        private static PromptPreset DefaultCore(PresetSettingData data) => FindByIdCore(data, data.DefaultPresetId) ?? data.Presets[0];
+        /// <summary>既定のプリセット（利用者のプリセットだけが既定になれる。仕様 7.3.5）。</summary>
+        private static PromptPreset DefaultCore(PresetSettingData data) => FindUserPresetCore(data, data.DefaultPresetId) ?? data.Presets[0];
 
-        private static PromptPreset? FindByIdCore(PresetSettingData data, string? id)
+        /// <summary>利用者が作ったプリセットだけから、ID で探す。</summary>
+        private static PromptPreset? FindUserPresetCore(PresetSettingData data, string? id)
             => id == null ? null : data.Presets.FirstOrDefault(p => p.Id == id);
 
-        private static PromptPreset? FindByNameCore(PresetSettingData data, string name)
-            => data.Presets.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        /// <summary>利用者のプリセットとプラグインのプリセットから、ID で探す。</summary>
+        private PromptPreset? FindByIdCore(PresetSettingData data, string? id)
+            => id == null ? null : FindUserPresetCore(data, id) ?? PluginPresets(data).FirstOrDefault(p => p.Id == id);
+
+        /// <summary>利用者のプリセットとプラグインのプリセットから、名前で探す（大文字・小文字を区別しない）。</summary>
+        private PromptPreset? FindByNameCore(PresetSettingData data, string name)
+            => data.Presets.Concat(PluginPresets(data)).FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// 選べるプラグインのプリセットを返す。名前が 100 文字を超えるものと、利用者のプリセット・先のプラグインのプリセットと
+        /// 名前（大文字・小文字を区別しない）または ID が重なるものは除く（仕様 7.3.5）。
+        /// </summary>
+        private IReadOnlyList<PromptPreset> PluginPresets(PresetSettingData data)
+        {
+            if (_pluginService == null)
+            {
+                return Array.Empty<PromptPreset>();
+            }
+
+            HashSet<string> names = new HashSet<string>(data.Presets.Select(p => p.Name), StringComparer.OrdinalIgnoreCase);
+            HashSet<string> ids = new HashSet<string>(data.Presets.Select(p => p.Id), StringComparer.Ordinal);
+            return _pluginService.GetPresets()
+                .Where(p => p.IsReadOnly && p.Name.Length <= PluginService.MaxPresetNameLength && names.Add(p.Name) && ids.Add(p.Id))
+                .ToArray();
+        }
 
         /// <summary>
         /// 使うプリセットを決める（仕様 7.3.2）: DM は既定 → チャンネル（スレッド）の割り当て → 親チャンネルの割り当て → 既定。
         /// 割り当て先のプリセットがない割り当ては無視する。
         /// </summary>
-        private static PromptPreset ResolveCore(PresetSettingData data, PresetTarget target)
+        private PromptPreset ResolveCore(PresetSettingData data, PresetTarget target)
         {
             if (!target.IsDirectMessage)
             {
@@ -367,7 +403,7 @@ namespace DiscordLLMChatBot.Services
             return DefaultCore(data);
         }
 
-        private static PromptPreset? AssignedPreset(PresetSettingData data, ulong channelId)
+        private PromptPreset? AssignedPreset(PresetSettingData data, ulong channelId)
             => data.ChannelPresets.TryGetValue(channelId, out ChannelPresetAssignment? assignment) && assignment != null
                 ? FindByIdCore(data, assignment.PresetId)
                 : null;
@@ -442,6 +478,12 @@ namespace DiscordLLMChatBot.Services
 
         private KeyNotFoundException NotFound(string id)
             => new KeyNotFoundException(Strings.Format("Preset_ErrorNotFound", Culture, id));
+
+        /// <summary>プラグインのプリセット（読み取り専用）なら <see cref="InvalidOperationException"/>、なければ <see cref="KeyNotFoundException"/> を返す。</summary>
+        private Exception NotFoundOrReadOnly(PresetSettingData data, string id)
+            => FindByIdCore(data, id) != null
+                ? new InvalidOperationException(Strings.Get("Preset_ErrorReadOnly", Culture))
+                : NotFound(id);
 
         private static string NewId() => Guid.NewGuid().ToString("N");
 

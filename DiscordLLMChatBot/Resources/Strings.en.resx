@@ -260,4 +260,7 @@
   <data name="Command_Plugin_ToolError" xml:space="preserve"><value>Failed: {0}</value></data>
   <data name="Command_Plugin_EmptyResult" xml:space="preserve"><value>(The result was empty.)</value></data>
   <data name="Command_Plugin_Timeout" xml:space="preserve"><value>The command timed out ({0} seconds).</value></data>
+  <data name="Preset_ErrorReadOnly" xml:space="preserve"><value>Plugin presets cannot be changed, deleted, or set as the default.</value></data>
+  <data name="Presets_PluginBadge" xml:space="preserve"><value>Plugin</value></data>
+  <data name="Presets_PluginReadOnlyNote" xml:space="preserve"><value>Plugin presets are read-only. Duplicate it to edit.</value></data>
 </root>

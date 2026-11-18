@@ -260,4 +260,7 @@
   <data name="Command_Plugin_ToolError" xml:space="preserve"><value>実行に失敗しました: {0}</value></data>
   <data name="Command_Plugin_EmptyResult" xml:space="preserve"><value>（結果は空でした）</value></data>
   <data name="Command_Plugin_Timeout" xml:space="preserve"><value>実行がタイムアウトしました（{0} 秒）。</value></data>
+  <data name="Preset_ErrorReadOnly" xml:space="preserve"><value>プラグインのプリセットは変更・削除できず、既定のプリセットにもできません。</value></data>
+  <data name="Presets_PluginBadge" xml:space="preserve"><value>プラグイン</value></data>
+  <data name="Presets_PluginReadOnlyNote" xml:space="preserve"><value>プラグインのプリセットは読み取り専用です。編集するには「複製」してください。</value></data>
 </root>

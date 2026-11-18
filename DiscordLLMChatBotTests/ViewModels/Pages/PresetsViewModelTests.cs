@@ -5,6 +5,7 @@ using DiscordLLMChatBot.Helpers;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Services;
 using DiscordLLMChatBot.ViewModels.Pages;
+using DiscordLLMChatBotTests.Fakes;
 using OllamaLib.Models;
 
 namespace DiscordLLMChatBotTests.ViewModels.Pages
@@ -382,6 +383,90 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
         {
             Assert.Throws<ArgumentNullException>(() => new PresetsViewModel(null!, (_, _) => Task.FromResult(true)));
             Assert.Throws<ArgumentNullException>(() => new PresetsViewModel(_presets, null!));
+        }
+
+        // ── プラグインのプリセット（仕様 7.3.5） ─────────────────────────────
+
+        private readonly FakePluginService _plugins = new FakePluginService();
+
+        private PresetsViewModel CreateViewModelWithPlugins(PresetService presets, bool dispatchImmediately = true)
+            => new PresetsViewModel(presets, (_, _) => Task.FromResult(true), dispatchImmediately ? action => action() : _dispatched.Add);
+
+        private PresetService CreatePresetServiceWithPlugins()
+        {
+            _plugins.Presets.Add(FakePluginService.Preset("example.chars", "キャラクター", "pirate", "海賊の口調", "海賊"));
+            return new PresetService(_config, _history, () => LocalizationManager.Instance.CurrentCulture, _plugins);
+        }
+
+        [Fact]
+        public async Task PluginPreset_IsListedAfterUserPresets_AsReadOnly()
+        {
+            PresetsViewModel vm = CreateViewModelWithPlugins(CreatePresetServiceWithPlugins());
+            await vm.OnNavigatedToAsync();
+
+            Assert.Equal(new[] { "標準", "キャラクター: pirate" }, vm.Presets.Select(p => p.Name));
+            Assert.Equal(new[] { false, true }, vm.Presets.Select(p => p.IsReadOnly));
+            Assert.False(vm.IsSelectedReadOnly);
+            Assert.True(vm.IsSelectedEditable);
+
+            Select(vm, "キャラクター: pirate");
+
+            Assert.True(vm.IsSelectedReadOnly);
+            Assert.False(vm.IsSelectedEditable);
+            Assert.Equal("キャラクター: pirate", vm.EditName);
+            Assert.Equal("海賊", vm.EditDescription);
+            Assert.Equal("海賊の口調", vm.EditPrompt);
+            Assert.True(vm.DuplicateCommand.CanExecute(null));
+            Assert.False(vm.SetDefaultCommand.CanExecute(null));
+            Assert.False(vm.DeleteCommand.CanExecute(null));
+            Assert.False(vm.InsertDefaultPromptCommand.CanExecute(null));
+        }
+
+        [Fact]
+        public async Task PluginPreset_EditingDoesNotSave()
+        {
+            PresetService presets = CreatePresetServiceWithPlugins();
+            PresetsViewModel vm = CreateViewModelWithPlugins(presets);
+            await vm.OnNavigatedToAsync();
+            Select(vm, "キャラクター: pirate");
+
+            vm.EditPrompt = "変更した本文";
+            vm.EditName = "変更した名前";
+
+            Assert.Equal("海賊の口調", presets.FindById(PromptPreset.GetPluginPresetId("example.chars", "pirate"))!.Prompt);
+            Assert.Equal("キャラクター: pirate", vm.Presets[1].Name);
+            Assert.Null(vm.NameError);
+        }
+
+        [Fact]
+        public async Task PluginPreset_Duplicate_CreatesEditableCopy()
+        {
+            PresetsViewModel vm = CreateViewModelWithPlugins(CreatePresetServiceWithPlugins());
+            await vm.OnNavigatedToAsync();
+            Select(vm, "キャラクター: pirate");
+
+            vm.DuplicateCommand.Execute(null);
+
+            Assert.Equal(new[] { "標準", "キャラクター: pirate のコピー", "キャラクター: pirate" }, vm.Presets.Select(p => p.Name));
+            Assert.Equal("キャラクター: pirate のコピー", vm.SelectedPreset?.Name);
+            Assert.True(vm.IsSelectedEditable);
+            Assert.Equal("海賊の口調", vm.EditPrompt);
+        }
+
+        [Fact]
+        public async Task PluginsChanged_AddsPluginPresetOnUiThread()
+        {
+            PresetService presets = new PresetService(_config, _history, () => LocalizationManager.Instance.CurrentCulture, _plugins);
+            PresetsViewModel vm = CreateViewModelWithPlugins(presets, dispatchImmediately: false);
+            await vm.OnNavigatedToAsync();
+
+            _plugins.Presets.Add(FakePluginService.Preset("example.chars", "キャラクター", "pirate"));
+            _plugins.RaiseChanged();
+            Assert.Single(vm.Presets);
+            Assert.Single(_dispatched);
+            _dispatched[0]();
+
+            Assert.Equal(new[] { "標準", "キャラクター: pirate" }, vm.Presets.Select(p => p.Name));
         }
     }
 }
