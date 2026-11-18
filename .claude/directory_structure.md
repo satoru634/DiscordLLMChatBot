@@ -40,6 +40,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       MissingBotSettings.cs                 <- ボットの起動に必要で未設定の項目（トークン・モデル）
       ModelListItem.cs                      <- 設定画面の使用モデルの選択肢 1 つ（モデル名とツールへの対応。仕様 3.6・7.4.2）
       PermissionContext.cs                  <- 権限の判定に使う、場所と使う人の情報（仕様 7.5.2）
+      PluginSettingData.cs                  <- プラグインの設定（有効にしたプラグイン・確認したときの内容・設定値。仕様 7.6.3）
       PresetListItem.cs                     <- 「プリセット」画面の一覧の項目・割り当ての項目（仕様 7.3.4）
       PromptPreset.cs                       <- システムプロンプトのプリセット・チャンネルへの割り当て・プリセットの設定（PresetSettingData）・PresetTarget（仕様 7.3）
       SelectableItem.cs                     <- 「ツールとコマンド」画面のチェックボックスの項目・サーバーごとのまとまり・一覧の項目（仕様 7.5.3）
@@ -59,6 +60,11 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       ITokenProtector.cs / TokenProtector.cs  <- Discord トークンの DPAPI 暗号化・復号（仕様 3.5）
       IPresetService.cs / PresetService.cs  <- プリセットの管理・チャンネルへの割り当て・以前の設定からの移行（仕様 7.3）
       IPermissionService.cs / PermissionService.cs  <- ツールとコマンドの権限の読み書きと判定（仕様 7.5）
+      IPluginService.cs / PluginService.cs  <- プラグインの起動・停止・状態の変化のログと、ツール・コマンド・プリセットへの取り込み（仕様 7.2.3・7.3.5・7.6）
+      Plugins/
+        PluginChatTool.cs                   <- プラグインのツールを LLM のツールとして扱う（名前は <id>__<ツール名>。仕様 7.6.4）、失敗を表す例外
+        PluginCommandHandler.cs             <- プラグインのコマンド（ツールを直接実行して結果を返す。仕様 7.2.3）
+        PluginCommandOptions.cs             <- ツールの引数の型（JSON Schema）とコマンドの引数との変換（仕様 7.2.3）
       ISlashCommandService.cs / SlashCommandService.cs  <- スラッシュコマンド・オートコンプリートの受け付け（権限の確認・振り分け。仕様 7.2）
       ICommandRegistrationService.cs / CommandRegistrationService.cs  <- 選んだサーバーへのコマンドの登録（仕様 7.2.1）
       Commands/
@@ -115,6 +121,8 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       FakeDiscordBotClient.cs               <- 起動・停止・コマンドの登録を記録し、状態の変化や受信（発言・スラッシュコマンド・オートコンプリート）を発生させられる Discord クライアント
       FakeIncomingMessage.cs                <- 送信内容・入力中表示を記録する受信メッセージ
       FakeOllamaClient.cs                   <- リクエストを記録し、指定した応答を返す Ollama クライアント
+      FakePluginHost.cs                     <- 起動・停止・ツールの実行を記録し、状態の変化を発生させられるプラグインの管理（McpHostLib の IPluginHost）
+      FakePluginService.cs                  <- 返すツール・コマンド・プリセットを自由に変えられるプラグイン
       FakeSlashCommandContext.cs            <- 遅延応答・応答・追加のメッセージを記録するスラッシュコマンド
       FakeSlashCommandHandler.cs            <- 実行・オートコンプリートの処理を差し替えられるコマンドの処理
       FakeSlashCommandService.cs            <- 受け付けたコマンド・中断の呼び出しを記録するコマンドの受け付け
@@ -133,6 +141,9 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       ConversationHistoryStoreTests.cs / TokenProtectorTests.cs
       BuiltInPermissionsTests.cs / PermissionEvaluatorTests.cs / PermissionServiceTests.cs
       SlashCommandServiceTests.cs / CommandRegistrationServiceTests.cs / PresetServiceTests.cs
+      PluginServiceTests.cs                 <- プラグインの起動するもの・設定値・コマンドの重なり・状態の変化・プリセットの取得のテスト
+      Plugins/
+        PluginChatToolTests.cs / PluginCommandHandlerTests.cs / PluginCommandOptionsTests.cs
       Commands/
         ResetCommandHandlerTests.cs / PresetCommandHandlerTests.cs / ModelCommandHandlerTests.cs / ToolsCommandHandlerTests.cs / CommandChoicesTests.cs
       Tools/

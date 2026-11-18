@@ -33,7 +33,7 @@
 - MCP の C# SDK（NuGet の `ModelContextProtocol.Core` 2.3.1）— クライアントと標準入出力での通信だけを使うため、ホスティング向けの `ModelContextProtocol` ではなく `ModelContextProtocol.Core` を参照する。
 - MCP 方式のプラグイン（仕様 7.6）の管理と MCP クライアントを担当する。Discord・Ollama には依存しない。
 - 公開 API・設計の詳細は `McpHostLib/.claude/tech_stack.md` を参照する。
-- アプリ側は `PluginManifestLoader.LoadAll`（`plugins/` の読み込み）と `IPluginHost`（起動・停止・状態の変化の通知 `StateChanged`・`CallToolAsync`・`GetPromptTextAsync`。`Culture` に表示言語を設定する）を通して利用する予定（タスク 9-3）。
+- アプリ側は `PluginManifestLoader.LoadAll`（`plugins/` の読み込み）と `IPluginHost`（起動・停止・状態の変化の通知 `StateChanged`・`CallToolAsync`・`GetPromptTextAsync`。`Culture` に表示言語を設定する）を通して利用する。利用するのは `Services/PluginService` と、そこから作るプラグインのツール・コマンド（`Services/Plugins/`）だけ（下記「MCP プラグインの取り込み」）。
 
 ## テスト
 
@@ -63,11 +63,11 @@
 
 - .NET Generic Host（`Host.CreateDefaultBuilder()`）で DI コンテナを構築し、`IHostedService` 実装の `ApplicationHostService` がメインウィンドウの表示を担当する。
 - アプリ設定は `Setting<AppConfig>` を DI にシングルトン登録し、実行ファイルのあるフォルダー直下の `DiscordLLMChatBot_setting.json` に永続化する（`Models/AppConfig.cs`）。設定ファイル・ログの保存先は `Common/AppPaths` に集約していて、いずれも `AppContext.BaseDirectory` 基準のため、起動時の作業フォルダーには左右されない（相対パスや `Path.GetFullPath` で保存先を決めないこと）。`Setting<T>`（`Common/Setting.cs`）と、それが使う `JsonLoader`（`Common/JsonLoader.cs`）は `ComfyUILibs` から移植したもの。`Save` はロックで 1 つずつ書き込むため、UI スレッド以外から呼んでも書き込みが重ならない。
-- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）、システムプロンプトのプリセット `PresetSetting`（`PresetSettingData`、仕様 7.3）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、以前の設定項目のシステムプロンプト（`SystemPrompt`。プリセットへの移行用に読み込むだけで、移行後は null にして書き出さない）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）、1 回の応答でツールを呼べる回数（`ToolCallLimit`）、使用したツールを応答に表示するか（`ShowUsedTools`）、スラッシュコマンドの登録先のサーバーの ID（`CommandGuildIds`。変更時は新しいリストに差し替えて変更を通知する）。
+- `AppConfig` は、ウィンドウ状態のグループ `WindowSetting`（`WindowSettingData`）、表示言語 `Language`、ボット関連の設定グループ `BotSetting`（`BotSettingData`、仕様 3.4）、ツールとコマンドの権限 `PermissionSetting`（`PermissionSettingData`、仕様 7.5）、システムプロンプトのプリセット `PresetSetting`（`PresetSettingData`、仕様 7.3）、プラグインの設定 `PluginSetting`（`PluginSettingData`。有効にしたプラグイン・確認したときの `version`・`command`・`args`・設定値。仕様 7.6.3）を持つ。`BotSettingData` の項目は、暗号化した Discord トークン（`EncryptedDiscordToken`）、Ollama の URL（`OllamaUrl`）、使用モデル（`Model`）、以前の設定項目のシステムプロンプト（`SystemPrompt`。プリセットへの移行用に読み込むだけで、移行後は null にして書き出さない）、会話履歴の保持件数（`HistoryMaxCount`）、ログの保持日数（`LogRetentionDays`）、自動起動（`AutoStart`）、1 回の応答でツールを呼べる回数（`ToolCallLimit`）、使用したツールを応答に表示するか（`ShowUsedTools`）、スラッシュコマンドの登録先のサーバーの ID（`CommandGuildIds`。変更時は新しいリストに差し替えて変更を通知する）。
 - 既定値はフィールドの初期値で設定しているため、以前の設定ファイルに項目がない場合も既定値で読み込まれる。値の範囲チェックは設定画面で行い、`BotSettingData` 自体は値を保持するだけにしている。
 - WPF-UI が提供する `IThemeService` / `ITaskBarService` / `ISnackbarService` / `IContentDialogService` / `INavigationService` をシングルトン登録し（`IContentDialogService` の表示先は `MainWindow` の `RootContentDialog`）、`MainWindow` が `INavigationWindow` を実装してナビゲーションホストとなる。
 - 各ページとその ViewModel はシングルトン登録する。ページ側で状態を持たせる場合は `INavigationAware`（`OnNavigatedToAsync` / `OnNavigatedFromAsync`）で初期化・保存のタイミングを制御する（`SettingsViewModel` が実装例）。
-- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPresetService` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatTool`（ツールごと） / `IToolService` / `IModelCapabilityCache` / `IChatBotService` / `ISlashCommandHandler`（組み込みコマンドごと） / `ISlashCommandService` / `ICommandRegistrationService` / `IBotControlService`）も DI にシングルトン登録している。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, IPresetService.Resolve(PresetTarget.From(発言)).Prompt, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数と、`IToolService`・`IModelCapabilityCache` を渡す。
+- ボット関連のサービス（`IBotLogService` / `IConversationHistoryStore` / `ITokenProtector` / `IPresetService` / `IPermissionService` / `IDiscordBotClient` / `IOllamaClient` / `IChatTool`（ツールごと） / `IToolService` / `IModelCapabilityCache` / `IChatBotService` / `ISlashCommandHandler`（組み込みコマンドごと） / `ISlashCommandService` / `ICommandRegistrationService` / `IBotControlService` / `IPluginHost`（McpHostLib の `PluginHost`） / `IPluginService`）も DI にシングルトン登録している。`IPluginService` は、`IPresetService`・`IToolService`・`ISlashCommandService`・`IBotControlService` に渡す（組み込みコマンドの名前は、循環しないよう `BuiltInPermissions.CommandNames` から渡す）。`IChatBotService` には、発言の処理を始めるたびに `ChatBotSettings.From(setting.Data.BotSetting, IPresetService.Resolve(PresetTarget.From(発言)).Prompt, LocalizationManager.Instance.CurrentCulture)` で設定値を組み立てる関数と、`IToolService`・`IModelCapabilityCache` を渡す。
 - 起動時は `ApplicationHostService.StartAsync` が、表示言語の適用 → 言語切り替えの購読（`IBotControlService.UpdateCulture` を呼ぶ）→ メインウィンドウの表示 → `IBotControlService.RunStartupAsync`（古いログの削除・自動起動）の順に行う。
 - 終了時のボットの停止は `MainWindow.OnClosing` で行う。ボットが動いていれば閉じるのをいったん取りやめ、`StopAsync` の完了を待ってから閉じ直す。`App.OnExit` は `async void` で非同期処理の完了を待たないため、そこでは確実に停止できない（`ApplicationHostService.StopAsync` でも念のため停止を呼ぶ）。
 
@@ -156,12 +156,28 @@
 - `/tools`（`ToolsCommandHandler`）は、`PermissionContext.From(コマンド)` で `IToolService.GetAvailableTools` を呼ぶ（発言のときと同じ絞り込み）。使えるツールがあれば遅延応答を返してから、使用中のモデル（`BotSettingData.Model`）を `IModelCapabilityCache` で確認し、対応していなければその旨を添える。
 - `IModelCapabilityCache` は、応答の流れ・`/tools`・設定画面のモデルの選択肢で共有する（どこかで確認した結果を 5 分間使い回す）。
 
+### MCP プラグインの取り込み（`Services/PluginService`・`Services/Plugins/`、仕様 7.2.3・7.3.5・7.6）
+
+- `PluginService`（`IPluginService`）は、`StartAsync` で `plugins/` を読み込み（`PluginManifestLoader.LoadAll`）、`AppConfig.PluginSetting` で有効にしたもののうち、確認したときと `version`・`command`・`args` が同じもの（`PluginService.IsApproved`）だけを `IPluginHost.StartAsync` に渡す。設定値は環境変数にし（保存していなければ既定値）、`secret` 型は `ITokenProtector` で復号する（復号できなければ渡さずにログに記録する。平文は記録しない）。
+  - コマンドの名前の重なりは、このときにマニフェストで確かめる（組み込みコマンドの名前 → 先に読み込んだプラグインの順に優先）。
+  - 起動・停止は `SemaphoreSlim` で 1 つずつ行う。`IPluginHost.StartAsync` の呼び出しはその中で行い、最初の起動が終わるのを待つのはその外で行う（`PluginHost` は呼び出した時点で自身のロックを取るため、後から届いた停止は必ず起動の後に行われる。最初の起動を待つ間も停止できる）。
+- `IPluginHost.StateChanged` を受けて、状態の変化をログに記録する（起動した・起動し直す・停止したはシステム、起動に失敗した・異常終了した・やめたはエラー。詳細はエラー詳細）。起動したときは `IPluginHost.GetPlugins` のツール・プロンプトから、ツール（`PluginChatTool`）・コマンド（`PluginCommandHandler`）を作り直し、引数を持たないプロンプトの本文をバックグラウンドで取得してプリセットにする（1 つあたり 30 秒まで。取得している間に起動し直した場合は、古い結果を捨てる）。
+- プラグインごとの状態・ツール・コマンド・プリセットは、ボットを停止しても覚えておく（このアプリを終了するまで。次の `StartAsync` で、有効でなくなったプラグインのものは捨てる）。
+  - `GetKnownTools` / `GetKnownCommands`: 一度でも起動したプラグインのもの（一覧の表示・コマンドの振り分け）。`GetRunningTools`: 起動済み（`Running`）のプラグインのもの（LLM に渡す）。`GetActiveCommands`: 起動し直すのをやめた（`Failed`）プラグインを除いたもの（Discord に登録する）。`GetPresets`: 取得したプリセット（停止後も選べる）。
+  - 変化は `PluginsChanged` で知らせる（プラグインを動かしているスレッドから発生する）。`ToolService`・`SlashCommandService`・`PresetService` が、それぞれの変更の通知として転送する。
+- `PluginChatTool`: LLM に渡す名前は `PluginChatTool.GetToolName`（id の `.`・`-` を `_` にして `__` でツール名とつなぐ）。説明・引数の型はプラグインのものをそのまま使う。`isError` の結果は `PluginToolFailedException`（メッセージはツールの本文）にして投げ、`ChatBotService` が失敗として LLM に返す。
+- `PluginCommandHandler`: 遅延応答（全員に見える）→ `PluginCommandOptions.BuildArguments` で引数の JSON を作って実行 → 結果（8000 文字に切り詰める）に差し替え、の順に行い、種別「ツール」のログ（呼び出し元 `Command`）を記録する。タイムアウト（30 秒）は、中断に応じないプラグインでも `WaitAsync` で打ち切る。
+- `PluginCommandOptions.TryConvert`: ツールの `inputSchema` から、コマンドの引数（文字列・整数・数値・真偽値、列挙は選択肢。必須を先に）を作る。変換できない型・名前・数のものは false を返す（コマンドにしない）。
+- `PresetService` は、利用者のプリセットの後ろにプラグインのプリセットを加える（名前が 100 文字を超えるもの・名前や ID が重なるものは除く）。プラグインのプリセットは `PromptPreset.PluginId` が設定された読み取り専用のもので（設定ファイルには保存しない）、変更・削除・既定にすることは `InvalidOperationException` になる。割り当ては ID（`plugin:<id>:<プロンプト名>`）で保存し、選べない間は無視する。
+- `CommandRegistrationService` は、`ISlashCommandService.CommandsChanged` を受けて、登録するコマンドの定義（JSON にしたもの。`GetFingerprint`）が最後に登録したときから変わっていれば登録し直す。
+
 ### ボットの起動・停止と状態管理（`Services/BotControlService`、仕様 3.2・3.3）
 
 - 状態は `IDiscordBotClient.State`（`BotConnectionState`）をそのまま公開し、`StateChanged` も転送する。
 - `GetMissingSettings` で、起動に必要な設定（トークン・モデル）のうち未設定のものを返す。保存されているトークンを復号できない場合も、トークンが未設定として扱う（仕様 3.5）。起動ボタンの有効・無効と、不足している設定の表示に使う。
 - `StartAsync` は、不足している設定の確認とトークンの復号（復号できなければシステムログに記録）→ 表示言語の反映 → Ollama の URL の検証と反映 → `IDiscordBotClient.StartAsync` の順に行う。ログインの失敗は、状態が `Error` になったときにエラーログに記録する（二重に記録しないよう、`StartAsync` 自体は記録せずに例外を投げる）。
-- `StopAsync` は、`IChatBotService.CancelAll` と `ISlashCommandService.CancelAll` → 両方の `WhenIdleAsync` → `IDiscordBotClient.StopAsync` の順に行う（応答の生成中の処理・実行中のコマンドを中断してから切断する）。
+- `StopAsync` は、`IChatBotService.CancelAll` と `ISlashCommandService.CancelAll` → 両方の `WhenIdleAsync` → `IDiscordBotClient.StopAsync` → `IPluginService.StopAsync` の順に行う（応答の生成中の処理・実行中のコマンドを中断してから切断し、最後にプラグインを停止する）。
+- 起動では、Discord に接続する直前に `IPluginService.StartAsync` を呼び、その完了は待たない（仕様 7.6.4）。ログインに失敗した場合（`IDiscordBotClient.StartAsync` が例外を投げた場合）と、回復しない切断でエラー状態になった場合は、プラグインを停止する。表示言語の切り替え（`UpdateCulture`）は、プラグインにも渡す。
 - Discord の受信イベントのうち、発言は `IChatBotService.Enqueue` に、スラッシュコマンド・オートコンプリートは `ISlashCommandService` に渡す。稼働中になったとき（再接続を含む）・サーバーの一覧が変わったとき（`IDiscordBotClient.GuildsChanged`。接続直後にサーバーの情報が届いたときなど）・`UpdateCulture`・`BotSettingData.CommandGuildIds` の変更時に、`ICommandRegistrationService.RequestSync` を呼ぶ。`GuildsChanged` は `IBotControlService.GuildsChanged` として画面にも転送する。
 - `RunStartupAsync` は、保持期間を過ぎたログの削除（削除した件数をシステムログに記録）と、自動起動が有効な場合の起動を行う。必要な設定がなければ起動せず、その旨をシステムログに記録する。例外は外に出さない。
 - 状態の変化（接続・再接続・回復しない切断・停止）は、その時点の表示言語でシステムログ（回復しない切断はエラーログ）に記録する（仕様 4.1）。
