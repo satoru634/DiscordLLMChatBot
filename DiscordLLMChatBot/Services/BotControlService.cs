@@ -16,6 +16,7 @@ namespace DiscordLLMChatBot.Services
     /// スラッシュコマンド・オートコンプリートの受信イベントを <see cref="ISlashCommandService"/> につなぎ、
     /// 状態の変化（接続・再接続・切断・エラー）をシステムログに記録する。
     /// 稼働中になったとき・登録先のサーバーや表示言語が変わったときに、コマンドの登録し直しを要求する（仕様 7.2.1）。
+    /// 有効なプラグインは、Discord への接続と並行して起動し、ボットの停止・回復しない切断で停止する（仕様 7.6.4）。
     /// </summary>
     public sealed class BotControlService : IBotControlService
     {
@@ -28,6 +29,7 @@ namespace DiscordLLMChatBot.Services
         private readonly IBotLogService _logService;
         private readonly Setting<AppConfig> _config;
         private readonly Func<CultureInfo> _cultureProvider;
+        private readonly IPluginService? _pluginService;
 
         /// <summary>変更を購読しているボット設定（設定ファイルの再読み込みで差し替わった場合に購読し直すため保持する）。</summary>
         private BotSettingData? _subscribedBotSetting;
@@ -50,6 +52,7 @@ namespace DiscordLLMChatBot.Services
         /// <param name="logService">ログ</param>
         /// <param name="config">設定</param>
         /// <param name="cultureProvider">現在の GUI の表示言語を返す関数</param>
+        /// <param name="pluginService">プラグイン（null の場合は、プラグインを起動しない）</param>
         public BotControlService(
             IDiscordBotClient discordClient,
             IOllamaClient ollamaClient,
@@ -59,7 +62,8 @@ namespace DiscordLLMChatBot.Services
             ITokenProtector tokenProtector,
             IBotLogService logService,
             Setting<AppConfig> config,
-            Func<CultureInfo> cultureProvider)
+            Func<CultureInfo> cultureProvider,
+            IPluginService? pluginService = null)
         {
             _discordClient = discordClient;
             _ollamaClient = ollamaClient;
@@ -70,6 +74,7 @@ namespace DiscordLLMChatBot.Services
             _logService = logService;
             _config = config;
             _cultureProvider = cultureProvider;
+            _pluginService = pluginService;
 
             _discordClient.StateChanged += OnDiscordStateChanged;
             _discordClient.MessageReceived += OnMessageReceived;
@@ -151,6 +156,12 @@ namespace DiscordLLMChatBot.Services
             await _chatBotService.WhenIdleAsync();
             await _slashCommandService.WhenIdleAsync();
             await _discordClient.StopAsync();
+
+            // プラグインは、Discord から切断した後に停止する（仕様 7.6.4）
+            if (_pluginService != null)
+            {
+                await _pluginService.StopAsync();
+            }
         }
 
         /// <inheritdoc />
@@ -159,6 +170,7 @@ namespace DiscordLLMChatBot.Services
             ArgumentNullException.ThrowIfNull(culture);
             _discordClient.Culture = culture;
             _ollamaClient.Culture = culture;
+            _pluginService?.UpdateCulture(culture);
 
             // コマンドの説明を表示言語に合わせて登録し直す（稼働中の場合のみ。仕様 7.2.1）
             _commandRegistration.RequestSync();
@@ -256,8 +268,28 @@ namespace DiscordLLMChatBot.Services
             _ollamaClient.BaseAddress = baseAddress;
             await WriteLogSafelyAsync(BotLogKind.System, GetString("BotLog_Starting", culture));
 
+            // プラグインは Discord への接続と並行して起動し、起動を待たずに応答を始める（仕様 7.6.4）。
+            // 例外は PluginService が外に出さない（ログに記録する）
+            if (_pluginService != null)
+            {
+                _ = _pluginService.StartAsync();
+            }
+
             // ログインに失敗した場合は、状態が Error になったときに OnDiscordStateChanged で記録する
-            await _discordClient.StartAsync(token);
+            try
+            {
+                await _discordClient.StartAsync(token);
+            }
+            catch (Exception)
+            {
+                // 起動できなかったので、起動し始めたプラグインも停止する
+                if (_pluginService != null)
+                {
+                    await _pluginService.StopAsync();
+                }
+
+                throw;
+            }
         }
 
         /// <summary>
@@ -288,6 +320,11 @@ namespace DiscordLLMChatBot.Services
             {
                 // 起動時・再接続時に、スラッシュコマンドを登録し直す（仕様 7.2.1）
                 _commandRegistration.RequestSync();
+            }
+            else if (e.NewState == BotConnectionState.Error && _pluginService != null)
+            {
+                // 回復しない切断でボットが止まったときも、プラグインを停止する（仕様 7.6.4）
+                _ = _pluginService.StopAsync();
             }
 
             StateChanged?.Invoke(this, e);

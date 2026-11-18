@@ -18,6 +18,7 @@ using Wpf.Ui;
 using Wpf.Ui.DependencyInjection;
 using Wpf.Ui.Extensions;
 using DiscordLLMChatBot.Common;
+using McpHostLib.Services;
 using OllamaLib.Services;
 
 namespace DiscordLLMChatBot
@@ -57,11 +58,24 @@ namespace DiscordLLMChatBot
                 // Discord ボットトークンの暗号化・復号（DPAPI。仕様 3.5）
                 services.AddSingleton<ITokenProtector, TokenProtector>();
 
-                // システムプロンプトのプリセットの管理と、チャンネルへの割り当て（仕様 7.3）
+                // MCP プラグイン（仕様 7.6）。プラグインの起動・停止は McpHostLib の PluginHost が行い、
+                // ツール・コマンド・プロンプトの取り込みと状態の変化のログへの記録は PluginService が行う
+                services.AddSingleton<IPluginHost>(_ => new PluginHost());
+                services.AddSingleton<IPluginService>(sp => new PluginService(
+                    sp.GetRequiredService<IPluginHost>(),
+                    culture => PluginManifestLoader.LoadAll(AppPaths.PluginDirectory, culture),
+                    setting,
+                    sp.GetRequiredService<ITokenProtector>(),
+                    sp.GetRequiredService<IBotLogService>(),
+                    BuiltInPermissions.CommandNames,
+                    () => LocalizationManager.Instance.CurrentCulture));
+
+                // システムプロンプトのプリセットの管理と、チャンネルへの割り当て（仕様 7.3）。プラグインのプリセットも加える（仕様 7.3.5）
                 services.AddSingleton<IPresetService>(sp => new PresetService(
                     setting,
                     sp.GetRequiredService<IConversationHistoryStore>(),
-                    () => LocalizationManager.Instance.CurrentCulture));
+                    () => LocalizationManager.Instance.CurrentCulture,
+                    sp.GetRequiredService<IPluginService>()));
 
                 // ツールとコマンドの権限の読み書きと判定（仕様 7.5）
                 services.AddSingleton<IPermissionService, PermissionService>();
@@ -76,7 +90,8 @@ namespace DiscordLLMChatBot
                 services.AddSingleton<IChatTool>(_ => new CurrentTimeTool());
                 services.AddSingleton<IToolService>(sp => new ToolService(
                     sp.GetServices<IChatTool>(),
-                    sp.GetRequiredService<IPermissionService>()));
+                    sp.GetRequiredService<IPermissionService>(),
+                    sp.GetRequiredService<IPluginService>()));
                 services.AddSingleton<IModelCapabilityCache>(sp => new ModelCapabilityCache(sp.GetRequiredService<IOllamaClient>()));
 
                 // 受信 → Ollama 問い合わせ → 返信の流れの制御（仕様 2.4〜2.8）。
@@ -112,7 +127,8 @@ namespace DiscordLLMChatBot
                     sp.GetServices<ISlashCommandHandler>(),
                     sp.GetRequiredService<IPermissionService>(),
                     sp.GetRequiredService<IBotLogService>(),
-                    () => LocalizationManager.Instance.CurrentCulture));
+                    () => LocalizationManager.Instance.CurrentCulture,
+                    pluginService: sp.GetRequiredService<IPluginService>()));
                 services.AddSingleton<ICommandRegistrationService>(sp => new CommandRegistrationService(
                     sp.GetRequiredService<IDiscordBotClient>(),
                     sp.GetRequiredService<ISlashCommandService>(),
@@ -131,7 +147,8 @@ namespace DiscordLLMChatBot
                     sp.GetRequiredService<ITokenProtector>(),
                     sp.GetRequiredService<IBotLogService>(),
                     setting,
-                    () => LocalizationManager.Instance.CurrentCulture));
+                    () => LocalizationManager.Instance.CurrentCulture,
+                    sp.GetRequiredService<IPluginService>()));
 
                 // テーマ（ライト／ダーク）切り替えサービス
                 services.AddSingleton<IThemeService, ThemeService>();
