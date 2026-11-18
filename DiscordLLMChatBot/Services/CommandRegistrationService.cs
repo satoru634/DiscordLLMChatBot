@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using DiscordBotLib.Models;
 using DiscordBotLib.Services;
 using DiscordLLMChatBot.Common;
@@ -9,7 +10,7 @@ namespace DiscordLLMChatBot.Services
 {
     /// <summary>
     /// <see cref="ICommandRegistrationService"/> の実装。
-    /// コマンドの有効・無効が変わったとき（登録するコマンドが変わるとき）は、自分で登録し直しを要求する。
+    /// コマンドの有効・無効が変わったとき・プラグインのコマンドが変わったとき（登録するコマンドが変わるとき）は、自分で登録し直しを要求する。
     /// チャンネル・ロールの変更では、登録するコマンドが変わらないため登録し直さない（仕様 7.2.1）。
     /// それ以外のきっかけ（稼働中になった、登録先のサーバーの選択・表示言語の変更）は <see cref="BotControlService"/> が要求する。
     /// </summary>
@@ -33,8 +34,8 @@ namespace DiscordLLMChatBot.Services
         /// <summary>登録の繰り返しが実行中かどうか。</summary>
         private bool _isRunning;
 
-        /// <summary>最後に登録し始めたときの、登録するコマンドの名前（まだ登録していなければ null）。</summary>
-        private string[]? _lastCommandNames;
+        /// <summary>最後に登録し始めたときの、登録するコマンドの定義を JSON にしたもの（まだ登録していなければ null）。</summary>
+        private string? _lastFingerprint;
 
         /// <param name="discordClient">Discord ボットクライアント</param>
         /// <param name="slashCommandService">登録するコマンドの定義の取得元</param>
@@ -60,6 +61,15 @@ namespace DiscordLLMChatBot.Services
             permissionService.PermissionChanged += (_, e) =>
             {
                 if (e.Kind == FeatureKind.Command && HaveCommandsChanged())
+                {
+                    RequestSync();
+                }
+            };
+
+            // プラグインが起動した・使えなくなったときなど（仕様 7.2.1・7.2.3）
+            _slashCommandService.CommandsChanged += (_, _) =>
+            {
+                if (HaveCommandsChanged())
                 {
                     RequestSync();
                 }
@@ -97,19 +107,22 @@ namespace DiscordLLMChatBot.Services
         }
 
         /// <summary>
-        /// 登録するコマンド（有効なコマンド）が、最後に登録したときから変わったかどうかを返す。
+        /// 登録するコマンド（有効なコマンドとその定義）が、最後に登録したときから変わったかどうかを返す。
         /// </summary>
         private bool HaveCommandsChanged()
         {
-            string[] current = GetCommandNames(_slashCommandService.GetCommandDefinitions(_cultureProvider()));
+            string current = GetFingerprint(_slashCommandService.GetCommandDefinitions(_cultureProvider()));
             lock (_lock)
             {
-                return _lastCommandNames == null || !_lastCommandNames.SequenceEqual(current, StringComparer.Ordinal);
+                return _lastFingerprint == null || _lastFingerprint != current;
             }
         }
 
-        private static string[] GetCommandNames(IReadOnlyList<SlashCommandDefinition> definitions)
-            => definitions.Select(d => d.Name).ToArray();
+        /// <summary>
+        /// コマンドの定義（名前・説明・引数）を比べるための文字列にする。
+        /// </summary>
+        public static string GetFingerprint(IReadOnlyList<SlashCommandDefinition> definitions)
+            => JsonSerializer.Serialize(definitions);
 
         /// <summary>
         /// 登録し直しを、実行中に要求されなくなるまで繰り返す。
@@ -150,7 +163,7 @@ namespace DiscordLLMChatBot.Services
             IReadOnlyList<SlashCommandDefinition> definitions = _slashCommandService.GetCommandDefinitions(culture);
             lock (_lock)
             {
-                _lastCommandNames = GetCommandNames(definitions);
+                _lastFingerprint = GetFingerprint(definitions);
             }
 
             foreach (GuildInfo guild in _discordClient.GetGuilds())

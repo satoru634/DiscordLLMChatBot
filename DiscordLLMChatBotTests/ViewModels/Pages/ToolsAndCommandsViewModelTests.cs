@@ -477,5 +477,38 @@ namespace DiscordLLMChatBotTests.ViewModels.Pages
             Assert.Empty(vm.ChannelGroups);
             Assert.False(vm.ResetPermissionCommand.CanExecute(null));
         }
+
+        // ── プラグインのツール・コマンドの増減（仕様 7.5.3） ─────────────────────
+
+        [Fact]
+        public async Task ToolsChanged_RebuildsFeaturesOnUiThread_KeepingSelection()
+        {
+            _tools.Tools.Add(new FakeChatTool("get_current_time"));
+            ToolsAndCommandsViewModel vm = CreateViewModel(dispatchImmediately: false);
+            _dispatched.Clear();
+            await vm.OnNavigatedToAsync();
+            Select(vm, "model");
+
+            _tools.Tools.Add(new FakeChatTool("example_weather__get_weather"));
+            _tools.RaiseToolsChanged();
+            Assert.Equal(3, vm.Features.Count);
+            Assert.Single(_dispatched);
+            _dispatched[0]();
+
+            Assert.Equal(new[] { "/reset", "/model", "get_current_time", "example_weather__get_weather" }, vm.Features.Select(f => f.DisplayName));
+            Assert.Equal("/model", vm.SelectedFeature?.DisplayName);
+        }
+
+        [Fact]
+        public async Task CommandsChanged_RebuildsFeatures()
+        {
+            ToolsAndCommandsViewModel vm = await CreateAndNavigateAsync();
+
+            _commands.Definitions.Add(new SlashCommandDefinition("weather", "天気"));
+            _commands.RaiseCommandsChanged();
+
+            Assert.Equal(new[] { "/reset", "/model", "/weather" }, vm.Features.Select(f => f.DisplayName));
+            Assert.False(vm.Features[2].IsEnabled);
+        }
     }
 }

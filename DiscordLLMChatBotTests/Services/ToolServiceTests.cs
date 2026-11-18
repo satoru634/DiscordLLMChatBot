@@ -2,6 +2,7 @@ using System.IO;
 using DiscordLLMChatBot.Common;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Services;
+using DiscordLLMChatBot.Services.Tools;
 using DiscordLLMChatBotTests.Fakes;
 
 namespace DiscordLLMChatBotTests.Services
@@ -93,6 +94,62 @@ namespace DiscordLLMChatBotTests.Services
             ToolService service = new ToolService(Array.Empty<FakeChatTool>(), _permissions);
 
             Assert.Throws<ArgumentNullException>(() => service.GetAvailableTools(null!));
+        }
+
+        // ── プラグインのツール（仕様 7.5.3・7.6.4） ───────────────────────────
+
+        [Fact]
+        public void ToolNames_IncludeKnownPluginToolsAfterBuiltIn_WithoutDuplicates()
+        {
+            FakePluginService plugins = new FakePluginService();
+            plugins.KnownTools.Add(new FakeChatTool("p__a"));
+            plugins.KnownTools.Add(new FakeChatTool("get_current_time"));
+            plugins.KnownTools.Add(new FakeChatTool("p__b"));
+            ToolService service = new ToolService(new[] { new FakeChatTool("get_current_time") }, _permissions, plugins);
+
+            Assert.Equal(new[] { "get_current_time", "p__a", "p__b" }, service.ToolNames);
+
+            plugins.KnownTools.Add(new FakeChatTool("q__c"));
+            Assert.Equal(new[] { "get_current_time", "p__a", "p__b", "q__c" }, service.ToolNames);
+        }
+
+        [Fact]
+        public void GetAvailableTools_IncludesOnlyRunningPluginToolsAllowedByPermission()
+        {
+            FakePluginService plugins = new FakePluginService();
+            FakeChatTool running = new FakeChatTool("p__running");
+            FakeChatTool disabled = new FakeChatTool("p__disabled");
+            plugins.KnownTools.AddRange(new[] { running, disabled, new FakeChatTool("p__stopped") });
+            plugins.RunningTools.AddRange(new[] { running, disabled });
+            _permissions.SetPermission(FeatureKind.Tool, "p__running", new FeaturePermission { IsEnabled = true });
+            _permissions.SetPermission(FeatureKind.Tool, "p__stopped", new FeaturePermission { IsEnabled = true });
+            FakeChatTool builtIn = new FakeChatTool("get_current_time");
+            ToolService service = new ToolService(new[] { builtIn }, _permissions, plugins);
+
+            Assert.Equal(new IChatTool[] { builtIn, running }, service.GetAvailableTools(Member));
+        }
+
+        [Fact]
+        public void PluginTools_AreDisabledByDefault()
+        {
+            FakePluginService plugins = new FakePluginService();
+            plugins.RunningTools.Add(new FakeChatTool("p__tool"));
+            ToolService service = new ToolService(Array.Empty<IChatTool>(), _permissions, plugins);
+
+            Assert.Empty(service.GetAvailableTools(Member));
+        }
+
+        [Fact]
+        public void ToolsChanged_IsRaisedWhenPluginsChange()
+        {
+            FakePluginService plugins = new FakePluginService();
+            ToolService service = new ToolService(Array.Empty<IChatTool>(), _permissions, plugins);
+            int count = 0;
+            service.ToolsChanged += (_, _) => count++;
+
+            plugins.RaiseChanged();
+
+            Assert.Equal(1, count);
         }
     }
 }
