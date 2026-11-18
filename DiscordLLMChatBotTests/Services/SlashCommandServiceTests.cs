@@ -349,5 +349,67 @@ namespace DiscordLLMChatBotTests.Services
         {
             Assert.Equal("/reset", SlashCommandService.FormatCommandText(new FakeSlashCommandContext { CommandName = "reset" }));
         }
+
+        // ── プラグインのコマンド（仕様 7.2.3） ─────────────────────────────
+
+        private SlashCommandService CreateServiceWithPlugins(FakePluginService plugins)
+            => new SlashCommandService(new[] { _reset, _model }, _permissions, _log, () => _culture, pluginService: plugins);
+
+        [Fact]
+        public void CommandNames_IncludeKnownPluginCommandsAfterBuiltIn_WithoutDuplicates()
+        {
+            FakePluginService plugins = new FakePluginService();
+            plugins.KnownCommands.Add(new FakeSlashCommandHandler("weather"));
+            plugins.KnownCommands.Add(new FakeSlashCommandHandler("reset"));
+            plugins.KnownCommands.Add(new FakeSlashCommandHandler("failed"));
+
+            Assert.Equal(new[] { "reset", "model", "weather", "failed" }, CreateServiceWithPlugins(plugins).CommandNames);
+        }
+
+        [Fact]
+        public void GetCommandDefinitions_IncludeActiveEnabledPluginCommands()
+        {
+            FakePluginService plugins = new FakePluginService();
+            FakeSlashCommandHandler weather = new FakeSlashCommandHandler("weather");
+            FakeSlashCommandHandler disabled = new FakeSlashCommandHandler("disabled");
+            plugins.KnownCommands.AddRange(new[] { weather, disabled, new FakeSlashCommandHandler("failed") });
+            plugins.ActiveCommands.AddRange(new[] { weather, disabled });
+            _permissions.SetPermission(FeatureKind.Command, "weather", new FeaturePermission { IsEnabled = true });
+            _permissions.SetPermission(FeatureKind.Command, "failed", new FeaturePermission { IsEnabled = true });
+
+            Assert.Equal(new[] { "reset", "model", "weather" }, CreateServiceWithPlugins(plugins).GetCommandDefinitions(Japanese).Select(d => d.Name));
+        }
+
+        [Fact]
+        public async Task Enqueue_PluginCommand_RunsWhenAllowed()
+        {
+            FakePluginService plugins = new FakePluginService();
+            FakeSlashCommandHandler weather = new FakeSlashCommandHandler("weather");
+            plugins.KnownCommands.Add(weather);
+            SlashCommandService service = CreateServiceWithPlugins(plugins);
+
+            // プラグインのコマンドは既定で無効（仕様 7.5.1）
+            FakeSlashCommandContext denied = new FakeSlashCommandContext { CommandName = "weather" };
+            await RunAsync(service, denied);
+            Assert.Equal(0, weather.ExecuteCount);
+            Assert.Equal(new[] { "Respond:ephemeral:このコマンドを使う権限がありません。" }, denied.Calls);
+
+            _permissions.SetPermission(FeatureKind.Command, "weather", new FeaturePermission { IsEnabled = true });
+            await RunAsync(service, new FakeSlashCommandContext { CommandName = "weather" });
+            Assert.Equal(1, weather.ExecuteCount);
+        }
+
+        [Fact]
+        public void CommandsChanged_IsRaisedWhenPluginsChange()
+        {
+            FakePluginService plugins = new FakePluginService();
+            SlashCommandService service = CreateServiceWithPlugins(plugins);
+            int count = 0;
+            service.CommandsChanged += (_, _) => count++;
+
+            plugins.RaiseChanged();
+
+            Assert.Equal(1, count);
+        }
     }
 }

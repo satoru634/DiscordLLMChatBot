@@ -9,12 +9,19 @@ namespace DiscordLLMChatBot.Services
     public interface ISlashCommandService
     {
         /// <summary>
-        /// 処理できるコマンドの名前（無効なものも含む。登録の順）。「ツールとコマンド」画面の一覧に使う（仕様 7.5.3）。
+        /// 処理できるコマンドの名前（無効なものも含む。組み込み、プラグインの順）。「ツールとコマンド」画面の一覧に使う（仕様 7.5.3）。
+        /// プラグインのものは、このアプリを起動してから一度でも起動したプラグインのもの（仕様 7.2.3）。
         /// </summary>
         IReadOnlyList<string> CommandNames { get; }
 
         /// <summary>
-        /// Discord に登録するコマンドの定義を返す。権限で無効になっているコマンドは含めない（仕様 7.2.1）。
+        /// <see cref="CommandNames"/> や登録するコマンドが変わりうるとき（プラグインが起動した・使えなくなったときなど）に発生する。
+        /// プラグインを動かしているスレッドから発生することがある。
+        /// </summary>
+        event EventHandler? CommandsChanged;
+
+        /// <summary>
+        /// Discord に登録するコマンドの定義を返す。権限で無効になっているコマンドと、使えなくなったプラグインのコマンドは含めない（仕様 7.2.1・7.2.3）。
         /// </summary>
         /// <param name="culture">説明の言語</param>
         IReadOnlyList<SlashCommandDefinition> GetCommandDefinitions(CultureInfo culture);

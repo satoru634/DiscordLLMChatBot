@@ -246,5 +246,69 @@ namespace DiscordLLMChatBotTests.Services
 
             Assert.Empty(_discord.Calls);
         }
+
+        // ── プラグインのコマンドの変化（仕様 7.2.1・7.2.3） ─────────────────────
+
+        [Fact]
+        public async Task CommandsChanged_WithNewCommand_RequestsSync()
+        {
+            _discord.SetState(BotConnectionState.Running);
+            CommandRegistrationService service = CreateService();
+            await SyncAsync(service);
+            _discord.Calls.Clear();
+            _commands.Definitions.Add(new SlashCommandDefinition("weather", "天気"));
+
+            _commands.RaiseCommandsChanged();
+            await service.WhenIdleAsync();
+
+            Assert.Equal(new[] { "Register:1", "Register:2" }, _discord.Calls);
+        }
+
+        [Fact]
+        public async Task CommandsChanged_WithChangedOptions_RequestsSync()
+        {
+            // 名前が同じでも、引数が変わったら登録し直す
+            _discord.SetState(BotConnectionState.Running);
+            _commands.Definitions.Add(new SlashCommandDefinition("weather", "天気"));
+            CommandRegistrationService service = CreateService();
+            await SyncAsync(service);
+            _discord.Calls.Clear();
+            _commands.Definitions[2] = new SlashCommandDefinition("weather", "天気", new[]
+            {
+                new SlashCommandOptionDefinition("city", "都市", SlashCommandOptionType.String),
+            });
+
+            _commands.RaiseCommandsChanged();
+            await service.WhenIdleAsync();
+
+            Assert.Equal(new[] { "Register:1", "Register:2" }, _discord.Calls);
+        }
+
+        [Fact]
+        public async Task CommandsChanged_WithoutChange_DoesNotRequestSync()
+        {
+            _discord.SetState(BotConnectionState.Running);
+            CommandRegistrationService service = CreateService();
+            await SyncAsync(service);
+            _discord.Calls.Clear();
+
+            _commands.RaiseCommandsChanged();
+            await service.WhenIdleAsync();
+
+            Assert.Empty(_discord.Calls);
+        }
+
+        [Fact]
+        public void GetFingerprint_DiffersByNameDescriptionAndOptions()
+        {
+            string a = CommandRegistrationService.GetFingerprint(new[] { new SlashCommandDefinition("a", "説明") });
+            Assert.Equal(a, CommandRegistrationService.GetFingerprint(new[] { new SlashCommandDefinition("a", "説明") }));
+            Assert.NotEqual(a, CommandRegistrationService.GetFingerprint(new[] { new SlashCommandDefinition("b", "説明") }));
+            Assert.NotEqual(a, CommandRegistrationService.GetFingerprint(new[] { new SlashCommandDefinition("a", "別の説明") }));
+            Assert.NotEqual(a, CommandRegistrationService.GetFingerprint(new[]
+            {
+                new SlashCommandDefinition("a", "説明", new[] { new SlashCommandOptionDefinition("x", "x", SlashCommandOptionType.Integer) }),
+            }));
+        }
     }
 }

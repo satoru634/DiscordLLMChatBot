@@ -19,6 +19,7 @@ namespace DiscordLLMChatBot.Services
         private readonly TimeSpan _autocompleteTimeout;
 
         private readonly IReadOnlyList<ISlashCommandHandler> _handlers;
+        private readonly IPluginService? _pluginService;
         private readonly IPermissionService _permissionService;
         private readonly IBotLogService _logService;
         private readonly Func<CultureInfo> _cultureProvider;
@@ -37,12 +38,14 @@ namespace DiscordLLMChatBot.Services
         /// <param name="logService">ログ</param>
         /// <param name="cultureProvider">現在の GUI の表示言語を返す関数</param>
         /// <param name="autocompleteTimeout">オートコンプリートの候補を用意する時間の上限（省略時は <see cref="DefaultAutocompleteTimeout"/>）</param>
+        /// <param name="pluginService">プラグイン（null の場合は、組み込みのコマンドだけを扱う）</param>
         public SlashCommandService(
             IEnumerable<ISlashCommandHandler> handlers,
             IPermissionService permissionService,
             IBotLogService logService,
             Func<CultureInfo> cultureProvider,
-            TimeSpan? autocompleteTimeout = null)
+            TimeSpan? autocompleteTimeout = null,
+            IPluginService? pluginService = null)
         {
             _autocompleteTimeout = autocompleteTimeout ?? DefaultAutocompleteTimeout;
             ArgumentNullException.ThrowIfNull(handlers);
@@ -50,19 +53,40 @@ namespace DiscordLLMChatBot.Services
             _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
             _logService = logService ?? throw new ArgumentNullException(nameof(logService));
             _cultureProvider = cultureProvider ?? throw new ArgumentNullException(nameof(cultureProvider));
+            _pluginService = pluginService;
+            if (_pluginService != null)
+            {
+                _pluginService.PluginsChanged += (_, _) => CommandsChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
 
         /// <inheritdoc />
-        public IReadOnlyList<string> CommandNames => _handlers.Select(h => h.Name).ToArray();
+        public event EventHandler? CommandsChanged;
+
+        /// <inheritdoc />
+        public IReadOnlyList<string> CommandNames => GetHandlers(activeOnly: false).Select(h => h.Name).ToArray();
 
         /// <inheritdoc />
         public IReadOnlyList<SlashCommandDefinition> GetCommandDefinitions(CultureInfo culture)
         {
             ArgumentNullException.ThrowIfNull(culture);
-            return _handlers
+            return GetHandlers(activeOnly: true)
                 .Where(h => _permissionService.GetPermission(FeatureKind.Command, h.Name).IsEnabled)
                 .Select(h => h.GetDefinition(culture))
                 .ToArray();
+        }
+
+        /// <summary>
+        /// 組み込みのコマンドと、プラグインのコマンドを返す（名前が重なるものは先のものだけ）。
+        /// </summary>
+        /// <param name="activeOnly">true の場合、使えなくなったプラグインのコマンドを除く（Discord に登録するもの）</param>
+        private IReadOnlyList<ISlashCommandHandler> GetHandlers(bool activeOnly)
+        {
+            IReadOnlyList<ISlashCommandHandler> plugins = _pluginService == null
+                ? Array.Empty<ISlashCommandHandler>()
+                : activeOnly ? _pluginService.GetActiveCommands() : _pluginService.GetKnownCommands();
+            HashSet<string> names = new HashSet<string>(StringComparer.Ordinal);
+            return _handlers.Concat(plugins).Where(h => names.Add(h.Name)).ToArray();
         }
 
         /// <inheritdoc />
@@ -216,7 +240,7 @@ namespace DiscordLLMChatBot.Services
         }
 
         private ISlashCommandHandler? FindHandler(string name)
-            => _handlers.FirstOrDefault(h => string.Equals(h.Name, name, StringComparison.Ordinal));
+            => GetHandlers(activeOnly: false).FirstOrDefault(h => string.Equals(h.Name, name, StringComparison.Ordinal));
 
         /// <summary>
         /// 実行した人だけに見えるメッセージで応答する。送信に失敗した場合はログに記録するだけにする。

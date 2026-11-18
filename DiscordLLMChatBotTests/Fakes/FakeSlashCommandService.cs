@@ -31,6 +31,11 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public IReadOnlyList<string> CommandNames => Definitions.Select(d => d.Name).ToArray();
 
+        public event EventHandler? CommandsChanged;
+
+        /// <summary>CommandsChanged を発生させる。</summary>
+        public void RaiseCommandsChanged() => CommandsChanged?.Invoke(this, EventArgs.Empty);
+
         public IReadOnlyList<SlashCommandDefinition> GetCommandDefinitions(CultureInfo culture)
         {
             lock (DefinitionCultures)

@@ -149,6 +149,10 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
             // 接続直後にサーバーの情報が届いたときや、サーバーに参加した・外れたときも作り直す（仕様 7.5.3）
             _botControl.GuildsChanged += (_, _) => _dispatch(Reload);
+
+            // プラグインが起動して、ツール・コマンドが増減したときも作り直す（プラグインを動かしているスレッドから届く。仕様 7.5.3）
+            _toolService.ToolsChanged += (_, _) => _dispatch(RebuildFeaturesAndEditor);
+            _slashCommandService.CommandsChanged += (_, _) => _dispatch(RebuildFeaturesAndEditor);
         }
 
         /// <summary>画面を表示するたびに、サーバーの一覧と権限を読み直す（仕様 7.5.3）。</summary>
@@ -170,6 +174,15 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             IsBotRunning = _botControl.State == BotConnectionState.Running;
             _guilds = _botControl.GetGuilds();
             RebuildCommandGuilds();
+            RebuildFeatures();
+            LoadEditor();
+        }
+
+        /// <summary>
+        /// ツールとコマンドの一覧と、権限の編集欄だけを作り直す（サーバーの一覧は取得し直さない）。
+        /// </summary>
+        private void RebuildFeaturesAndEditor()
+        {
             RebuildFeatures();
             LoadEditor();
         }

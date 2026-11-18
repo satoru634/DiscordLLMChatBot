@@ -19,6 +19,11 @@ namespace DiscordLLMChatBotTests.Fakes
 
         public IReadOnlyList<string> ToolNames => Tools.Select(t => t.Name).ToArray();
 
+        public event EventHandler? ToolsChanged;
+
+        /// <summary>ToolsChanged を発生させる。</summary>
+        public void RaiseToolsChanged() => ToolsChanged?.Invoke(this, EventArgs.Empty);
+
         public IReadOnlyList<IChatTool> GetAvailableTools(PermissionContext context)
         {
             lock (_lock)
