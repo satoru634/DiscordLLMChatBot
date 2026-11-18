@@ -6,13 +6,18 @@ namespace DiscordLLMChatBot.Models
     public partial class PresetListItem : ObservableObject
     {
         /// <param name="id">プリセットの ID</param>
-        public PresetListItem(string id)
+        /// <param name="isReadOnly">プラグインのプリセット（読み取り専用）かどうか（仕様 7.3.5）</param>
+        public PresetListItem(string id, bool isReadOnly = false)
         {
             Id = id;
+            IsReadOnly = isReadOnly;
         }
 
         /// <summary>プリセットの ID。</summary>
         public string Id { get; }
+
+        /// <summary>プラグインのプリセット（読み取り専用）かどうか（仕様 7.3.5）。</summary>
+        public bool IsReadOnly { get; }
 
         /// <summary>名前。</summary>
         [ObservableProperty]

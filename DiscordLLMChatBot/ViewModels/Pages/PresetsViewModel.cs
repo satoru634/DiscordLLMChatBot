@@ -36,8 +36,8 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         /// <summary>選んでいるプリセット。</summary>
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasSelectedPreset))]
-        [NotifyCanExecuteChangedFor(nameof(DuplicateCommand), nameof(SetDefaultCommand), nameof(DeleteCommand))]
+        [NotifyPropertyChangedFor(nameof(HasSelectedPreset), nameof(IsSelectedReadOnly), nameof(IsSelectedEditable))]
+        [NotifyCanExecuteChangedFor(nameof(DuplicateCommand), nameof(SetDefaultCommand), nameof(DeleteCommand), nameof(InsertDefaultPromptCommand))]
         private PresetListItem? _selectedPreset;
 
         /// <summary>編集中の名前。</summary>
@@ -64,6 +64,12 @@ namespace DiscordLLMChatBot.ViewModels.Pages
 
         /// <summary>プリセットを選んでいるかどうか。</summary>
         public bool HasSelectedPreset => SelectedPreset != null;
+
+        /// <summary>選んでいるのがプラグインのプリセット（読み取り専用）かどうか（仕様 7.3.5）。</summary>
+        public bool IsSelectedReadOnly => SelectedPreset?.IsReadOnly == true;
+
+        /// <summary>選んでいるプリセットを編集できるかどうか（編集欄を読み取り専用にするかどうか）。</summary>
+        public bool IsSelectedEditable => SelectedPreset is { IsReadOnly: false };
 
         /// <summary>名前のエラーを表示するかどうか。</summary>
         public bool HasNameError => NameError != null;
@@ -139,7 +145,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             Rebuild(copy.Id);
         }
 
-        private bool CanChangeSelected() => SelectedPreset is { IsDefault: false };
+        private bool CanChangeSelected() => SelectedPreset is { IsDefault: false, IsReadOnly: false };
 
         /// <summary>選んでいるプリセットを既定にする。</summary>
         [RelayCommand(CanExecute = nameof(CanChangeSelected))]
@@ -203,7 +209,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         // ── 編集 ─────────────────────────────────────────────────────────
 
         /// <summary>本文を、現在の表示言語の既定のシステムプロンプトにする。</summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(IsSelectedEditable))]
         private void InsertDefaultPrompt()
         {
             EditPrompt = LocalizationManager.Instance["BotSetting_DefaultSystemPrompt"];
@@ -228,8 +234,9 @@ namespace DiscordLLMChatBot.ViewModels.Pages
         /// </summary>
         private void SaveEditor()
         {
-            if (_isLoading || SelectedPreset is not PresetListItem selected)
+            if (_isLoading || SelectedPreset is not PresetListItem selected || selected.IsReadOnly)
             {
+                // プラグインのプリセットは変更できない（仕様 7.3.5）
                 return;
             }
 
@@ -283,7 +290,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
                 Presets.Clear();
                 foreach (PromptPreset preset in presets)
                 {
-                    Presets.Add(new PresetListItem(preset.Id));
+                    Presets.Add(new PresetListItem(preset.Id, preset.IsReadOnly));
                 }
 
                 UpdateListItems(presets, defaultId);
@@ -363,6 +370,7 @@ namespace DiscordLLMChatBot.ViewModels.Pages
             DuplicateCommand.NotifyCanExecuteChanged();
             SetDefaultCommand.NotifyCanExecuteChanged();
             DeleteCommand.NotifyCanExecuteChanged();
+            InsertDefaultPromptCommand.NotifyCanExecuteChanged();
         }
 
         /// <summary>この画面からの変更を行う（変更の通知で画面を作り直さないようにする）。</summary>

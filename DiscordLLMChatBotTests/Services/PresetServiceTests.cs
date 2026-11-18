@@ -3,6 +3,7 @@ using System.IO;
 using DiscordLLMChatBot.Common;
 using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Services;
+using DiscordLLMChatBotTests.Fakes;
 using OllamaLib.Models;
 
 namespace DiscordLLMChatBotTests.Services
@@ -631,6 +632,138 @@ namespace DiscordLLMChatBotTests.Services
             Assert.Throws<ArgumentNullException>(() => new PresetService(null!, _history, () => _culture));
             Assert.Throws<ArgumentNullException>(() => new PresetService(_config, null!, () => _culture));
             Assert.Throws<ArgumentNullException>(() => new PresetService(_config, _history, null!));
+        }
+
+        // ── プラグインのプリセット（仕様 7.3.5） ─────────────────────────────
+
+        private readonly FakePluginService _plugins = new FakePluginService();
+
+        private PresetService CreateServiceWithPlugins() => new PresetService(_config, _history, () => _culture, _plugins);
+
+        private PromptPreset AddPluginPreset(string promptName = "pirate", string pluginName = "キャラクター", string prompt = "海賊の口調で話す")
+        {
+            PromptPreset preset = FakePluginService.Preset("example.chars", pluginName, promptName, prompt, "海賊");
+            _plugins.Presets.Add(preset);
+            return preset;
+        }
+
+        [Fact]
+        public void GetPresets_PluginPresetsComeAfterUserPresets_AsReadOnly()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            PromptPreset user = service.Add("ユーザー", null, "本文");
+            PromptPreset plugin = AddPluginPreset();
+
+            IReadOnlyList<PromptPreset> presets = service.GetPresets();
+
+            Assert.Equal(new[] { "標準", "ユーザー", "キャラクター: pirate" }, presets.Select(p => p.Name));
+            Assert.False(presets[1].IsReadOnly);
+            Assert.True(presets[2].IsReadOnly);
+            Assert.Equal(plugin.Id, presets[2].Id);
+            Assert.Equal("海賊の口調で話す", service.FindById(plugin.Id)!.Prompt);
+            Assert.Equal(plugin.Id, service.FindByName(" キャラクター: PIRATE ")!.Id);
+            Assert.DoesNotContain(_config.Data.PresetSetting.Presets, p => p.Id == plugin.Id);
+            Assert.NotEqual(user.Id, plugin.Id);
+        }
+
+        [Fact]
+        public void PluginPresets_CollidingOrLongNames_AreExcluded()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            service.Add("キャラクター: pirate", null, "利用者のもの");
+            AddPluginPreset("pirate");
+            AddPluginPreset("robot");
+            _plugins.Presets.Add(FakePluginService.Preset("other", "キャラクター", "ROBOT"));
+            _plugins.Presets.Add(FakePluginService.Preset("long", new string('名', 95), "long_name"));
+
+            Assert.Equal(new[] { "標準", "キャラクター: pirate", "キャラクター: robot" }, service.GetPresets().Select(p => p.Name));
+            Assert.Equal("利用者のもの", service.FindByName("キャラクター: pirate")!.Prompt);
+        }
+
+        [Fact]
+        public void ValidateName_RejectsPluginPresetName()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            AddPluginPreset();
+
+            Assert.Equal("「キャラクター: Pirate」という名前のプリセットはすでにあります。", service.ValidateName("キャラクター: Pirate"));
+        }
+
+        [Fact]
+        public void PluginPresets_CannotBeUpdatedDeletedOrSetAsDefault()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            PromptPreset plugin = AddPluginPreset();
+
+            InvalidOperationException update = Assert.Throws<InvalidOperationException>(() => service.Update(plugin.Id, "名前", null, "本文"));
+            Assert.Equal("プラグインのプリセットは変更・削除できず、既定のプリセットにもできません。", update.Message);
+            Assert.Throws<InvalidOperationException>(() => service.Delete(plugin.Id));
+            Assert.Throws<InvalidOperationException>(() => service.SetDefault(plugin.Id));
+            Assert.Throws<KeyNotFoundException>(() => service.Delete("plugin:unknown:x"));
+            Assert.Equal("標準", service.GetDefaultPreset().Name);
+        }
+
+        [Fact]
+        public void Duplicate_PluginPreset_CreatesUserPreset()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            PromptPreset plugin = AddPluginPreset();
+
+            PromptPreset copy = service.Duplicate(plugin.Id);
+
+            Assert.False(copy.IsReadOnly);
+            Assert.Equal("キャラクター: pirate のコピー", copy.Name);
+            Assert.Equal("海賊の口調で話す", copy.Prompt);
+            Assert.Equal("海賊", copy.Description);
+            Assert.Contains(_config.Data.PresetSetting.Presets, p => p.Id == copy.Id);
+        }
+
+        [Fact]
+        public void Assign_PluginPreset_ResolvesWhileAvailable_AndFallsBackToDefault()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            PromptPreset plugin = AddPluginPreset();
+
+            Assert.True(service.Assign(PresetTarget.Channel(Channel), plugin.Id, "サーバー#general"));
+            Assert.Equal(plugin.Id, service.Resolve(PresetTarget.Channel(Channel)).Id);
+            Assert.Equal(plugin.Id, service.Resolve(new PresetTarget(false, Thread, Channel)).Id);
+            Assert.Equal(plugin.Id, Assert.Single(service.GetAssignments()).Value.PresetId);
+
+            // プラグインを無効にした（選択肢から消えた）間は、既定のプリセットを使う。割り当ては残す
+            _plugins.Presets.Clear();
+            Assert.Equal("標準", service.Resolve(PresetTarget.Channel(Channel)).Name);
+            Assert.Empty(service.GetAssignments());
+            Assert.True(_config.Data.PresetSetting.ChannelPresets.ContainsKey(Channel));
+
+            // 再び選べるようになったら使う
+            AddPluginPreset();
+            Assert.Equal(plugin.Id, service.Resolve(PresetTarget.Channel(Channel)).Id);
+        }
+
+        [Fact]
+        public void PresetsChanged_IsRaisedWhenPluginsChange()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            int count = 0;
+            service.PresetsChanged += (_, _) => count++;
+
+            _plugins.RaiseChanged();
+
+            Assert.Equal(1, count);
+        }
+
+        [Fact]
+        public void PluginPresets_AreNotSavedToSettingFile()
+        {
+            PresetService service = CreateServiceWithPlugins();
+            PromptPreset plugin = AddPluginPreset();
+            service.Assign(PresetTarget.Channel(Channel), plugin.Id, "サーバー#general");
+
+            Setting<AppConfig> saved = Saved;
+
+            Assert.Equal(new[] { "標準" }, saved.Data.PresetSetting.Presets.Select(p => p.Name));
+            Assert.Equal(plugin.Id, saved.Data.PresetSetting.ChannelPresets[Channel].PresetId);
+            Assert.DoesNotContain("PluginId", File.ReadAllText(_settingPath));
         }
     }
 }
