@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using DiscordBotLib.Models;
 
 namespace DiscordLLMChatBot.Models
@@ -25,6 +26,20 @@ namespace DiscordLLMChatBot.Models
         /// <summary>システムプロンプトの本文（空も可）。</summary>
         public string Prompt { get; set; } = string.Empty;
 
+        /// <summary>
+        /// プラグインのプロンプトから作った、読み取り専用のプリセットの場合は、そのプラグインの id（仕様 7.3.5）。
+        /// 利用者が作ったプリセットは null。設定ファイルには保存しない。
+        /// </summary>
+        [JsonIgnore]
+        public string? PluginId { get; set; }
+
+        /// <summary>読み取り専用（プラグインのプリセット）かどうか（仕様 7.3.5）。</summary>
+        [JsonIgnore]
+        public bool IsReadOnly => PluginId != null;
+
+        /// <summary>プラグインのプリセットの ID を作る（<c>plugin:&lt;プラグインの id&gt;:&lt;プロンプト名&gt;</c>。仕様 7.3.5）。</summary>
+        public static string GetPluginPresetId(string pluginId, string promptName) => $"plugin:{pluginId}:{promptName}";
+
         /// <summary>内容を複製する。</summary>
         public PromptPreset Clone() => new PromptPreset
         {
@@ -32,6 +47,7 @@ namespace DiscordLLMChatBot.Models
             Name = Name,
             Description = Description,
             Prompt = Prompt,
+            PluginId = PluginId,
         };
     }
 

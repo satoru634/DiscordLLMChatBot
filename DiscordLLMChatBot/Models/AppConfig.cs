@@ -146,6 +146,12 @@ namespace DiscordLLMChatBot.Models
         private PresetSettingData _presetSetting = new PresetSettingData();
 
         /// <summary>
+        /// プラグインの設定（有効にしたプラグインと設定値。仕様 7.6.3）。読み込みは <see cref="IPluginService"/> が行う。
+        /// </summary>
+        [ObservableProperty]
+        private PluginSettingData _pluginSetting = new PluginSettingData();
+
+        /// <summary>
         /// 初回起動時のデフォルト値を設定する。
         /// 設定ファイルが存在する場合は JSON デシリアライズ後に上書きされる。
         /// </summary>

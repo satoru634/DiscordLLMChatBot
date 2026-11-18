@@ -248,4 +248,16 @@
   <data name="Tool_CurrentTime_Description" xml:space="preserve"><value>現在の日時（ボットを動かしている PC のローカル時刻）とタイムゾーンを返します。今日の日付・曜日や、現在の時刻が必要なときに使います。</value></data>
   <data name="Tool_CurrentTime_DateTime" xml:space="preserve"><value>現在の日時: {0}（{1}）</value></data>
   <data name="Tool_CurrentTime_TimeZone" xml:space="preserve"><value>タイムゾーン: {0}（{1}）</value></data>
+  <data name="Plugin_NeedsApproval" xml:space="preserve"><value>プラグイン「{0}」（{1}）は、有効にしたときから内容（バージョン・コマンド・引数）が変わったため、起動しません。「プラグイン」画面で確認し直してください。</value></data>
+  <data name="Plugin_NotFound" xml:space="preserve"><value>有効にしたプラグイン「{0}」が plugins フォルダーに見つからない（または読み込めない）ため、起動しません。</value></data>
+  <data name="Plugin_SecretDecryptFailed" xml:space="preserve"><value>プラグイン「{0}」の設定「{1}」を復号できないため、プラグインに渡しません。設定し直してください。</value></data>
+  <data name="Plugin_CommandNameConflict" xml:space="preserve"><value>プラグイン「{0}」のコマンド「/{1}」は、ほかのコマンドと名前が重なるため、登録しません。</value></data>
+  <data name="Plugin_CommandToolNotFound" xml:space="preserve"><value>プラグイン「{0}」のコマンド「/{1}」は、ツール「{2}」が見つからないため、登録しません。</value></data>
+  <data name="Plugin_CommandOptionsUnsupported" xml:space="preserve"><value>プラグイン「{0}」のコマンド「/{1}」は、ツール「{2}」の引数をコマンドの引数にできないため、登録しません。</value></data>
+  <data name="Plugin_PromptFailed" xml:space="preserve"><value>プラグイン「{0}」のプロンプト「{1}」を取得できませんでした。</value></data>
+  <data name="Plugin_StartError" xml:space="preserve"><value>プラグインを起動できませんでした。</value></data>
+  <data name="Plugin_ToolReturnedErrorWithoutText" xml:space="preserve"><value>（ツールは失敗を返しましたが、本文はありませんでした）</value></data>
+  <data name="Command_Plugin_ToolError" xml:space="preserve"><value>実行に失敗しました: {0}</value></data>
+  <data name="Command_Plugin_EmptyResult" xml:space="preserve"><value>（結果は空でした）</value></data>
+  <data name="Command_Plugin_Timeout" xml:space="preserve"><value>実行がタイムアウトしました（{0} 秒）。</value></data>
 </root>

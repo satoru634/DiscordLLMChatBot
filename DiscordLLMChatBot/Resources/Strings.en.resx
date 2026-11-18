@@ -248,4 +248,16 @@
   <data name="Tool_CurrentTime_Description" xml:space="preserve"><value>Returns the current date and time (the local time of the PC running the bot) and the time zone. Use it when you need today's date, the day of the week, or the current time.</value></data>
   <data name="Tool_CurrentTime_DateTime" xml:space="preserve"><value>Current date and time: {0} ({1})</value></data>
   <data name="Tool_CurrentTime_TimeZone" xml:space="preserve"><value>Time zone: {0} ({1})</value></data>
+  <data name="Plugin_NeedsApproval" xml:space="preserve"><value>The plugin "{0}" ({1}) was not started because its contents (version, command, or arguments) have changed since it was enabled. Review it again on the Plugins page.</value></data>
+  <data name="Plugin_NotFound" xml:space="preserve"><value>The enabled plugin "{0}" was not started because it was not found in the plugins folder (or could not be loaded).</value></data>
+  <data name="Plugin_SecretDecryptFailed" xml:space="preserve"><value>The setting "{1}" of the plugin "{0}" could not be decrypted, so it is not passed to the plugin. Set it again.</value></data>
+  <data name="Plugin_CommandNameConflict" xml:space="preserve"><value>The command "/{1}" of the plugin "{0}" is not registered because its name conflicts with another command.</value></data>
+  <data name="Plugin_CommandToolNotFound" xml:space="preserve"><value>The command "/{1}" of the plugin "{0}" is not registered because the tool "{2}" was not found.</value></data>
+  <data name="Plugin_CommandOptionsUnsupported" xml:space="preserve"><value>The command "/{1}" of the plugin "{0}" is not registered because the arguments of the tool "{2}" cannot be converted to command options.</value></data>
+  <data name="Plugin_PromptFailed" xml:space="preserve"><value>Failed to get the prompt "{1}" of the plugin "{0}".</value></data>
+  <data name="Plugin_StartError" xml:space="preserve"><value>Failed to start the plugins.</value></data>
+  <data name="Plugin_ToolReturnedErrorWithoutText" xml:space="preserve"><value>(The tool returned an error without any text.)</value></data>
+  <data name="Command_Plugin_ToolError" xml:space="preserve"><value>Failed: {0}</value></data>
+  <data name="Command_Plugin_EmptyResult" xml:space="preserve"><value>(The result was empty.)</value></data>
+  <data name="Command_Plugin_Timeout" xml:space="preserve"><value>The command timed out ({0} seconds).</value></data>
 </root>

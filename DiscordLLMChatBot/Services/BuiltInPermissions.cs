@@ -19,6 +19,9 @@ namespace DiscordLLMChatBot.Services
         /// <summary>使えるツールの一覧を表示するコマンド。</summary>
         public const string ToolsCommand = "tools";
 
+        /// <summary>組み込みコマンドの名前（登録の順。プラグインのコマンドには使えない。仕様 7.2.3）。</summary>
+        public static readonly IReadOnlyList<string> CommandNames = new[] { ResetCommand, PresetCommand, ModelCommand, ToolsCommand };
+
         /// <summary>現在の日時を返すツール。</summary>
         public const string CurrentTimeTool = "get_current_time";
 
