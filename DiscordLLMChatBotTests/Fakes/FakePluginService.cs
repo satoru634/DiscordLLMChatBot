@@ -3,6 +3,7 @@ using DiscordLLMChatBot.Models;
 using DiscordLLMChatBot.Services;
 using DiscordLLMChatBot.Services.Commands;
 using DiscordLLMChatBot.Services.Tools;
+using McpHostLib.Models;
 
 namespace DiscordLLMChatBotTests.Fakes
 {
@@ -73,6 +74,94 @@ namespace DiscordLLMChatBotTests.Fakes
         }
 
         public void UpdateCulture(CultureInfo culture) => Cultures.Add(culture);
+
+        // ── 「プラグイン」画面 ─────────────────────────────────────────
+
+        public bool IsActive { get; set; }
+
+        /// <summary>LoadManifests が返す読み込みの結果。</summary>
+        public PluginDiscoveryResult Discovery { get; set; } = new PluginDiscoveryResult(Array.Empty<PluginManifest>(), Array.Empty<PluginLoadError>());
+
+        /// <summary>GetState が返す動作の状態（プラグインの id ごと）。</summary>
+        public Dictionary<string, PluginState> States { get; } = new();
+
+        /// <summary>プラグインの設定（プラグインの id ごと。secret は「enc:」を付けて保存する）。</summary>
+        public Dictionary<string, PluginConfig> Configs { get; } = new();
+
+        /// <summary>ApplyChangesAsync の処理（null の場合はすぐに終わる）。</summary>
+        public Func<Task>? OnApply { get; set; }
+
+        /// <summary>ApplyChangesAsync を呼んだ回数。</summary>
+        public int ApplyCount { get; private set; }
+
+        /// <summary>LoadManifests を呼んだ回数。</summary>
+        public int LoadCount { get; private set; }
+
+        public PluginDiscoveryResult LoadManifests()
+        {
+            LoadCount++;
+            return Discovery;
+        }
+
+        public PluginState? GetState(string pluginId) => States.TryGetValue(pluginId, out PluginState state) ? state : null;
+
+        public PluginConfig? GetConfig(string pluginId) => Configs.TryGetValue(pluginId, out PluginConfig? config) ? config.Clone() : null;
+
+        public void Enable(PluginManifest manifest)
+        {
+            PluginConfig config = Config(manifest.Id);
+            config.IsEnabled = true;
+            config.ApprovedVersion = manifest.Version;
+            config.ApprovedCommand = manifest.Command;
+            config.ApprovedArgs = manifest.Args.ToList();
+        }
+
+        public void Disable(string pluginId) => Config(pluginId).IsEnabled = false;
+
+        public void SetValue(string pluginId, string key, string? value)
+        {
+            if (value == null)
+            {
+                Config(pluginId).Values.Remove(key);
+            }
+            else
+            {
+                Config(pluginId).Values[key] = value;
+            }
+        }
+
+        public void SetSecret(string pluginId, string key, string? plainText)
+            => SetValue(pluginId, key, string.IsNullOrEmpty(plainText) ? null : "enc:" + plainText);
+
+        public PluginSecretState GetSecretState(string pluginId, string key)
+        {
+            string? saved = GetConfig(pluginId)?.Values.GetValueOrDefault(key);
+            return string.IsNullOrEmpty(saved) ? PluginSecretState.NotSet
+                : saved.StartsWith("enc:", StringComparison.Ordinal) ? PluginSecretState.Set
+                : PluginSecretState.Undecryptable;
+        }
+
+        public Task ApplyChangesAsync()
+        {
+            lock (_calls)
+            {
+                _calls.Add("PluginApply");
+            }
+
+            ApplyCount++;
+            return OnApply?.Invoke() ?? Task.CompletedTask;
+        }
+
+        private PluginConfig Config(string pluginId)
+        {
+            if (!Configs.TryGetValue(pluginId, out PluginConfig? config))
+            {
+                config = new PluginConfig();
+                Configs[pluginId] = config;
+            }
+
+            return config;
+        }
 
         /// <summary>PluginsChanged を発生させる。</summary>
         public void RaiseChanged() => PluginsChanged?.Invoke(this, EventArgs.Empty);

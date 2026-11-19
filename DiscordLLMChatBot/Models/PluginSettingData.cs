@@ -31,5 +31,30 @@ namespace DiscordLLMChatBot.Models
         /// <c>secret</c> は DPAPI で暗号化した値（Base64）。
         /// </summary>
         public Dictionary<string, string> Values { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>内容を複製する（一覧が null の場合は空にする）。</summary>
+        public PluginConfig Clone() => new PluginConfig
+        {
+            IsEnabled = IsEnabled,
+            ApprovedVersion = ApprovedVersion ?? string.Empty,
+            ApprovedCommand = ApprovedCommand ?? string.Empty,
+            ApprovedArgs = new List<string>(ApprovedArgs ?? new List<string>()),
+            Values = new Dictionary<string, string>(Values ?? new Dictionary<string, string>()),
+        };
+    }
+
+    /// <summary>
+    /// <c>secret</c> 型の設定値の状態（仕様 7.6.3）。
+    /// </summary>
+    public enum PluginSecretState
+    {
+        /// <summary>保存していない。</summary>
+        NotSet,
+
+        /// <summary>保存していて、復号できる。</summary>
+        Set,
+
+        /// <summary>保存しているが、復号できない（別の Windows ユーザー・PC で暗号化したものなど。設定し直しが必要）。</summary>
+        Undecryptable,
     }
 }
