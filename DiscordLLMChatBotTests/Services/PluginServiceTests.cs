@@ -570,5 +570,174 @@ namespace DiscordLLMChatBotTests.Services
             Assert.Equal(new[] { English }, _loaderCultures);
             Assert.StartsWith("The plugin \"天気\" (p) was not started", Assert.Single(_log.Entries).Message);
         }
+
+        // ── 「プラグイン」画面からの設定（仕様 7.6.3） ─────────────────────────
+
+        [Fact]
+        public void Enable_SavesApprovedContents_KeepingValues()
+        {
+            PluginManifest manifest = Manifest("p", version: "2.0.0", args: new[] { "server.js", "--x" });
+            PluginService service = CreateService();
+            service.SetValue("p", "CITY", "東京");
+
+            service.Enable(manifest);
+
+            PluginConfig config = service.GetConfig("p")!;
+            Assert.True(config.IsEnabled);
+            Assert.Equal("2.0.0", config.ApprovedVersion);
+            Assert.Equal("node", config.ApprovedCommand);
+            Assert.Equal(new[] { "server.js", "--x" }, config.ApprovedArgs);
+            Assert.Equal("東京", config.Values["CITY"]);
+            Assert.True(PluginService.IsApproved(manifest, config));
+            Assert.True(new Setting<AppConfig>(Path.Combine(_tempDir, "setting.json")).Data.PluginSetting.Plugins["p"].IsEnabled);
+        }
+
+        [Fact]
+        public void Disable_KeepsApprovedContentsAndValues()
+        {
+            PluginService service = CreateService();
+            service.Enable(Manifest("p"));
+            service.SetValue("p", "CITY", "東京");
+
+            service.Disable("p");
+
+            PluginConfig config = service.GetConfig("p")!;
+            Assert.False(config.IsEnabled);
+            Assert.Equal("1.0.0", config.ApprovedVersion);
+            Assert.Equal("東京", config.Values["CITY"]);
+        }
+
+        [Fact]
+        public void SetValue_NullRemovesValue_AndGetConfigReturnsCopy()
+        {
+            PluginService service = CreateService();
+            Assert.Null(service.GetConfig("p"));
+
+            service.SetValue("p", "CITY", "東京");
+            service.GetConfig("p")!.Values["CITY"] = "変更";
+            Assert.Equal("東京", service.GetConfig("p")!.Values["CITY"]);
+            Assert.False(service.GetConfig("p")!.IsEnabled);
+
+            service.SetValue("p", "CITY", null);
+            Assert.Empty(service.GetConfig("p")!.Values);
+        }
+
+        [Fact]
+        public void SetSecret_SavesEncrypted_AndReportsState()
+        {
+            PluginService service = CreateService();
+            Assert.Equal(PluginSecretState.NotSet, service.GetSecretState("p", "API_KEY"));
+
+            service.SetSecret("p", "API_KEY", "秘密の値");
+
+            Assert.Equal("enc:秘密の値", service.GetConfig("p")!.Values["API_KEY"]);
+            Assert.Equal(PluginSecretState.Set, service.GetSecretState("p", "API_KEY"));
+            Assert.DoesNotContain("\"秘密の値\"", File.ReadAllText(Path.Combine(_tempDir, "setting.json")));
+
+            service.SetValue("p", "API_KEY", "壊れた値");
+            Assert.Equal(PluginSecretState.Undecryptable, service.GetSecretState("p", "API_KEY"));
+
+            service.SetSecret("p", "API_KEY", "");
+            Assert.Equal(PluginSecretState.NotSet, service.GetSecretState("p", "API_KEY"));
+            Assert.False(service.GetConfig("p")!.Values.ContainsKey("API_KEY"));
+        }
+
+        [Fact]
+        public void Config_NullCollectionsInSettingFile_AreHandled()
+        {
+            _config.Data.PluginSetting = null!;
+            PluginService service = CreateService();
+            Assert.Null(service.GetConfig("p"));
+            Assert.Equal(PluginSecretState.NotSet, service.GetSecretState("p", "K"));
+
+            _config.Data.PluginSetting = new PluginSettingData { Plugins = new Dictionary<string, PluginConfig> { ["p"] = new PluginConfig { Values = null!, ApprovedArgs = null! } } };
+            service.SetValue("p", "K", "v");
+
+            Assert.Equal("v", service.GetConfig("p")!.Values["K"]);
+            Assert.Empty(service.GetConfig("p")!.ApprovedArgs);
+        }
+
+        [Fact]
+        public async Task IsActive_TrueBetweenStartAndStop()
+        {
+            PluginService service = CreateService();
+            Assert.False(service.IsActive);
+
+            await service.StartAsync();
+            Assert.True(service.IsActive);
+
+            await service.StopAsync();
+            Assert.False(service.IsActive);
+        }
+
+        [Fact]
+        public async Task ApplyChangesAsync_WhileActive_RestartsWithNewSettings()
+        {
+            AddEnabled(Manifest("a"));
+            _manifests.Add(Manifest("b"));
+            PluginService service = CreateService();
+            await service.StartAsync();
+
+            service.Enable(Manifest("b"));
+            await service.ApplyChangesAsync();
+
+            Assert.Equal(2, _host.Starts.Count);
+            Assert.Equal(new[] { "a", "b" }, _host.Starts[1].Select(s => s.Manifest.Id));
+        }
+
+        [Fact]
+        public async Task ApplyChangesAsync_WhileStopped_RemovesDisabledPluginsWithoutStarting()
+        {
+            AddEnabled(Manifest("kept"));
+            AddEnabled(Manifest("removed"));
+            PluginService service = CreateService();
+            await service.StartAsync();
+            _host.RaiseStarted("kept", "kept", new[] { new PluginTool("t", "", default) });
+            _host.RaiseStarted("removed", "removed", new[] { new PluginTool("t", "", default) }, new[] { new PluginPrompt("p", "", false) });
+            await WaitUntilAsync(() => service.GetPresets().Count == 1);
+            await service.StopAsync();
+            int changes = 0;
+            service.PluginsChanged += (_, _) => Interlocked.Increment(ref changes);
+
+            service.Disable("removed");
+            await service.ApplyChangesAsync();
+
+            Assert.Single(_host.Starts);
+            Assert.Equal(new[] { "kept__t" }, service.GetKnownTools().Select(t => t.Name));
+            Assert.Empty(service.GetPresets());
+            Assert.Null(service.GetState("removed"));
+            Assert.Equal(1, changes);
+
+            // 変わらなければ通知しない
+            await service.ApplyChangesAsync();
+            Assert.Equal(1, changes);
+        }
+
+        [Fact]
+        public async Task GetState_ReturnsStateOfStartedPlugins()
+        {
+            AddEnabled(Manifest("p"));
+            PluginService service = CreateService();
+            Assert.Null(service.GetState("p"));
+
+            await service.StartAsync();
+            Assert.Equal(PluginState.Starting, service.GetState("p"));
+
+            _host.RaiseStarted("p", "p");
+            Assert.Equal(PluginState.Running, service.GetState("p"));
+            Assert.Null(service.GetState("other"));
+        }
+
+        [Fact]
+        public void LoadManifests_UsesCurrentCulture()
+        {
+            _manifests.Add(Manifest("p"));
+            _culture = English;
+
+            PluginDiscoveryResult result = CreateService().LoadManifests();
+
+            Assert.Equal("p", Assert.Single(result.Manifests).Id);
+            Assert.Equal(new[] { English }, _loaderCultures);
+        }
     }
 }

@@ -48,6 +48,12 @@ namespace DiscordLLMChatBot.Services
         /// <summary>起動を指示したプラグイン（読み込んだ順）。</summary>
         private List<Entry> _entries = new List<Entry>();
 
+        /// <summary>設定（<see cref="AppConfig.PluginSetting"/>）の読み書きと保存を保護するロック。</summary>
+        private readonly object _configLock = new object();
+
+        /// <summary>プラグインを起動している間かどうか。</summary>
+        private volatile bool _isActive;
+
         /// <inheritdoc />
         public event EventHandler? PluginsChanged;
 
@@ -142,9 +148,10 @@ namespace DiscordLLMChatBot.Services
             await _lifecycle.WaitAsync();
             try
             {
+                _isActive = true;
                 List<PluginStartInfo> starts = new List<PluginStartInfo>();
                 List<Entry> entries = new List<Entry>();
-                Dictionary<string, PluginConfig> configs = _config.Data.PluginSetting?.Plugins ?? new Dictionary<string, PluginConfig>();
+                Dictionary<string, PluginConfig> configs = SnapshotConfigs();
                 PluginDiscoveryResult discovery = _loader(culture);
                 HashSet<string> usedCommandNames = new HashSet<string>(_reservedCommandNames, StringComparer.Ordinal);
                 foreach (PluginManifest manifest in discovery.Manifests)
@@ -233,6 +240,7 @@ namespace DiscordLLMChatBot.Services
             await _lifecycle.WaitAsync();
             try
             {
+                _isActive = false;
                 await _host.StopAsync();
             }
             catch (Exception ex)
@@ -242,6 +250,169 @@ namespace DiscordLLMChatBot.Services
             finally
             {
                 _lifecycle.Release();
+            }
+        }
+
+        // ── 「プラグイン」画面（仕様 7.6.3） ─────────────────────────────
+
+        /// <inheritdoc />
+        public bool IsActive => _isActive;
+
+        /// <inheritdoc />
+        public PluginDiscoveryResult LoadManifests() => _loader(_cultureProvider());
+
+        /// <inheritdoc />
+        public PluginState? GetState(string pluginId)
+        {
+            ArgumentNullException.ThrowIfNull(pluginId);
+            lock (_lock)
+            {
+                return _entries.FirstOrDefault(e => e.Id == pluginId)?.State;
+            }
+        }
+
+        /// <inheritdoc />
+        public PluginConfig? GetConfig(string pluginId)
+        {
+            ArgumentNullException.ThrowIfNull(pluginId);
+            lock (_configLock)
+            {
+                return Configs(create: false)?.GetValueOrDefault(pluginId)?.Clone();
+            }
+        }
+
+        /// <inheritdoc />
+        public void Enable(PluginManifest manifest)
+        {
+            ArgumentNullException.ThrowIfNull(manifest);
+            UpdateConfig(manifest.Id, config =>
+            {
+                config.IsEnabled = true;
+                config.ApprovedVersion = manifest.Version;
+                config.ApprovedCommand = manifest.Command;
+                config.ApprovedArgs = manifest.Args.ToList();
+            });
+        }
+
+        /// <inheritdoc />
+        public void Disable(string pluginId)
+        {
+            ArgumentNullException.ThrowIfNull(pluginId);
+            UpdateConfig(pluginId, config => config.IsEnabled = false);
+        }
+
+        /// <inheritdoc />
+        public void SetValue(string pluginId, string key, string? value)
+        {
+            ArgumentNullException.ThrowIfNull(pluginId);
+            ArgumentNullException.ThrowIfNull(key);
+            UpdateConfig(pluginId, config =>
+            {
+                if (value == null)
+                {
+                    config.Values.Remove(key);
+                }
+                else
+                {
+                    config.Values[key] = value;
+                }
+            });
+        }
+
+        /// <inheritdoc />
+        public void SetSecret(string pluginId, string key, string? plainText)
+        {
+            ArgumentNullException.ThrowIfNull(pluginId);
+            ArgumentNullException.ThrowIfNull(key);
+            string? encrypted = string.IsNullOrEmpty(plainText) ? null : _tokenProtector.Protect(plainText);
+            SetValue(pluginId, key, encrypted);
+        }
+
+        /// <inheritdoc />
+        public PluginSecretState GetSecretState(string pluginId, string key)
+        {
+            ArgumentNullException.ThrowIfNull(pluginId);
+            ArgumentNullException.ThrowIfNull(key);
+            string? saved;
+            lock (_configLock)
+            {
+                saved = Configs(create: false)?.GetValueOrDefault(pluginId)?.Values?.GetValueOrDefault(key);
+            }
+
+            if (string.IsNullOrEmpty(saved))
+            {
+                return PluginSecretState.NotSet;
+            }
+
+            return _tokenProtector.TryUnprotect(saved, out _) ? PluginSecretState.Set : PluginSecretState.Undecryptable;
+        }
+
+        /// <inheritdoc />
+        public async Task ApplyChangesAsync()
+        {
+            if (_isActive)
+            {
+                // 起動している間は、すべてのプラグインを起動し直して反映する（PluginHost が先に停止する）
+                await StartAsync();
+                return;
+            }
+
+            // 停止している間は、有効でなくなったプラグインのツール・コマンド・プリセットを除く
+            Dictionary<string, PluginConfig> configs = SnapshotConfigs();
+            bool changed;
+            lock (_lock)
+            {
+                List<Entry> kept = _entries.Where(e => configs.GetValueOrDefault(e.Id)?.IsEnabled == true).ToList();
+                changed = kept.Count != _entries.Count;
+                _entries = kept;
+            }
+
+            if (changed)
+            {
+                OnChanged();
+            }
+        }
+
+        /// <summary>設定の一覧を返す（<paramref name="create"/> が true なら、ない項目を作る）。<see cref="_configLock"/> の中で呼ぶ。</summary>
+        private Dictionary<string, PluginConfig>? Configs(bool create)
+        {
+            AppConfig data = _config.Data;
+            if (create)
+            {
+                data.PluginSetting ??= new PluginSettingData();
+                data.PluginSetting.Plugins ??= new Dictionary<string, PluginConfig>();
+            }
+
+            return data.PluginSetting?.Plugins;
+        }
+
+        /// <summary>設定の一覧の複製を返す（起動の処理が、画面からの変更と同時に読まないようにするため）。</summary>
+        private Dictionary<string, PluginConfig> SnapshotConfigs()
+        {
+            lock (_configLock)
+            {
+                return (Configs(create: false) ?? new Dictionary<string, PluginConfig>())
+                    .Where(c => c.Value != null)
+                    .ToDictionary(c => c.Key, c => c.Value.Clone());
+            }
+        }
+
+        /// <summary>プラグインの設定を変更して保存する（なければ作る）。</summary>
+        private void UpdateConfig(string pluginId, Action<PluginConfig> update)
+        {
+            lock (_configLock)
+            {
+                Dictionary<string, PluginConfig> configs = Configs(create: true)!;
+                if (!configs.TryGetValue(pluginId, out PluginConfig? config) || config == null)
+                {
+                    config = new PluginConfig();
+                    configs[pluginId] = config;
+                }
+
+                config.ApprovedArgs ??= new List<string>();
+                config.Values ??= new Dictionary<string, string>();
+                update(config);
+                _config.Save();
             }
         }
 
