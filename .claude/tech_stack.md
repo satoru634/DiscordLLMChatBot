@@ -170,6 +170,8 @@
 - `PluginCommandOptions.TryConvert`: ツールの `inputSchema` から、コマンドの引数（文字列・整数・数値・真偽値、列挙は選択肢。必須を先に）を作る。変換できない型・名前・数のものは false を返す（コマンドにしない）。
 - `PresetService` は、利用者のプリセットの後ろにプラグインのプリセットを加える（名前が 100 文字を超えるもの・名前や ID が重なるものは除く）。プラグインのプリセットは `PromptPreset.PluginId` が設定された読み取り専用のもので（設定ファイルには保存しない）、変更・削除・既定にすることは `InvalidOperationException` になる。割り当ては ID（`plugin:<id>:<プロンプト名>`）で保存し、選べない間は無視する。
 - `CommandRegistrationService` は、`ISlashCommandService.CommandsChanged` を受けて、登録するコマンドの定義（JSON にしたもの。`GetFingerprint`）が最後に登録したときから変わっていれば登録し直す。
+- 「プラグイン」画面からの設定の読み書き（`Enable` / `Disable` / `SetValue` / `SetSecret` / `GetSecretState` / `GetConfig`）も `PluginService` が行う。設定（`AppConfig.PluginSetting`）の読み書きと保存は 1 つのロック（`_configLock`）で保護し、`StartAsync` はその中で作った設定の複製を使う（画面からの変更と同時に読まないため）。`secret` は `ITokenProtector.Protect` で暗号化して保存し、画面には状態（`PluginSecretState`）だけを返す。
+- `ApplyChangesAsync` は、プラグインを起動している間（`IsActive`。`StartAsync` の後、`StopAsync` の前）は `StartAsync` を呼んですべてのプラグインを起動し直し、停止している間は、有効でなくなったプラグインの項目を除いて `PluginsChanged` を発生させる。
 
 ### ボットの起動・停止と状態管理（`Services/BotControlService`、仕様 3.2・3.3）
 
@@ -225,9 +227,17 @@
 - 削除は、コンストラクターで受け取る確認の関数（タイトル・本文 → 「削除」なら true）で確かめてから行う。DI では `IContentDialogService.ShowSimpleDialogAsync` を使う関数を渡し、テストでは記録して結果を返す関数を渡す。
 - `IPresetService.PresetsChanged` は、この画面からの変更中（`_isApplying`）は無視し、それ以外（`/preset` での割り当てなど、ほかのスレッドから）は UI スレッドに戻して反映する。プリセットの増減があれば一覧を作り直し、なければ表示（名前・既定・割り当ての数・割り当ての一覧）だけを更新して、編集中の入力欄は変えない。
 
+### 「プラグイン」画面（`ViewModels/Pages/PluginsViewModel`、仕様 7.6.3）
+
+- 一覧（`PluginListItem`）・読み込めなかったフォルダー（`PluginLoadErrorItem`）・選んだプラグインの設定項目（`PluginSettingItem`）を持つ。画面を表示するたび・「再読み込み」のたびに `IPluginService.LoadManifests` で読み直し、選んでいたプラグインを選んだままにする。
+- 状態（無効・有効・確認が必要）は `PluginListItem.GetStatus`（`IPluginService.GetConfig` と `PluginService.IsApproved`）、動作の状態は `IPluginService.GetState` から作る。`IPluginService.PluginsChanged`（プラグインを動かしているスレッドから届く）を UI スレッドに戻して更新する。
+- 「有効にする」は、コンストラクターで受け取る確認の関数（DI では `IContentDialogService.ShowSimpleDialogAsync`）で確かめてから `Enable` し、`ApplyChangesAsync` で反映する。反映の間（`IsBusy`）は、有効・無効・起動し直しを押せない。「プラグインを起動し直す」は `IPluginService.IsActive` のときだけ押せる。
+- 設定項目（`PluginSettingItem`）は、型ごとの入力欄（`IsText` / `IsBoolean` / `IsChoice` / `IsSecret` で表示を切り替える）を持ち、変更した時点で `IPluginService.SetValue` / `SetSecret` で保存する。読み込み中（`_isLoading`）は保存しない。`number` は `double.TryParse`（`InvariantCulture`）で確かめ、正しくない間はエラーを表示して保存しない。`secret` は保存済みの値を読み込まない（状態だけを表示する）。
+- 「フォルダーを開く」は、コンストラクターで受け取る関数（既定は、フォルダーを作ってから `explorer.exe` で開く）で行う。
+
 ### スレッドに関する注意
 
-- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel` / `PresetsViewModel` / `ToolsAndCommandsViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
+- Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel` / `PresetsViewModel` / `ToolsAndCommandsViewModel` / `PluginsViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
 - Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す。`ChatBotService.Enqueue` は内部で `Task.Run` に切り離すので、受信ハンドラーからそのまま呼んでよい。
 
 ### ViewModel の実装パターン
