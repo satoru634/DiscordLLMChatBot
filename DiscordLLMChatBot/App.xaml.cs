@@ -200,6 +200,22 @@ namespace DiscordLLMChatBot
                     sp.GetRequiredService<IToolService>(),
                     sp.GetRequiredService<IPermissionService>(),
                     setting));
+                services.AddSingleton<PluginsPage>();
+                services.AddSingleton<PluginsViewModel>(sp => new PluginsViewModel(
+                    sp.GetRequiredService<IPluginService>(),
+                    async (title, message) =>
+                    {
+                        Wpf.Ui.Controls.ContentDialogResult result = await sp.GetRequiredService<IContentDialogService>().ShowSimpleDialogAsync(
+                            new SimpleContentDialogCreateOptions
+                            {
+                                Title = title,
+                                Content = message,
+                                PrimaryButtonText = LocalizationManager.Instance["Plugins_ConfirmButton"],
+                                CloseButtonText = LocalizationManager.Instance["Plugins_Cancel"],
+                            });
+                        return result == Wpf.Ui.Controls.ContentDialogResult.Primary;
+                    },
+                    AppPaths.PluginDirectory));
                 services.AddSingleton<SettingsPage>();
                 services.AddSingleton<SettingsViewModel>(sp => new SettingsViewModel(
                     setting,

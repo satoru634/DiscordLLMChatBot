@@ -263,4 +263,55 @@
   <data name="Preset_ErrorReadOnly" xml:space="preserve"><value>プラグインのプリセットは変更・削除できず、既定のプリセットにもできません。</value></data>
   <data name="Presets_PluginBadge" xml:space="preserve"><value>プラグイン</value></data>
   <data name="Presets_PluginReadOnlyNote" xml:space="preserve"><value>プラグインのプリセットは読み取り専用です。編集するには「複製」してください。</value></data>
+  <data name="MainWindow_MenuPlugins" xml:space="preserve"><value>プラグイン</value></data>
+  <data name="Plugins_Title" xml:space="preserve"><value>プラグイン</value></data>
+  <data name="Plugins_Description" xml:space="preserve"><value>MCP 方式のプラグインを有効にして、ボットが使えるツール・コマンド・プリセットを増やします。プラグインは plugins フォルダーに、1 つずつフォルダーに分けて置きます。</value></data>
+  <data name="Plugins_WarningTitle" xml:space="preserve"><value>信頼できるプラグインだけを有効にしてください</value></data>
+  <data name="Plugins_Warning" xml:space="preserve"><value>プラグインは、このアプリと同じ Windows ユーザーの権限で動きます。ファイルの読み書きができ、設定ファイルや保存済みのトークンにもアクセスできます。</value></data>
+  <data name="Plugins_Reload" xml:space="preserve"><value>再読み込み</value></data>
+  <data name="Plugins_OpenFolder" xml:space="preserve"><value>フォルダーを開く</value></data>
+  <data name="Plugins_NoPlugins" xml:space="preserve"><value>プラグインがありません。plugins フォルダー（{0}）に、プラグインのフォルダー（plugin.json と本体）を置いて、「再読み込み」を押してください。</value></data>
+  <data name="Plugins_LoadErrorsLabel" xml:space="preserve"><value>読み込めないプラグイン</value></data>
+  <data name="Plugins_Status_Disabled" xml:space="preserve"><value>無効</value></data>
+  <data name="Plugins_Status_Enabled" xml:space="preserve"><value>有効</value></data>
+  <data name="Plugins_Status_NeedsApproval" xml:space="preserve"><value>確認が必要</value></data>
+  <data name="Plugins_State_Starting" xml:space="preserve"><value>起動中</value></data>
+  <data name="Plugins_State_Running" xml:space="preserve"><value>動作中</value></data>
+  <data name="Plugins_State_WaitingToRestart" xml:space="preserve"><value>起動し直す前に待っています</value></data>
+  <data name="Plugins_State_Failed" xml:space="preserve"><value>使えません（起動し直すのをやめました）</value></data>
+  <data name="Plugins_State_Stopped" xml:space="preserve"><value>停止</value></data>
+  <data name="Plugins_StatusLabel" xml:space="preserve"><value>状態</value></data>
+  <data name="Plugins_IdLabel" xml:space="preserve"><value>ID</value></data>
+  <data name="Plugins_VersionLabel" xml:space="preserve"><value>バージョン</value></data>
+  <data name="Plugins_AuthorLabel" xml:space="preserve"><value>作成者</value></data>
+  <data name="Plugins_CommandLabel" xml:space="preserve"><value>起動するコマンド</value></data>
+  <data name="Plugins_FolderLabel" xml:space="preserve"><value>フォルダー</value></data>
+  <data name="Plugins_Enable" xml:space="preserve"><value>有効にする</value></data>
+  <data name="Plugins_Reapprove" xml:space="preserve"><value>確認して有効にする</value></data>
+  <data name="Plugins_Disable" xml:space="preserve"><value>無効にする</value></data>
+  <data name="Plugins_NeedsApprovalNote" xml:space="preserve"><value>有効にしたときから内容（バージョン・コマンド・引数）が変わったため、起動しません。内容を確認して、もう一度有効にしてください。</value></data>
+  <data name="Plugins_EnabledNote" xml:space="preserve"><value>有効にしても、プラグインのツール・コマンドは無効のままです。使うものを「ツールとコマンド」画面で個別に有効にしてください。ボットの起動中に有効・無効を変えると、プラグインを起動し直します。</value></data>
+  <data name="Plugins_ConfirmTitle" xml:space="preserve"><value>プラグイン「{0}」を有効にしますか？</value></data>
+  <data name="Plugins_ConfirmMessage" xml:space="preserve"><value>名前: {0}
+作成者: {1}
+バージョン: {2}
+起動するコマンド: {3}
+
+プラグインは、このアプリと同じ Windows ユーザーの権限で動きます。ファイルの読み書きができ、設定ファイルや保存済みのトークンにもアクセスできます。信頼できるプラグインだけを有効にしてください。</value></data>
+  <data name="Plugins_ConfirmButton" xml:space="preserve"><value>有効にする</value></data>
+  <data name="Plugins_Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="Plugins_SettingsLabel" xml:space="preserve"><value>設定</value></data>
+  <data name="Plugins_NoSettings" xml:space="preserve"><value>このプラグインには設定がありません。</value></data>
+  <data name="Plugins_SettingsNote" xml:space="preserve"><value>設定の変更は、次にプラグインを起動したときに反映されます。ボットの起動中は「プラグインを起動し直す」で、すぐに反映できます。</value></data>
+  <data name="Plugins_Restart" xml:space="preserve"><value>プラグインを起動し直す</value></data>
+  <data name="Plugins_Default" xml:space="preserve"><value>既定値: {0}</value></data>
+  <data name="Plugins_NoDefault" xml:space="preserve"><value>既定値: なし</value></data>
+  <data name="Plugins_ResetToDefault" xml:space="preserve"><value>既定に戻す</value></data>
+  <data name="Plugins_NumberError" xml:space="preserve"><value>数値を入力してください（小数点は「.」）。</value></data>
+  <data name="Plugins_SecretSet" xml:space="preserve"><value>設定済み（保存した値は表示しません）</value></data>
+  <data name="Plugins_SecretNotSet" xml:space="preserve"><value>未設定</value></data>
+  <data name="Plugins_SecretUndecryptable" xml:space="preserve"><value>復号できません。設定し直してください。</value></data>
+  <data name="Plugins_SecretPlaceholder" xml:space="preserve"><value>新しい値を入力</value></data>
+  <data name="Plugins_SecretSave" xml:space="preserve"><value>保存</value></data>
+  <data name="Plugins_SecretDelete" xml:space="preserve"><value>削除</value></data>
 </root>

@@ -131,14 +131,16 @@ namespace DiscordLLMChatBotTests.ViewModels.Windows
         }
 
         [Fact]
-        public void MenuItems_PresetsAndToolsAndCommandsItems_AfterLog()
+        public void MenuItems_PresetsToolsAndCommandsAndPluginsItems_AfterLog()
         {
             RunOnSta(() =>
             {
                 var vm = new MainWindowViewModel(CreateSetting());
 
                 var items = vm.MenuItems.OfType<NavigationViewItem>().ToList();
-                Assert.Equal(4, items.Count);
+                Assert.Equal(5, items.Count);
+                Assert.Equal(LocalizationManager.Instance["MainWindow_MenuPlugins"], items[4].Content?.ToString());
+                Assert.Equal(typeof(PluginsPage), items[4].TargetPageType);
                 Assert.Equal(LocalizationManager.Instance["MainWindow_MenuPresets"], items[2].Content?.ToString());
                 Assert.Equal(typeof(PresetsPage), items[2].TargetPageType);
                 Assert.Equal(LocalizationManager.Instance["MainWindow_MenuToolsCommands"], items[3].Content?.ToString());
