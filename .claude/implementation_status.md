@@ -18,9 +18,9 @@
 
 ### テンプレートから引き継いだ実装済み機能
 
-- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `Presets_*` / `ToolsCommands_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
+- **多言語化**: `Helpers/LocalizationManager.cs` + `Resources/Strings.resx`（日本語、既定）/ `Strings.en.resx`（英語）。起動時は `ApplicationHostService` が `Config.Data.Language` を適用し、設定画面で切り替えると再起動なしで即時反映される。翻訳キーは、画面ごとの接頭辞（`MainWindow_*` / `Settings_*` / `BotControl_*` / `LogPage_*` / `Presets_*` / `ToolsCommands_*` / `Plugins_*`）と、ボットが使う文言の接頭辞（`ChatBot_*` / `BotLog_*` / `BotRequirement_*` / `BotSetting_*` / `Command_*` / `Preset_*` / `Plugin_*`）で分けている。新しい画面・ViewModel を追加するたびに、日本語・英語の両方にキーを追加すること。
 - **設定の永続化**: `Setting<AppConfig>` を DI にシングルトン登録し、実行ディレクトリ直下の JSON に保存する（ウィンドウ位置・サイズ・状態・テーマ・ペイン開閉・言語、ボット関連の設定）。
-- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` / `ToolService` / `ModelCapabilityCache` / `CurrentTimeTool` / `ToolsCommandHandler` / `ModelListItem` / `PluginService` / `PluginChatTool` / `PluginCommandOptions` / `PluginCommandHandler` のテスト（ツールのログは `ChatBotServiceToolTests`・`BotLogServiceTests`）と、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage`）の XAML を実際に読み込むテストがある。
+- **テスト**: `DiscordLLMChatBotTests`（xUnit v3）に `LocalizationManager` / `AppConfig` / 各 ViewModel / `Setting` / `JsonLoader` / `ObservablePoint` / `ObservableSize` / `BotLogEntry` / `BotLogService` / `ConversationHistoryStore` / `TokenProtector` / `ChatBotService` / `BotSettingData` / `ChatBotSettings` / `BotControlService` / `BotControlViewModel` / `LogViewModel` / `UiThread` / `FeaturePermission` / `PermissionContext` / `BuiltInPermissions` / `PermissionEvaluator` / `PermissionService` / `SlashCommandService` / `CommandRegistrationService` / `ResetCommandHandler` / `ModelCommandHandler` / `ToolsAndCommandsViewModel` / `SelectableItem` / `PromptPreset` / `PresetService` / `PresetCommandHandler` / `PresetsViewModel` / `ToolService` / `ModelCapabilityCache` / `CurrentTimeTool` / `ToolsCommandHandler` / `ModelListItem` / `PluginService` / `PluginChatTool` / `PluginCommandOptions` / `PluginCommandHandler` / `PluginListItem` / `PluginSettingItem` / `PluginsViewModel` のテスト（ツールのログは `ChatBotServiceToolTests`・`BotLogServiceTests`）と、各画面（`SettingsPage` / `BotControlPage` / `LogPage` / `PresetsPage` / `ToolsAndCommandsPage` / `PluginsPage`）の XAML を実際に読み込むテストがある。
 
 ## 実装ロードマップ
 
@@ -177,7 +177,14 @@
   - 文言（`Plugin_*`・`Command_Plugin_*`・`Preset_ErrorReadOnly`・`Presets_Plugin*`）を `Strings.resx` / `Strings.en.resx` に追加した。
   - 実際の `PluginHost` と、SDK を使わずに Node.js で書いたプラグイン（ツール 3 つ・プロンプト 2 つ・`number` と `secret` の設定・コマンド 5 つ）で確認した。設定値（既定値と、暗号化した `secret` の復号）の受け渡し、コマンドの名前の重なり・ツールがない・引数を変換できない場合のログ、選択肢付きの引数のコマンドの実行と `isError` の結果、ツールのログ（呼び出し元「コマンド」）、プリセットの取得とチャンネルへの割り当て（手元の Ollama 0.40.16・`gemma3:12b` で、プリセットの口調で応答した）、停止後も一覧に残ることを確かめた。
   - LLM がプラグインのツールを呼ぶ流れは、Ollama 0.40.16・`gemma4:12b` で確認した（LLM がツール `example_fortune__lucky_number` を引数付きで呼び、結果（設定値の数字と、復号した `secret` の合言葉）を使って応答し、使用したツールが表示された。ツールのログの呼び出し元は「LLM」）。ツールに対応していないモデル（`gemma3:12b`）では、ツールを渡さずに応答することも確認した。
-- [ ] 設定画面に「プラグイン」画面（有効化の確認、`settings` からの設定画面の自動生成、`secret` 型の暗号化保存）を新設する（仕様 7.6.2・7.6.3）。
+- [x] 設定画面に「プラグイン」画面（有効化の確認、`settings` からの設定画面の自動生成、`secret` 型の暗号化保存）を新設する（仕様 7.6.2・7.6.3）。画面の詳細（注意の表示・一覧と状態・詳細・有効にするときの確認・無効にする・反映のしかた・型ごとの設定の入力欄）を仕様 7.6.3 に、画面の一覧を仕様 3.1 に追記したうえで実装した。
+  - `PluginsPage` / `PluginsViewModel` として新設し、ナビゲーションメニューの「ツールとコマンド」の下に置いた。一覧の項目は `Models/PluginListItem.cs`（`PluginListItem`・`PluginLoadErrorItem`・`PluginEnableStatus`）、設定項目の入力欄は `PluginSettingItem`（型ごとの入力・数値の検証・`secret` の保存と削除・既定に戻す）。
+  - 設定の読み書きは `IPluginService` に加えた（`Enable` / `Disable` / `SetValue` / `SetSecret` / `GetSecretState` / `GetConfig`、`LoadManifests`・`GetState`・`IsActive`）。`secret` は `ITokenProtector` で暗号化して保存し、画面には状態だけを返す。設定の読み書きと、起動の処理が読む設定の複製は、同じロックで保護する。
+  - 変更の反映は `IPluginService.ApplyChangesAsync`。プラグインを起動している間はすべてのプラグインを起動し直し、停止している間は、有効でなくなったプラグインのツール・コマンド・プリセットを一覧から除く。
+  - 有効にするときの確認は、プリセットの削除と同じく `IContentDialogService` のダイアログで行う（ViewModel は確認の関数を受け取る）。
+  - 画面の文言（`Plugins_*`・`MainWindow_MenuPlugins`）を `Strings.resx` / `Strings.en.resx` に追加した。
+  - 利用ガイドに、プラグインの使い方（5.9）と、トラブルシューティング・ファイルの保存場所・制限事項を追記した。動作確認チェックリストに「13. プラグイン」を追加し、実環境で全項目を確認した。
+  - 画面の見た目（レイアウト）は、XAML の読み込みテストでは確認できないため、実環境での動作確認（チェックリストの 13 章）で確認した。
 
 ### フェーズ 10: 拡張機能の仕上げ
 
