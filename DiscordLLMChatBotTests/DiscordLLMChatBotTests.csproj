@@ -29,6 +29,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DiscordLLMChatBot\DiscordLLMChatBot.csproj" />
+    <!-- サンプルのプラグイン（C# 版）。テストで実際に起動する（出力フォルダーに exe をコピーする） -->
+    <ProjectReference Include="..\samples\plugins\example.notes\ExampleNotes.csproj" />
   </ItemGroup>
 
 </Project>

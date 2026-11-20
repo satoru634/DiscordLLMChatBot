@@ -1,0 +1,41 @@
+{
+  // プラグインの識別子（英小文字・数字・「.」・「-」）。LLM に渡すツール名は example_notes__add_note などになる
+  "id": "example.notes",
+  "name": "メモ帳",
+  "version": "1.0.0",
+  "author": "DiscordLLMChatBot",
+  "description": "メモの追加・一覧・削除のツールと、秘書のプリセットを追加するサンプル（C# 版）。",
+
+  // dotnet publish で作った実行ファイル（プラグインのフォルダーにあるもの）を起動する
+  "command": "ExampleNotes.exe",
+
+  // 利用者が「プラグイン」画面で入力する設定。キーの名前の環境変数として渡される
+  "settings": [
+    {
+      "key": "NOTES_FILE",
+      "label": "メモを保存するファイル",
+      "type": "string",
+      "default": "notes.json",
+      "description": "相対パスは、プラグインのフォルダーからの場所です。"
+    },
+    {
+      "key": "MAX_NOTES",
+      "label": "保存できるメモの数",
+      "type": "number",
+      "default": 50
+    },
+    {
+      "key": "SHOW_CREATED_AT",
+      "label": "一覧に追加した日時を表示する",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+
+  // スラッシュコマンドとしても登録するツール
+  "slashCommands": [
+    { "tool": "add_note", "name": "note-add", "description": "メモを追加します" },
+    { "tool": "list_notes", "name": "note-list", "description": "メモの一覧を表示します" },
+    { "tool": "delete_note", "name": "note-delete", "description": "メモを削除します" }
+  ]
+}
