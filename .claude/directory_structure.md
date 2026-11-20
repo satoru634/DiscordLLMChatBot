@@ -106,6 +106,10 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
   doc/                                      <- 利用者向けドキュメント
     user_guide.md                           <- 利用ガイド（事前準備・初期設定・使い方・設定・ログ・トラブルシューティング）
     manual_test_checklist.md                <- 実際の Discord・Ollama での動作確認チェックリスト
+    plugin_development.md                   <- プラグイン開発ガイド（マニフェスト・設定値・ツール・コマンド・プロンプト・起動と停止）
+  samples/plugins/                          <- サンプルのプラグイン（README.md に入れ方）
+    example.dice/                           <- サイコロ（Python。plugin.json・server.py・requirements.txt。そのまま plugins にコピーし、仮想環境 .venv を作る）
+    example.notes/                          <- メモ帳（C#。ExampleNotes.csproj・Program.cs・NoteTools.cs・NoteStore.cs・plugin.json。dotnet publish の出力をプラグインにする。ソリューションに含む）
   DiscordLLMChatBotTests/                   <- xUnit テストプロジェクト
     LocalizationCollection.cs               <- 表示言語を変更するテストを並行実行しないためのコレクション定義
     ProcessStateCollection.cs               <- 作業フォルダーなどプロセス全体の状態を変更するテストを並行実行しないためのコレクション定義
@@ -160,6 +164,10 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
       BotControlPageTests.cs / LogPageTests.cs / SettingsPageTests.cs / ToolsAndCommandsPageTests.cs / PresetsPageTests.cs / PluginsPageTests.cs  <- 各画面の XAML を STA スレッドで読み込むテスト
     ViewModels/Windows/
       MainWindowViewModelTests.cs
+    Samples/
+      SamplePluginTests.cs                  <- サンプルのプラグインのマニフェストの読み込みと、example.notes を実際に起動するテスト
+      ExampleNotes/
+        NoteStoreTests.cs                   <- example.notes のメモの保存のテスト
 ```
 
 ## 目標とする構成（フェーズ 0〜4 完了後の想定）

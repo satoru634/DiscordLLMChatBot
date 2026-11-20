@@ -44,6 +44,7 @@
 - `LocalizationManager`（プロセス全体で共有するシングルトン）の表示言語を変更するテストクラスには `[Collection(LocalizationCollection.Name)]` を付ける。このコレクションは他のテストと並行して実行しないため、表示言語の変更が他のテストに影響しない。
 - 画面（Page）の XAML は、STA スレッドで Page を生成して読み込むテストで、XAML の誤りと主なバインドを確認する（`Views/Pages/SettingsPageTests.cs`）。STA スレッドの処理の最後に `Dispatcher.InvokeShutdown()` を呼ぶこと（呼ばないとテストランナーの終了が 10 秒待たされる）。
   - テスト中は `Application.ResourceAssembly` がテストランナー自身になるため、XAML で画像などを `pack://application:,,,/Assets/...` と指定すると見つからない。アセンブリ名を明示した `pack://application:,,,/DiscordLLMChatBot;component/Assets/...` の形で指定する。
+- サンプルのプラグイン（C# 版 `ExampleNotes`）は、テストプロジェクトから参照していて、出力フォルダーに `ExampleNotes.exe` がコピーされる。`Samples/SamplePluginTests` は、マニフェストのフォルダーと実行ファイルを差し替えて、実際の `PluginHost` で起動する。リポジトリの `samples/plugins` は、テストの出力フォルダーから `DiscordLLMChatBot.sln` のあるフォルダーを探して見つける。
 
 ## アーキテクチャ
 
@@ -226,6 +227,12 @@
 - 編集欄は変更のたびに `IPresetService.Update` で保存する。名前・説明が `ValidateName` / `ValidateDescription` を通らない間は、エラー（`NameError` / `DescriptionError`）を表示し、その項目は保存済みの値を渡す（本文は常に保存する）。読み込み中（`_isLoading`）は保存しない。
 - 削除は、コンストラクターで受け取る確認の関数（タイトル・本文 → 「削除」なら true）で確かめてから行う。DI では `IContentDialogService.ShowSimpleDialogAsync` を使う関数を渡し、テストでは記録して結果を返す関数を渡す。
 - `IPresetService.PresetsChanged` は、この画面からの変更中（`_isApplying`）は無視し、それ以外（`/preset` での割り当てなど、ほかのスレッドから）は UI スレッドに戻して反映する。プリセットの増減があれば一覧を作り直し、なければ表示（名前・既定・割り当ての数・割り当ての一覧）だけを更新して、編集中の入力欄は変えない。
+
+### サンプルのプラグイン（`samples/plugins/`、仕様 7.6.1）
+
+- `example.dice`（Python）: MCP の Python SDK `mcp` 2.x（`from mcp.server import MCPServer`。1.x の `FastMCP` は 2.x で `MCPServer` に改名された）。マニフェストの `command` はプラグインのフォルダーの仮想環境の Python（`.venv\Scripts\python.exe`）で、`requirements.txt` は `mcp>=2.3,<3`。
+- `example.notes`（C#）: `ModelContextProtocol` 2.3.1（サーバーの DI・ホスティングを含む。McpHostLib が使う `ModelContextProtocol.Core` と同じ版）と `Microsoft.Extensions.Hosting` 10.0.1。`Host.CreateApplicationBuilder` の既定のログは標準出力に出るため、`LogToStandardErrorThreshold` で標準エラーに出す。`plugin.json` は出力フォルダーにコピーする。
+- サンプルの書き方の注意（SDK の挙動）は、プラグイン開発ガイド（`doc/plugin_development.md`）にまとめている。
 
 ### 「プラグイン」画面（`ViewModels/Pages/PluginsViewModel`、仕様 7.6.3）
 

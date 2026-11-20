@@ -2,7 +2,7 @@
 
 ## 現在の状態
 
-`ComfyUIToolsTemplate` テンプレートから作成し、計画していたフェーズ 0〜5（基盤整理、`DiscordBotLib`、`OllamaLib`、チャットボット本体、GUI、仕上げ）をすべて終えた状態。実際の Discord・Ollama での動作確認（`doc/manual_test_checklist.md` の全 58 項目）も完了している。今後は、仕様書 7 章の拡張機能（スラッシュコマンド・システムプロンプトのプリセット・LLM が使えるツール・MCP プラグイン）を、フェーズ 6〜10 で実装する予定（下記「拡張機能のロードマップ」）。
+`ComfyUIToolsTemplate` テンプレートから作成し、計画していたフェーズ 0〜5（基盤整理、`DiscordBotLib`、`OllamaLib`、チャットボット本体、GUI、仕上げ）をすべて終えた状態。実際の Discord・Ollama での動作確認（`doc/manual_test_checklist.md` の全 58 項目）も完了している。続けて、仕様書 7 章の拡張機能（スラッシュコマンド・システムプロンプトのプリセット・LLM が使えるツール・MCP プラグイン）をフェーズ 6〜9 で実装し、フェーズ 10 で仕上げを行っている（下記「拡張機能のロードマップ」）。
 
 - WPF-UI + DI（.NET Generic Host）+ MVVM（CommunityToolkit.Mvvm）+ 設定の永続化 + 多言語化（日本語／英語）の基盤はテンプレート由来で実装済み。
 - 名前は `DiscordLLMChatBot` にリネーム済み（ソリューション・csproj・フォルダ・namespace・`app.manifest`・設定ファイル名 `DiscordLLMChatBot_setting.json`・ウィンドウタイトル）。
@@ -188,7 +188,13 @@
 
 ### フェーズ 10: 拡張機能の仕上げ
 
-- [ ] プラグイン開発者向けのドキュメントと、サンプルのプラグイン（Python 版・C# 版など）を作成する。
+- [x] プラグイン開発者向けのドキュメントと、サンプルのプラグイン（Python 版・C# 版など）を作成する。用意するもの（作り方の説明とサンプルの置き場所）を仕様 7.6.1 に追記したうえで作成した。
+  - プラグイン開発ガイド `doc/plugin_development.md`（仕組み・最小のプラグイン・マニフェスト・設定値の受け取り方・ツール・スラッシュコマンド・プロンプト・起動と停止・サンプル・動作の確かめ方・公開するときの注意・対応していない MCP の機能）を作成した。利用ガイドの 1 章・5.9 から案内している。
+  - サンプルのプラグインを `samples/plugins/` に置いた。`example.dice`（サイコロ。Python・`mcp` 2.3.0 の `MCPServer`。プラグインのフォルダーの仮想環境で動かす）と、`example.notes`（メモ帳。C#・`ModelContextProtocol` 2.3.1。`dotnet publish` の出力フォルダーがプラグインのフォルダーになる）。どちらも、ツール（失敗を返すものを含む）・設定・スラッシュコマンド・引数のないプロンプトを持つ。
+  - `example.notes` はソリューションに加え（ソリューションフォルダー `samples`）、テストプロジェクトから参照している。メモの保存（`NoteStore`）のユニットテストと、実際の `PluginHost` でサンプルを起動してツール・プロンプト・コマンドへの変換を確かめるテストを `DiscordLLMChatBotTests/Samples/` に置いた。`example.dice` は、Python と SDK が必要なため、テストではマニフェストの読み込みだけを確かめる。
+  - 2 つのサンプルを実際の `PluginHost`・`PluginService` で起動し、設定値（既定値と変更した値）の受け渡し、コマンドの実行（失敗の結果を含む）、プリセットの取得を確かめた。Ollama 0.40.16・`gemma4:12b` で、LLM がサンプルのツール（サイコロを振る・メモの追加と一覧）を使って応答することも確かめた。
+  - SDK について確かめたこと（開発ガイドに記載）: Python の SDK は、省略できる引数を `int | None` にすると JSON Schema が `anyOf` になり、スラッシュコマンドにできない（既定値で表す）。`ToolError` の本文には `Error executing tool <名前>: ` が付く。docstring の `Args:` は引数の説明にならない（`Annotated` と `Field` を使う）。C# の SDK は、`McpException` 以外の例外の本文を決まった英語の文言にする。`WithPrompts(typeof(...))` は、型を対象のオブジェクトとみなすオーバーロードになり、プロンプトが登録されない（`WithPrompts<T>()` を使う）。
+  - 動作確認チェックリストに「14. サンプルのプラグイン」を追加した（実環境での確認はこれから）。
 - [ ] 利用ガイドと動作確認チェックリストに、拡張機能を追加する。
 - [ ] 実際の Discord・Ollama と接続して動作確認を行う。
 
