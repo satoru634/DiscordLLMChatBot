@@ -1,0 +1,42 @@
+{
+  // プラグインの識別子（英小文字・数字・「.」・「-」）。LLM に渡すツール名は example_dice__roll_dice になる
+  "id": "example.dice",
+  "name": "サイコロ",
+  "version": "1.0.0",
+  "author": "DiscordLLMChatBot",
+  "description": "サイコロを振る・コインを投げるツールと、ゲームマスターのプリセットを追加するサンプル（Python 版）。",
+
+  // プラグインのフォルダーに作った仮想環境の Python で、server.py を実行する
+  "command": ".venv\\Scripts\\python.exe",
+  "args": ["server.py"],
+
+  // 利用者が「プラグイン」画面で入力する設定。キーの名前の環境変数として渡される
+  "settings": [
+    {
+      "key": "MAX_DICE",
+      "label": "一度に振れるサイコロの数",
+      "type": "number",
+      "default": 10
+    },
+    {
+      "key": "DEFAULT_SIDES",
+      "label": "面の数の既定値",
+      "type": "choice",
+      "choices": ["4", "6", "8", "10", "12", "20", "100"],
+      "default": "6",
+      "description": "面の数を指定せずに振ったときに使います。"
+    },
+    {
+      "key": "SHOW_EACH",
+      "label": "それぞれの出た目を表示する",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+
+  // スラッシュコマンドとしても登録するツール
+  "slashCommands": [
+    { "tool": "roll_dice", "name": "dice", "description": "サイコロを振ります" },
+    { "tool": "flip_coin", "name": "coin", "description": "コインを投げます" }
+  ]
+}

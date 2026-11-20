@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- サンプルのプラグイン「メモ帳」（C# 版）。MCP の C# SDK で書いた、標準入出力で通信する MCP サーバー -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ExampleNotes</AssemblyName>
+    <RootNamespace>ExampleNotes</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- サーバーを作るための SDK（ModelContextProtocol.Core に、DI・ホスティングの機能を加えたもの） -->
+    <PackageReference Include="ModelContextProtocol" Version="2.3.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- マニフェストを出力フォルダーにコピーする（dotnet publish の出力フォルダーが、そのままプラグインのフォルダーになる） -->
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

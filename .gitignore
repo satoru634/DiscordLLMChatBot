@@ -430,3 +430,7 @@ FodyWeavers.xsd
 
 # claude files
 *.local.md
+
+# サンプルのプラグインを動かしたときに作られるもの（Python の仮想環境・メモのファイル）
+.venv/
+samples/plugins/example.notes/notes.json
