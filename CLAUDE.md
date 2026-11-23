@@ -20,7 +20,7 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 | `DiscordLLMChatBot`（本リポジトリのメインプロジェクト） | WPF アプリ | GUI（View・ViewModel・UI ヘルパー）と、各ライブラリをつなぐチャットボット本体の制御 |
 | `McpHostLib` | 別リポジトリ（Git submodule、フェーズ 9 で追加） | MCP 方式のプラグインの管理と MCP クライアント（仕様 7.6・7.8）。MCP の C# SDK（`ModelContextProtocol.Core`）を利用 |
 
-本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）、チャットボット本体はアプリ側（フェーズ 3）に実装済み。画面（フェーズ 4）も、ボット制御画面・ログ画面・設定画面を実装済みで、テンプレート由来のサンプル画面は残っていない。利用者向けドキュメント（`doc/`）の作成と、実際の Discord・Ollama での動作確認（フェーズ 5）も完了しており、計画していた作業はすべて終えている（@.claude/implementation_status.md を参照）。続けて、仕様書 7 章の拡張機能（スラッシュコマンド・システムプロンプトのプリセット・LLM が使えるツール・MCP 方式のプラグイン）をフェーズ 6〜9 で実装し、フェーズ 10 で仕上げ（プラグイン開発者向けのドキュメントとサンプル、動作確認）を行っている。
+本リポジトリは `ComfyUIToolsTemplate`（WPF-UI + DI + MVVM + 多言語化のテンプレート）から作成したもので、基盤整理（フェーズ 0: `ComfyUILibs` submodule の削除と必要クラスの移植、`DiscordLLMChatBot` へのリネーム）は完了済み。Discord 関連の機能は `DiscordBotLib`（フェーズ 1）、Ollama 関連の機能は `OllamaLib`（フェーズ 2）、チャットボット本体はアプリ側（フェーズ 3）に実装済み。画面（フェーズ 4）も、ボット制御画面・ログ画面・設定画面を実装済みで、テンプレート由来のサンプル画面は残っていない。利用者向けドキュメント（`doc/`）の作成と、実際の Discord・Ollama での動作確認（フェーズ 5）も完了しており、計画していた作業はすべて終えている（@.claude/implementation_status.md を参照）。続けて、仕様書 7 章の拡張機能（スラッシュコマンド・システムプロンプトのプリセット・LLM が使えるツール・MCP 方式のプラグイン）をフェーズ 6〜9 で実装し、フェーズ 10 で仕上げ（プラグイン開発者向けのドキュメントとサンプル、動作確認）を行った。拡張機能についても、計画していた作業はすべて終えている。
 
 ## 詳細ドキュメント
 
