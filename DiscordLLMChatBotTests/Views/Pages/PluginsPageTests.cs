@@ -69,9 +69,15 @@ namespace DiscordLLMChatBotTests.Views.Pages
             return found;
         }
 
-        private PluginsPage CreatePage(bool withPlugin = true)
+        private PluginsPage CreatePage(bool withPlugin = true, bool onlyLoadErrors = false)
         {
-            if (withPlugin)
+            if (onlyLoadErrors)
+            {
+                _service.Discovery = new PluginDiscoveryResult(
+                    Array.Empty<PluginManifest>(),
+                    new[] { new PluginLoadError(@"C:\plugins\broken", "壊れています") });
+            }
+            else if (withPlugin)
             {
                 PluginSettingDefinition[] settings =
                 {
@@ -135,6 +141,59 @@ namespace DiscordLLMChatBotTests.Views.Pages
                 List<System.Windows.Controls.ItemsControl> itemsControls = FindAll<System.Windows.Controls.ItemsControl>(page);
                 Assert.Contains(itemsControls, c => ReferenceEquals(c.ItemsSource, page.ViewModel.Settings));
                 Assert.Contains(itemsControls, c => ReferenceEquals(c.ItemsSource, page.ViewModel.LoadErrors));
+            });
+        }
+
+        /// <summary>読み込めないプラグインの欄（スタイルで置き場所を切り替える DockPanel）を探す。</summary>
+        private static System.Windows.Controls.DockPanel FindLoadErrorsPanel(PluginsPage page)
+        {
+            return Assert.Single(FindAll<System.Windows.Controls.DockPanel>(page), d => d.Style is not null);
+        }
+
+        [Fact]
+        public void LoadErrors_WithSelectedPlugin_DockedAtBottomWithLimitedHeight()
+        {
+            RunOnSta(() =>
+            {
+                PluginsPage page = CreatePage();
+
+                System.Windows.Controls.DockPanel panel = FindLoadErrorsPanel(page);
+
+                // 一覧と詳細が残りの高さに広がり、読み込めないプラグインはその下に、高さを抑えて置く
+                Assert.Equal(System.Windows.Controls.Dock.Bottom, System.Windows.Controls.DockPanel.GetDock(panel));
+                Assert.Equal(240, panel.MaxHeight);
+                Assert.Equal(Visibility.Visible, panel.Visibility);
+            });
+        }
+
+        [Fact]
+        public void LoadErrors_WithoutLoadablePlugins_DockedAtTop()
+        {
+            RunOnSta(() =>
+            {
+                PluginsPage page = CreatePage(onlyLoadErrors: true);
+
+                System.Windows.Controls.DockPanel panel = FindLoadErrorsPanel(page);
+
+                // 読み込めたプラグインがなければ、操作のボタンのすぐ下に置き、高さは抑えない
+                Assert.False(page.ViewModel.HasSelectedPlugin);
+                Assert.Equal(System.Windows.Controls.Dock.Top, System.Windows.Controls.DockPanel.GetDock(panel));
+                Assert.Equal(double.PositiveInfinity, panel.MaxHeight);
+                Assert.Equal(Visibility.Visible, panel.Visibility);
+            });
+        }
+
+        [Fact]
+        public void LoadErrors_ScrollWithinTheirCard()
+        {
+            RunOnSta(() =>
+            {
+                PluginsPage page = CreatePage();
+
+                // 詳細と設定・読み込めないプラグインのそれぞれが、自身の中でスクロールする
+                List<System.Windows.Controls.ScrollViewer> scrollViewers = FindAll<System.Windows.Controls.ScrollViewer>(page);
+                Assert.Equal(2, scrollViewers.Count);
+                Assert.Contains(scrollViewers, s => s.Content is System.Windows.Controls.ItemsControl c && ReferenceEquals(c.ItemsSource, page.ViewModel.LoadErrors));
             });
         }
     }

@@ -242,6 +242,8 @@
 - 「有効にする」は、コンストラクターで受け取る確認の関数（DI では `IContentDialogService.ShowSimpleDialogAsync`）で確かめてから `Enable` し、`ApplyChangesAsync` で反映する。反映の間（`IsBusy`）は、有効・無効・起動し直しを押せない。「プラグインを起動し直す」は `IPluginService.IsActive` のときだけ押せる。
 - 設定項目（`PluginSettingItem`）は、型ごとの入力欄（`IsText` / `IsBoolean` / `IsChoice` / `IsSecret` で表示を切り替える）を持ち、変更した時点で `IPluginService.SetValue` / `SetSecret` で保存する。読み込み中（`_isLoading`）は保存しない。`number` は `double.TryParse`（`InvariantCulture`）で確かめ、正しくない間はエラーを表示して保存しない。`secret` は保存済みの値を読み込まない（状態だけを表示する）。
 - 「フォルダーを開く」は、コンストラクターで受け取る関数（既定は、フォルダーを作ってから `explorer.exe` で開く）で行う。
+- 画面全体はスクロールさせず、プラグインの詳細と設定（右側の `ScrollViewer`）だけをスクロールさせる。「ツールとコマンド」画面と同じく `CanContentScroll="False"` で外側のスクロールを無効にし、ページを行定義付きの `Grid` にして、残りの高さ（`*`）の行に `DockPanel` を置く。`DockPanel` の中身は、プラグインがない場合の案内（上）・読み込めないプラグイン・一覧と詳細（最後の子なので、残りの高さいっぱいに広がる）の順。左の一覧のカードは `VerticalAlignment="Top"` で、収まらなければ `ListBox` の中でスクロールする。
+  - 読み込めないプラグインの欄は、スタイルの `DataTrigger`（`HasSelectedPlugin`）で置き場所を切り替える。一覧と詳細があるときは下（`Dock="Bottom"`、`MaxHeight` 240）に置き、多い分は欄の中の `ScrollViewer` でスクロールする（詳細の高さをつぶさないため）。読み込めたプラグインがないときは上（`Dock="Top"`、高さの制限なし）に置き、操作のボタンのすぐ下に表示する（下に置くと、空いた行の分だけ離れてしまうため）。
 
 ### スレッドに関する注意
 
