@@ -65,10 +65,16 @@
         </Style>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="16,8,16,16">
+    <Grid Margin="16,8,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <!-- タイトルと説明 -->
+        <!-- タイトルと説明 -->
+        <StackPanel Grid.Row="0">
             <TextBlock
                 Margin="0,0,0,4"
                 FontSize="20"
@@ -79,34 +85,87 @@
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Description]}"
                 TextWrapping="Wrap" />
+        </StackPanel>
 
-            <!-- プラグインは本体と同じ権限で動く（仕様 7.6.3） -->
-            <ui:InfoBar
-                Margin="0,0,0,8"
-                IsClosable="False"
-                IsOpen="True"
-                Message="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Warning]}"
-                Severity="Warning"
-                Title="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_WarningTitle]}" />
+        <!-- プラグインは本体と同じ権限で動く（仕様 7.6.3） -->
+        <ui:InfoBar
+            Grid.Row="1"
+            Margin="0,0,0,8"
+            IsClosable="False"
+            IsOpen="True"
+            Message="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Warning]}"
+            Severity="Warning"
+            Title="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_WarningTitle]}" />
 
-            <!-- 一覧の操作 -->
-            <WrapPanel Margin="0,0,0,8">
-                <ui:Button
-                    Margin="0,0,8,0"
-                    Command="{Binding ViewModel.ReloadCommand}"
-                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Reload]}"
-                    Icon="{ui:SymbolIcon ArrowClockwise24}" />
-                <ui:Button
-                    Command="{Binding ViewModel.OpenFolderCommand}"
-                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_OpenFolder]}"
-                    Icon="{ui:SymbolIcon FolderOpen24}" />
-            </WrapPanel>
+        <!-- 一覧の操作 -->
+        <WrapPanel
+            Grid.Row="2"
+            Margin="0,0,0,8">
+            <ui:Button
+                Margin="0,0,8,0"
+                Command="{Binding ViewModel.ReloadCommand}"
+                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Reload]}"
+                Icon="{ui:SymbolIcon ArrowClockwise24}" />
+            <ui:Button
+                Command="{Binding ViewModel.OpenFolderCommand}"
+                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_OpenFolder]}"
+                Icon="{ui:SymbolIcon FolderOpen24}" />
+        </WrapPanel>
+
+        <!--
+            残りの高さに、案内・読み込めないプラグイン・一覧と詳細を置く。
+            一覧と詳細（最後の子）が残りの高さいっぱいに広がり、詳細と設定はその中でスクロールする。
+        -->
+        <DockPanel Grid.Row="3" LastChildFill="True">
 
             <!-- プラグインがない場合の案内 -->
-            <Border Style="{StaticResource Card}" Visibility="{Binding ViewModel.HasNoPlugins, Converter={StaticResource BoolToVisibility}}">
+            <Border
+                DockPanel.Dock="Top"
+                Style="{StaticResource Card}"
+                Visibility="{Binding ViewModel.HasNoPlugins, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="{Binding ViewModel.NoPluginsText}" TextWrapping="Wrap" />
             </Border>
 
+            <!--
+                読み込めないプラグイン（仕様 7.6.2）
+                一覧と詳細があるときは、その下（画面の下端）に高さを抑えて置き、多い分はこの中でスクロールする。
+                読み込めたプラグインがないときは、操作のボタンのすぐ下に置き、残りの高さまで使う。
+            -->
+            <DockPanel Visibility="{Binding ViewModel.HasLoadErrors, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel.Style>
+                    <Style TargetType="DockPanel">
+                        <Setter Property="DockPanel.Dock" Value="Bottom" />
+                        <Setter Property="MaxHeight" Value="240" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ViewModel.HasSelectedPlugin}" Value="False">
+                                <Setter Property="DockPanel.Dock" Value="Top" />
+                                <Setter Property="MaxHeight" Value="Infinity" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DockPanel.Style>
+                <TextBlock
+                    Margin="0,12,0,4"
+                    DockPanel.Dock="Top"
+                    Style="{StaticResource SectionLabel}"
+                    Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_LoadErrorsLabel]}" />
+                <Border Style="{StaticResource Card}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ViewModel.LoadErrors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:PluginLoadErrorItem}">
+                                    <StackPanel Margin="0,2,0,6">
+                                        <TextBlock FontWeight="Medium" Text="{Binding Folder}" />
+                                        <TextBlock Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding Message}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </DockPanel>
+
+            <!-- プラグインの一覧と詳細（最後の子のため、残りの高さいっぱいに広がる） -->
             <Grid Visibility="{Binding ViewModel.HasSelectedPlugin, Converter={StaticResource BoolToVisibility}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="260" />
@@ -176,215 +235,199 @@
                     </ListBox>
                 </Border>
 
-                <StackPanel Grid.Column="1">
-                    <!-- 詳細と有効・無効 -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock
-                                FontSize="16"
-                                FontWeight="SemiBold"
-                                Text="{Binding ViewModel.SelectedPlugin.Name}"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                Margin="0,4,0,8"
-                                Text="{Binding ViewModel.SelectedPlugin.Description}"
-                                TextWrapping="Wrap"
-                                Visibility="{Binding ViewModel.SelectedPlugin.HasDescription, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                            <Grid Margin="0,4,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_StatusLabel]}" />
-                                <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.StatusText}" />
-                                <TextBlock Grid.Row="1" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_IdLabel]}" />
-                                <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Id}" />
-                                <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_VersionLabel]}" />
-                                <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Version}" />
-                                <TextBlock Grid.Row="3" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_AuthorLabel]}" />
-                                <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Author}" />
-                                <TextBlock Grid.Row="4" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_CommandLabel]}" />
-                                <TextBlock Grid.Row="4" Grid.Column="1" FontFamily="Consolas" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.CommandLine}" />
-                                <TextBlock Grid.Row="5" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_FolderLabel]}" />
-                                <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Directory}" />
-                            </Grid>
+                <ScrollViewer
+                    Grid.Column="1"
+                    VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- 詳細と有効・無効 -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding ViewModel.SelectedPlugin.Name}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Margin="0,4,0,8"
+                                    Text="{Binding ViewModel.SelectedPlugin.Description}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding ViewModel.SelectedPlugin.HasDescription, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                <Grid Margin="0,4,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_StatusLabel]}" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.StatusText}" />
+                                    <TextBlock Grid.Row="1" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_IdLabel]}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Id}" />
+                                    <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_VersionLabel]}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Version}" />
+                                    <TextBlock Grid.Row="3" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_AuthorLabel]}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Author}" />
+                                    <TextBlock Grid.Row="4" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_CommandLabel]}" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" FontFamily="Consolas" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.CommandLine}" />
+                                    <TextBlock Grid.Row="5" Style="{StaticResource DetailLabel}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_FolderLabel]}" />
+                                    <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding ViewModel.SelectedPlugin.Directory}" />
+                                </Grid>
 
-                            <TextBlock
-                                Margin="0,0,0,8"
-                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_NeedsApprovalNote]}"
-                                TextWrapping="Wrap"
-                                Visibility="{Binding ViewModel.SelectedPlugin.NeedsApproval, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-
-                            <WrapPanel>
-                                <ui:Button
-                                    Margin="0,0,8,0"
-                                    Appearance="Primary"
-                                    Command="{Binding ViewModel.EnableCommand}"
-                                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Enable]}"
-                                    Visibility="{Binding ViewModel.SelectedPlugin.IsDisabled, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                <ui:Button
-                                    Margin="0,0,8,0"
-                                    Appearance="Primary"
-                                    Command="{Binding ViewModel.EnableCommand}"
-                                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Reapprove]}"
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                    Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_NeedsApprovalNote]}"
+                                    TextWrapping="Wrap"
                                     Visibility="{Binding ViewModel.SelectedPlugin.NeedsApproval, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                <ui:Button
-                                    Command="{Binding ViewModel.DisableCommand}"
-                                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Disable]}"
-                                    Visibility="{Binding ViewModel.SelectedPlugin.CanDisable, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                <ui:ProgressRing
-                                    Width="20"
-                                    Height="20"
-                                    Margin="12,0,0,0"
-                                    IsIndeterminate="True"
-                                    Visibility="{Binding ViewModel.IsBusy, Converter={StaticResource BoolToVisibility}}" />
-                            </WrapPanel>
-                            <TextBlock
-                                Margin="0,8,0,0"
-                                Style="{StaticResource HintText}"
-                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_EnabledNote]}" />
-                        </StackPanel>
-                    </Border>
 
-                    <!-- 設定（settings から自動で作る。仕様 7.6.3） -->
-                    <TextBlock
-                        Margin="0,12,0,4"
-                        Style="{StaticResource SectionLabel}"
-                        Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SettingsLabel]}" />
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock
-                                Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_NoSettings]}"
-                                TextWrapping="Wrap"
-                                Visibility="{Binding ViewModel.HasNoSettings, Converter={StaticResource BoolToVisibility}}" />
-                            <ItemsControl ItemsSource="{Binding ViewModel.Settings}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type models:PluginSettingItem}">
-                                        <StackPanel Margin="0,0,0,16">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0">
-                                                    <TextBlock FontWeight="Medium">
-                                                        <Run Text="{Binding Label, Mode=OneWay}" />
-                                                        <Run FontFamily="Consolas" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Key, Mode=OneWay, StringFormat=({0})}" />
-                                                    </TextBlock>
+                                <WrapPanel>
+                                    <ui:Button
+                                        Margin="0,0,8,0"
+                                        Appearance="Primary"
+                                        Command="{Binding ViewModel.EnableCommand}"
+                                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Enable]}"
+                                        Visibility="{Binding ViewModel.SelectedPlugin.IsDisabled, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    <ui:Button
+                                        Margin="0,0,8,0"
+                                        Appearance="Primary"
+                                        Command="{Binding ViewModel.EnableCommand}"
+                                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Reapprove]}"
+                                        Visibility="{Binding ViewModel.SelectedPlugin.NeedsApproval, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    <ui:Button
+                                        Command="{Binding ViewModel.DisableCommand}"
+                                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Disable]}"
+                                        Visibility="{Binding ViewModel.SelectedPlugin.CanDisable, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    <ui:ProgressRing
+                                        Width="20"
+                                        Height="20"
+                                        Margin="12,0,0,0"
+                                        IsIndeterminate="True"
+                                        Visibility="{Binding ViewModel.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                                </WrapPanel>
+                                <TextBlock
+                                    Margin="0,8,0,0"
+                                    Style="{StaticResource HintText}"
+                                    Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_EnabledNote]}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 設定（settings から自動で作る。仕様 7.6.3） -->
+                        <TextBlock
+                            Margin="0,12,0,4"
+                            Style="{StaticResource SectionLabel}"
+                            Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SettingsLabel]}" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock
+                                    Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_NoSettings]}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding ViewModel.HasNoSettings, Converter={StaticResource BoolToVisibility}}" />
+                                <ItemsControl ItemsSource="{Binding ViewModel.Settings}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type models:PluginSettingItem}">
+                                            <StackPanel Margin="0,0,0,16">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock FontWeight="Medium">
+                                                            <Run Text="{Binding Label, Mode=OneWay}" />
+                                                            <Run FontFamily="Consolas" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Key, Mode=OneWay, StringFormat=({0})}" />
+                                                        </TextBlock>
+                                                        <TextBlock
+                                                            Style="{StaticResource HintText}"
+                                                            Text="{Binding Description}"
+                                                            Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+                                                        <TextBlock Style="{StaticResource HintText}" Text="{Binding DefaultText}" />
+                                                    </StackPanel>
+                                                    <ui:Button
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Top"
+                                                        Command="{Binding ResetToDefaultCommand}"
+                                                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_ResetToDefault]}"
+                                                        Visibility="{Binding IsSecret, Converter={x:Static local:PluginsPage.InvertBooleanToVisibility}}" />
+                                                </Grid>
+
+                                                <!-- string・number -->
+                                                <StackPanel Margin="0,6,0,0" Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}">
+                                                    <ui:TextBox PlaceholderText="{Binding Definition.DefaultValue}" Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                                     <TextBlock
-                                                        Style="{StaticResource HintText}"
-                                                        Text="{Binding Description}"
-                                                        Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
-                                                    <TextBlock Style="{StaticResource HintText}" Text="{Binding DefaultText}" />
+                                                        Style="{StaticResource ErrorText}"
+                                                        Text="{Binding Error}"
+                                                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
                                                 </StackPanel>
-                                                <ui:Button
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Top"
-                                                    Command="{Binding ResetToDefaultCommand}"
-                                                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_ResetToDefault]}"
-                                                    Visibility="{Binding IsSecret, Converter={x:Static local:PluginsPage.InvertBooleanToVisibility}}" />
-                                            </Grid>
 
-                                            <!-- string・number -->
-                                            <StackPanel Margin="0,6,0,0" Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}">
-                                                <ui:TextBox PlaceholderText="{Binding Definition.DefaultValue}" Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                                <TextBlock
-                                                    Style="{StaticResource ErrorText}"
-                                                    Text="{Binding Error}"
-                                                    Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+                                                <!-- boolean -->
+                                                <ui:ToggleSwitch
+                                                    Margin="0,6,0,0"
+                                                    IsChecked="{Binding BoolValue, Mode=TwoWay}"
+                                                    Visibility="{Binding IsBoolean, Converter={StaticResource BoolToVisibility}}" />
+
+                                                <!-- choice -->
+                                                <ComboBox
+                                                    MinWidth="200"
+                                                    Margin="0,6,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    ItemsSource="{Binding Choices}"
+                                                    SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                                    Visibility="{Binding IsChoice, Converter={StaticResource BoolToVisibility}}" />
+
+                                                <!-- secret（保存済みの値は表示しない） -->
+                                                <Grid Margin="0,6,0,0" Visibility="{Binding IsSecret, Converter={StaticResource BoolToVisibility}}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Grid.ColumnSpan="3" Style="{StaticResource HintText}" Text="{Binding SecretStateText}" />
+                                                    <ui:PasswordBox
+                                                        Grid.Row="1"
+                                                        Margin="0,4,0,0"
+                                                        Password="{Binding SecretInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        PlaceholderText="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SecretPlaceholder]}" />
+                                                    <ui:Button
+                                                        Grid.Row="1"
+                                                        Grid.Column="1"
+                                                        Margin="8,4,0,0"
+                                                        Command="{Binding SaveSecretCommand}"
+                                                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SecretSave]}" />
+                                                    <ui:Button
+                                                        Grid.Row="1"
+                                                        Grid.Column="2"
+                                                        Margin="8,4,0,0"
+                                                        Command="{Binding DeleteSecretCommand}"
+                                                        Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SecretDelete]}" />
+                                                </Grid>
                                             </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
 
-                                            <!-- boolean -->
-                                            <ui:ToggleSwitch
-                                                Margin="0,6,0,0"
-                                                IsChecked="{Binding BoolValue, Mode=TwoWay}"
-                                                Visibility="{Binding IsBoolean, Converter={StaticResource BoolToVisibility}}" />
-
-                                            <!-- choice -->
-                                            <ComboBox
-                                                MinWidth="200"
-                                                Margin="0,6,0,0"
-                                                HorizontalAlignment="Left"
-                                                ItemsSource="{Binding Choices}"
-                                                SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
-                                                Visibility="{Binding IsChoice, Converter={StaticResource BoolToVisibility}}" />
-
-                                            <!-- secret（保存済みの値は表示しない） -->
-                                            <Grid Margin="0,6,0,0" Visibility="{Binding IsSecret, Converter={StaticResource BoolToVisibility}}">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="Auto" />
-                                                    <RowDefinition Height="Auto" />
-                                                </Grid.RowDefinitions>
-                                                <TextBlock Grid.ColumnSpan="3" Style="{StaticResource HintText}" Text="{Binding SecretStateText}" />
-                                                <ui:PasswordBox
-                                                    Grid.Row="1"
-                                                    Margin="0,4,0,0"
-                                                    Password="{Binding SecretInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                    PlaceholderText="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SecretPlaceholder]}" />
-                                                <ui:Button
-                                                    Grid.Row="1"
-                                                    Grid.Column="1"
-                                                    Margin="8,4,0,0"
-                                                    Command="{Binding SaveSecretCommand}"
-                                                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SecretSave]}" />
-                                                <ui:Button
-                                                    Grid.Row="1"
-                                                    Grid.Column="2"
-                                                    Margin="8,4,0,0"
-                                                    Command="{Binding DeleteSecretCommand}"
-                                                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SecretDelete]}" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <!-- 反映（仕様 7.6.3） -->
-                            <TextBlock Style="{StaticResource HintText}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SettingsNote]}" />
-                            <ui:Button
-                                Margin="0,8,0,0"
-                                Command="{Binding ViewModel.RestartCommand}"
-                                Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Restart]}"
-                                Icon="{ui:SymbolIcon ArrowSync24}" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                                <!-- 反映（仕様 7.6.3） -->
+                                <TextBlock Style="{StaticResource HintText}" Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_SettingsNote]}" />
+                                <ui:Button
+                                    Margin="0,8,0,0"
+                                    Command="{Binding ViewModel.RestartCommand}"
+                                    Content="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_Restart]}"
+                                    Icon="{ui:SymbolIcon ArrowSync24}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
 
-            <!-- 読み込めないプラグイン（仕様 7.6.2） -->
-            <StackPanel Visibility="{Binding ViewModel.HasLoadErrors, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock
-                    Margin="0,12,0,4"
-                    Style="{StaticResource SectionLabel}"
-                    Text="{Binding Source={x:Static helpers:LocalizationManager.Instance}, Path=[Plugins_LoadErrorsLabel]}" />
-                <Border Style="{StaticResource Card}">
-                    <ItemsControl ItemsSource="{Binding ViewModel.LoadErrors}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type models:PluginLoadErrorItem}">
-                                <StackPanel Margin="0,2,0,6">
-                                    <TextBlock FontWeight="Medium" Text="{Binding Folder}" />
-                                    <TextBlock Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding Message}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
-            </StackPanel>
-
-        </StackPanel>
-    </ScrollViewer>
+        </DockPanel>
+    </Grid>
 </Page>
