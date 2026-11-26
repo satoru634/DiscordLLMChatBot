@@ -30,6 +30,10 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 - 実装状況・ロードマップ: @.claude/implementation_status.md
 - 技術スタック・アーキテクチャ: @.claude/tech_stack.md
 - ディレクトリ構成: @.claude/directory_structure.md
+- クラス概要（submodule を含む全クラスの処理概要）: `.claude/class_overview.md`
+- クラス関係図（Mermaid。領域ごとの依存関係）: `.claude/class_diagram.md`
+
+クラス概要・クラス関係図は分量が多いため、常には読み込まない（`@` を付けていない）。クラスの役割や依存関係を調べるときに読むこと。
 
 利用者向けのドキュメントは `doc/` にある（`doc/user_guide.md`: 利用ガイド、`doc/manual_test_checklist.md`: 実環境での動作確認チェックリスト、`doc/plugin_development.md`: プラグイン開発ガイド）。機能や画面を変更した場合は、これらも合わせて更新すること。プラグインの仕様（マニフェスト・ツール・コマンド・プロンプトの扱い、起動と停止）を変更した場合は、プラグイン開発ガイドとサンプルのプラグイン（`samples/plugins/`）も見直すこと。
 
@@ -59,6 +63,7 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 - ユニットテストがパスするまで次の実装に進まないこと。
 - 指示があるまでコミットしないこと。
 - ファイルやディレクトリ構成を変更した場合は、CLAUDE.md および `.claude` 配下に記載の該当箇所も変更する。
+- クラスを追加・削除した場合や、クラスの役割・依存関係を変えた場合は、`.claude/class_overview.md` と `.claude/class_diagram.md` も更新する（submodule のクラスも含む）。
 - 仕様を変更・追加する場合は、実装より先に `.claude/specification.md` を更新する。
 - プルリクマージ後は、作業ブランチをローカル・リモート共に削除し、master ブランチを最新にする。
 - `DiscordBotLib` / `OllamaLib` / `McpHostLib` は別リポジトリのため、変更する場合は各 submodule のリポジトリ側でブランチを切り、コミット・プルリクを行う。そのうえで本リポジトリ側の submodule 参照を更新する。各ライブラリ固有のルールは、それぞれの `CLAUDE.md`（作成後）に従う。
