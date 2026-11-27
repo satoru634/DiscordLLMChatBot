@@ -247,6 +247,7 @@
 
 ### スレッドに関する注意
 
+- イベントごとの発生元のスレッドと受け取る側、ロックの一覧は `threads_and_events.md` にまとめている。
 - Discord.Net のイベントやログの書き込み通知は UI スレッド以外で発火する。ViewModel のプロパティやログ一覧（`ObservableCollection`）を更新するときは、`Helpers/UiThread.Run`（`Application.Current.Dispatcher` 経由。アプリがないテストではその場で実行）で UI スレッドに戻すこと。ViewModel は、テストで同期実行に差し替えられるよう、UI スレッドで実行する関数をコンストラクターで受け取る（`BotControlViewModel` / `LogViewModel` / `PresetsViewModel` / `ToolsAndCommandsViewModel` / `PluginsViewModel`）。UI スレッド以外から設定を変更する場合（`/model`）は、完了を待てる `UiThread.RunAsync` を使う。
 - Ollama の応答待ちで Discord.Net の Gateway スレッドをブロックしないよう、メッセージ受信ハンドラーから重い処理を切り離す。`ChatBotService.Enqueue` は内部で `Task.Run` に切り離すので、受信ハンドラーからそのまま呼んでよい。
 
