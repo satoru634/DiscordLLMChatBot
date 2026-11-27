@@ -1,6 +1,6 @@
 # クラス関係図
 
-本リポジトリ（アプリ `DiscordLLMChatBot`）と submodule のライブラリのクラスの関係を、Mermaid で示す。各クラスの処理概要は `class_overview.md` を参照すること。
+本リポジトリ（アプリ `DiscordLLMChatBot`）と submodule のライブラリのクラスの関係を、Mermaid で示す。各クラスの処理概要は `class_overview.md`、処理の流れ（呼び出しの順序）は `sequence_diagram.md` を参照すること。
 
 - 図は領域ごとに分けている。1 つの図にすべてのクラスを載せると読めなくなるため、各図には、その領域の理解に必要なクラスと主なメンバーだけを載せる（メンバーは抜粋）。
 - 矢印の意味（classDiagram）:
