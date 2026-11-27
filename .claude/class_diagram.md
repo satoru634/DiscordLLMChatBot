@@ -945,6 +945,8 @@ classDiagram
 
 ## 10. DiscordBotLib
 
+10〜12 章は、ライブラリの全体を 1 つの図にまとめたもの。主なメンバー・内部のクラス・外部のライブラリの型まで載せた詳しい図は、各 submodule の `.claude/class_diagram.md`（`DiscordBotLib/.claude/class_diagram.md` など）にある。
+
 ```mermaid
 classDiagram
     direction TB
@@ -1089,16 +1091,16 @@ classDiagram
     DiscordBotClient ..> BotConnectionStateChangedEventArgs
     DiscordBotClient ..> DiscordBotException : 送出
     FatalDisconnectDetector ..> GatewayCloseCodes
-    SlashCommandPropertiesFactory ..> SlashCommandValidator : 検証
+    DiscordBotClient ..> SlashCommandValidator : 登録の前に検証
     SlashCommandPropertiesFactory ..> SlashCommandDefinition
     SocketIncomingMessage ..> MessageSplitter : 2000 文字で分割
     SocketIncomingMessage ..> MessageLocation
     SocketSlashCommandContext ..> MessageSplitter
     SocketSlashCommandContext ..> MessageLocation
     SocketAutocompleteContext ..> AutocompleteChoiceLimiter : 候補を制限に収める
-    SocketIncomingMessage --> InteractionScope
-    SocketSlashCommandContext --> InteractionScope
-    SocketAutocompleteContext --> InteractionScope
+    SocketIncomingMessage ..> InteractionScope : コンストラクター
+    SocketSlashCommandContext ..> InteractionScope : コンストラクター
+    SocketAutocompleteContext ..> InteractionScope : コンストラクター
     SlashCommandDefinition *-- SlashCommandOptionDefinition
     SlashCommandOptionDefinition *-- SlashCommandChoice
     GuildInfo *-- GuildChannelInfo
@@ -1106,6 +1108,7 @@ classDiagram
 ```
 
 - イベント引数 `IncomingMessageEventArgs`・`SlashCommandEventArgs`・`AutocompleteEventArgs` は、それぞれ `IIncomingMessage`・`ISlashCommandContext`・`IAutocompleteContext` を 1 つ持つだけのため、図では省いている。
+- `Socket*` の 3 つのクラスは、`InteractionScope` をコンストラクターで受け取って自身のプロパティに写す（`InteractionScope` 自体は持たない）。
 
 ---
 
