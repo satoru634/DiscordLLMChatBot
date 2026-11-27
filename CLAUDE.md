@@ -35,8 +35,9 @@ Discord ユーザー ──(メッセージ)──▶ Discord ──▶ [Discord
 - シーケンス図（Mermaid。発言から返信まで・スラッシュコマンド・ボットの起動と停止・プラグイン・コマンドの登録し直しの処理の流れ）: `.claude/sequence_diagram.md`
 - 状態遷移図（Mermaid。ボットの接続状態・プラグインの動作の状態・プラグインの有効化・秘密の値・コマンドの登録し直し）: `.claude/state_diagram.md`
 - スレッドとイベントの一覧（処理が動くスレッド・イベントの発生元と受け取る側・ロック・中断）: `.claude/threads_and_events.md`
+- 設定ファイルとログの JSON の例（形式・項目・例）: `.claude/json_examples.md`
 
-クラス概要・クラス関係図・シーケンス図・状態遷移図・スレッドとイベントの一覧は分量が多いため、常には読み込まない（`@` を付けていない）。クラスの役割や依存関係、処理の順序やスレッドの切り離し、状態の移り変わりを調べるときに読むこと。
+クラス概要・クラス関係図・シーケンス図・状態遷移図・スレッドとイベントの一覧・JSON の例は分量が多いため、常には読み込まない（`@` を付けていない）。クラスの役割や依存関係、処理の順序やスレッドの切り離し、状態の移り変わり、設定ファイルやログの形を調べるときに読むこと。
 
 利用者向けのドキュメントは `doc/` にある（`doc/user_guide.md`: 利用ガイド、`doc/manual_test_checklist.md`: 実環境での動作確認チェックリスト、`doc/plugin_development.md`: プラグイン開発ガイド）。機能や画面を変更した場合は、これらも合わせて更新すること。プラグインの仕様（マニフェスト・ツール・コマンド・プロンプトの扱い、起動と停止）を変更した場合は、プラグイン開発ガイドとサンプルのプラグイン（`samples/plugins/`）も見直すこと。
 
@@ -66,7 +67,7 @@ dotnet test DiscordLLMChatBot.sln --filter "FullyQualifiedName~LocalizationManag
 - ユニットテストがパスするまで次の実装に進まないこと。
 - 指示があるまでコミットしないこと。
 - ファイルやディレクトリ構成を変更した場合は、CLAUDE.md および `.claude` 配下に記載の該当箇所も変更する。
-- クラスを追加・削除した場合や、クラスの役割・依存関係を変えた場合は、`.claude/class_overview.md` と `.claude/class_diagram.md` も更新する（submodule のクラスも含む）。処理の流れ（呼び出しの順序・待つかどうか・スレッドの切り離し）を変えた場合は、`.claude/sequence_diagram.md` も更新する。状態やその遷移の条件を変えた場合は、`.claude/state_diagram.md` も更新する。イベント・スレッドの切り離し・ロックを追加・変更した場合は、`.claude/threads_and_events.md` も更新する。
+- クラスを追加・削除した場合や、クラスの役割・依存関係を変えた場合は、`.claude/class_overview.md` と `.claude/class_diagram.md` も更新する（submodule のクラスも含む）。処理の流れ（呼び出しの順序・待つかどうか・スレッドの切り離し）を変えた場合は、`.claude/sequence_diagram.md` も更新する。状態やその遷移の条件を変えた場合は、`.claude/state_diagram.md` も更新する。イベント・スレッドの切り離し・ロックを追加・変更した場合は、`.claude/threads_and_events.md` も更新する。設定ファイル・ログの項目を追加・変更した場合は、`.claude/json_examples.md` も更新する。
 - 仕様を変更・追加する場合は、実装より先に `.claude/specification.md` を更新する。
 - プルリクマージ後は、作業ブランチをローカル・リモート共に削除し、master ブランチを最新にする。
 - `DiscordBotLib` / `OllamaLib` / `McpHostLib` は別リポジトリのため、変更する場合は各 submodule のリポジトリ側でブランチを切り、コミット・プルリクを行う。そのうえで本リポジトリ側の submodule 参照を更新する。各ライブラリ固有のルールは、それぞれの `CLAUDE.md`（作成後）に従う。
