@@ -5,6 +5,9 @@
 ```
 DiscordLLMChatBot/                         <- ソリューションルート（リポジトリ名）
   DiscordLLMChatBot.sln
+  README.md                                 <- リポジトリの説明（日本語。概要・動作環境・簡単な実行方法・ドキュメントの案内）
+  README.en.md                              <- README.md の英語版
+  LICENSE                                   <- MIT License
   DiscordBotLib/                            <- Git submodule（Discord 関連ライブラリ。構成は DiscordBotLib/.claude/directory_structure.md を参照）
     DiscordBotLib/                          <- クラスライブラリ（net8.0、Discord.Net）。DiscordLLMChatBot.csproj から参照
     DiscordBotLibTests/                     <- xUnit v3 テストプロジェクト
