@@ -55,15 +55,15 @@ To try responses that use tools, choose a model that supports tools (marked "Too
 3. Open "Home" in the left menu and press "Start". When the status becomes "Running", the bot is ready.
 4. In Discord, mention the bot (e.g. `@BotName Hello`) or send it a DM.
 
-For how to create the bot and invite it to a server, and how to use slash commands and plugins, see the [user guide](doc/user_guide.md).
+For how to create the bot and invite it to a server, and how to use slash commands and plugins, see the [user guide](doc/user_guide.en.md).
 
 ## Documentation
 
-The detailed documents are currently available in Japanese only.
+The user guide is available in English. The other documents are currently available in Japanese only.
 
 | Document | Contents |
 |---|---|
-| [User guide](doc/user_guide.md) | Preparation (creating and inviting the bot, Ollama), initial setup, usage, settings, logs, troubleshooting |
+| [User guide](doc/user_guide.en.md) | Preparation (creating and inviting the bot, Ollama), initial setup, usage, settings, logs, troubleshooting |
 | [Plugin development guide](doc/plugin_development.md) | How to write MCP plugins (manifest, settings, tools, commands, prompts) |
 | [Sample plugins](samples/plugins/README.md) | Python and C# samples and how to install them |
 | [Manual test checklist](doc/manual_test_checklist.md) | Items for testing with real Discord and Ollama |

@@ -108,6 +108,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     Usings.cs
   doc/                                      <- 利用者向けドキュメント
     user_guide.md                           <- 利用ガイド（事前準備・初期設定・使い方・設定・ログ・トラブルシューティング）
+    user_guide.en.md                        <- 利用ガイドの英語版（画面の名前・文言は英語表示に合わせる）
     manual_test_checklist.md                <- 実際の Discord・Ollama での動作確認チェックリスト
     plugin_development.md                   <- プラグイン開発ガイド（マニフェスト・設定値・ツール・コマンド・プロンプト・起動と停止）
   samples/plugins/                          <- サンプルのプラグイン（README.md に入れ方）
