@@ -1,5 +1,7 @@
 # DiscordLLMChatBot 利用ガイド
 
+日本語 | [English](user_guide.en.md)
+
 DiscordLLMChatBot は、ローカルで動かす LLM（[Ollama](https://ollama.com/)）を使って、Discord 上で会話するチャットボットです。Windows のデスクトップアプリとしてボットを動かし、アプリの画面から設定・起動・停止・ログの確認を行います。
 
 ## 目次
