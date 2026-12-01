@@ -252,7 +252,7 @@ With MCP (Model Context Protocol) plugins, you can add tools, slash commands, an
 
 > **Caution**: Plugins run with the same Windows user permissions as this app. They can read and write files, including the setting file and the saved token. **Enable only plugins you trust.**
 
-To try them out, you can use the samples (dice and notes) in `samples/plugins` of the repository (see `samples/plugins/README.md` for how to install them). To write your own plugins, see the [plugin development guide](plugin_development.md) (in Japanese).
+To try them out, you can use the samples (dice and notes) in `samples/plugins` of the repository (see `samples/plugins/README.md` for how to install them). To write your own plugins, see the [plugin development guide](plugin_development.en.md).
 
 **Install a plugin**
 

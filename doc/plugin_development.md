@@ -1,5 +1,7 @@
 # DiscordLLMChatBot プラグイン開発ガイド
 
+日本語 | [English](plugin_development.en.md)
+
 DiscordLLMChatBot のプラグインを作る人向けの説明です。プラグインを使う側の手順（入れ方・有効にする方法・設定の入力）は、[利用ガイド](user_guide.md) の「5.9 プラグインを使う」を参照してください。
 
 ## 目次

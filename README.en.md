@@ -59,12 +59,12 @@ For how to create the bot and invite it to a server, and how to use slash comman
 
 ## Documentation
 
-The user guide is available in English. The other documents are currently available in Japanese only.
+The user guide and the plugin development guide are available in English. The other documents are currently available in Japanese only.
 
 | Document | Contents |
 |---|---|
 | [User guide](doc/user_guide.en.md) | Preparation (creating and inviting the bot, Ollama), initial setup, usage, settings, logs, troubleshooting |
-| [Plugin development guide](doc/plugin_development.md) | How to write MCP plugins (manifest, settings, tools, commands, prompts) |
+| [Plugin development guide](doc/plugin_development.en.md) | How to write MCP plugins (manifest, settings, tools, commands, prompts) |
 | [Sample plugins](samples/plugins/README.md) | Python and C# samples and how to install them |
 | [Manual test checklist](doc/manual_test_checklist.md) | Items for testing with real Discord and Ollama |
 

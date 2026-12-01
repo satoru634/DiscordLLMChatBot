@@ -61,7 +61,7 @@ ollama pull gemma3:12b
 | ドキュメント | 内容 |
 |---|---|
 | [利用ガイド](doc/user_guide.md)（[英語版](doc/user_guide.en.md)） | 事前準備（ボットの作成・招待、Ollama）・初期設定・使い方・設定項目・ログ・トラブルシューティング |
-| [プラグイン開発ガイド](doc/plugin_development.md) | MCP プラグインの作り方（マニフェスト・設定値・ツール・コマンド・プロンプト） |
+| [プラグイン開発ガイド](doc/plugin_development.md)（[英語版](doc/plugin_development.en.md)） | MCP プラグインの作り方（マニフェスト・設定値・ツール・コマンド・プロンプト） |
 | [サンプルのプラグイン](samples/plugins/README.md) | Python 版・C# 版のサンプルと入れ方 |
 | [動作確認チェックリスト](doc/manual_test_checklist.md) | 実際の Discord・Ollama での動作確認の項目 |
 
