@@ -111,6 +111,7 @@ DiscordLLMChatBot/                         <- ソリューションルート（�
     user_guide.en.md                        <- 利用ガイドの英語版（画面の名前・文言は英語表示に合わせる）
     manual_test_checklist.md                <- 実際の Discord・Ollama での動作確認チェックリスト
     plugin_development.md                   <- プラグイン開発ガイド（マニフェスト・設定値・ツール・コマンド・プロンプト・起動と停止）
+    plugin_development.en.md                <- プラグイン開発ガイドの英語版（画面の名前・文言は英語表示に合わせる）
   samples/plugins/                          <- サンプルのプラグイン（README.md に入れ方）
     example.dice/                           <- サイコロ（Python。plugin.json・server.py・requirements.txt。そのまま plugins にコピーし、仮想環境 .venv を作る）
     example.notes/                          <- メモ帳（C#。ExampleNotes.csproj・Program.cs・NoteTools.cs・NoteStore.cs・plugin.json。dotnet publish の出力をプラグインにする。ソリューションに含む）
